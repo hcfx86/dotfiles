@@ -14,7 +14,6 @@ manage symlinks.
 
 ```
 dotfiles/
-├── alacritty/     # Alacritty terminal emulator config
 ├── curl/          # curl configuration
 ├── git/           # Git configuration
 ├── nvim/          # Neovim configuration
@@ -23,6 +22,7 @@ dotfiles/
 ├── telegram/      # Telegram Desktop autostart entry
 ├── tmux/          # tmux configuration
 ├── wallpaper/     # Desktop wallpapers
+├── wezterm/       # WezTerm terminal emulator config
 └── zsh/           # ZSH shell configuration
 ```
 
@@ -34,7 +34,7 @@ dotfiles/
 
 ### Core Tools
 
-- **Terminal**: [Alacritty](https://github.com/alacritty/alacritty)
+- **Terminal**: [WezTerm](https://wezterm.org/)
 - **Shell**: [ZSH](https://www.zsh.org/)
   - [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting)
   - [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions)
@@ -136,8 +136,9 @@ sudo apt update && sudo apt install terraform
 1. **Install Dependencies**
 
 ```bash
+# WezTerm isn't in the default apt repos — install it from https://wezterm.org/installation.html
 # System packages
-sudo apt install alacritty zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb
+sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb
 
 # Homebrew packages
 brew install neovim stylua lua-language-server bash-language-server prettier terraform-ls tflint ruff markdownlint-cli2 fzf tree-sitter-cli
@@ -153,7 +154,8 @@ brew unlink python3
 
 ```bash
 # Core tools
-brew install curl git alacritty zsh tmux stow zsh-syntax-highlighting lesspipe cbonsai reattach-to-user-namespace
+brew install curl git zsh tmux stow zsh-syntax-highlighting lesspipe cbonsai reattach-to-user-namespace
+brew install --cask wezterm
 
 # Development tools
 brew install neovim stylua lua-language-server bash-language-server prettier terraform-ls tflint ruff fzf tree-sitter-cli podman gdb
@@ -174,7 +176,7 @@ cd ~/dotfiles
 1. **Deploy configurations using Stow**:
 
 ```bash
-stow zsh tmux git nvim curl alacritty wallpaper
+stow zsh tmux git nvim curl wezterm wallpaper
 
 # Optional: autostart Telegram Desktop
 stow telegram

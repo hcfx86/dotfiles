@@ -1,0 +1,14 @@
+[Unit]
+Description=NVIDIA GPU power state tray indicator
+Documentation=file:%h/dotfiles/nvidia-power-tray/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/nvidia-power-tray
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

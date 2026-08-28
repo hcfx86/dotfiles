@@ -1,0 +1,23 @@
+[include]
+    path = ~/.gitconfig.local
+
+[alias]
+    st = status
+    logg = log --graph --decorate --oneline --all
+    cm = commit
+    df = diff
+    dfs = diff --staged
+
+[core]
+    editor = nvim
+
+[pull]
+    rebase = true
+
+[init]
+    templateDir = ~/.git-template
+[filter "lfs"]
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+	clean = git-lfs clean -- %f

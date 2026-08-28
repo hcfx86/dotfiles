@@ -57,7 +57,7 @@ local function get_project_root()
 	local nvim_root = vim.fs.root(0, { "nvim-pack-lock.json" })
 
 	-- 2. Fallback to Git root (prioritizes the top-level repo for Rust/Go/etc.)
-	local git_root = vim.fs.root(0, ".git")
+	local git_root = require("config.git").root(vim.api.nvim_buf_get_name(0))
 
 	-- 3. Fallback to language markers if not in a git repo
 	local lang_root = vim.fs.root(0, {
@@ -75,7 +75,7 @@ local function get_project_root()
 end
 
 local function get_submodule_excludes()
-	local git_root = vim.fs.root(0, ".git")
+	local git_root = require("config.git").root(vim.api.nvim_buf_get_name(0))
 	if not git_root then
 		return {}
 	end

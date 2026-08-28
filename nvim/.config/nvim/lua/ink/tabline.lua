@@ -1,75 +1,16 @@
-local git_root_cache = {}
-
-local function get_git_root(path)
-	local dir = vim.fn.fnamemodify(path, ":h")
-	if git_root_cache[dir] then
-		return git_root_cache[dir]
-	end
-	local root = vim.fn.systemlist("git -C " .. vim.fn.shellescape(dir) .. " rev-parse --show-toplevel 2>/dev/null")[1]
-	if vim.v.shell_error ~= 0 or not root or root == "" then
-		root = false
-	end
-	git_root_cache[dir] = root
-	return root
-end
+local git = require("config.git")
 
 local function git_relative_path(abs_path)
 	if abs_path == "" then
 		return "[No Name]"
 	end
-	local root = get_git_root(abs_path)
+	local root = git.root(abs_path)
 	if root then
 		local rel = abs_path:sub(#root + 2) -- strip root + trailing /
 		return rel ~= "" and rel or abs_path
 	end
 	return abs_path
 end
-
-vim.api.nvim_create_autocmd("DirChanged", {
-	callback = function()
-		git_root_cache = {}
-	end,
-})
-
-local mru_bufs = {}
-
--- Initialize with currently listed buffers
-for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-	if vim.bo[bufnr].buflisted then
-		table.insert(mru_bufs, bufnr)
-	end
-end
-
-local augroup = vim.api.nvim_create_augroup("MRU_Buffers", { clear = true })
-
-vim.api.nvim_create_autocmd("BufEnter", {
-	group = augroup,
-	callback = function(args)
-		local bufnr = args.buf
-		if vim.bo[bufnr].buflisted then
-			for i, b in ipairs(mru_bufs) do
-				if b == bufnr then
-					table.remove(mru_bufs, i)
-					break
-				end
-			end
-			table.insert(mru_bufs, 1, bufnr)
-		end
-	end,
-})
-
-vim.api.nvim_create_autocmd("BufDelete", {
-	group = augroup,
-	callback = function(args)
-		local bufnr = args.buf
-		for i, b in ipairs(mru_bufs) do
-			if b == bufnr then
-				table.remove(mru_bufs, i)
-				break
-			end
-		end
-	end,
-})
 
 function _G.TabLine()
 	local current_buf = vim.api.nvim_get_current_buf()

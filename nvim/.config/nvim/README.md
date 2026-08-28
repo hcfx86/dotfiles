@@ -60,12 +60,17 @@ linting, formatting, and AI features. Leader key is `<Space>`. Local leader is `
 
 ## Autocompletion (blink.cmp)
 
-| Keybind   | Mode    | Description                                |
-| --------- | ------- | ------------------------------------------ |
-| `Tab`     | Command | Show and accept cmdline completion         |
+| Keybind     | Mode    | Description                                |
+| ----------- | ------- | ------------------------------------------ |
+| `Tab`       | Command | Show and accept cmdline completion         |
+| `<leader>e` | Normal  | Insert emoji (any filetype)                |
 
 Completion is handled natively via Blink and Neovim 0.11+ built-in
-`vim.snippet`. Sources are LSP, path, snippets and buffer.
+`vim.snippet`. Sources are LSP, path, snippets and buffer. In `gitcommit`,
+`markdown` and `text` files, typing `:` followed by a shortcode (e.g.
+`:fire:`) also suggests emoji to insert; `<leader>e` opens an fzf-lua picker
+over the same emoji list and inserts the pick at the cursor, in any
+filetype.
 
 ## LSP & Navigation
 

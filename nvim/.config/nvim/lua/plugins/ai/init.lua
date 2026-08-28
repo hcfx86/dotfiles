@@ -4,6 +4,7 @@ vim.pack.add({
 		src = "https://github.com/saghen/blink.cmp",
 		version = vim.version.range("^1"),
 	},
+	{ src = "https://github.com/moyiz/blink-emoji.nvim" },
 })
 
 -- Chat interface over ACP. This config is shared across workstations that allow
@@ -65,7 +66,7 @@ blink.setup({
 	-- defaults to Neovim 0.11+ built-in `vim.snippet` API.
 
 	sources = {
-		default = { "lsp", "path", "snippets", "buffer" },
+		default = { "lsp", "path", "snippets", "buffer", "emoji" },
 		providers = {
 			cmdline = {
 				min_keyword_length = function(ctx)
@@ -75,10 +76,54 @@ blink.setup({
 					return 0
 				end,
 			},
+			-- Type `:` followed by a shortcode (e.g. `:fire:`) to get emoji
+			-- suggestions. Restricted to prose filetypes since Lua/most
+			-- languages use `:` for method calls and type annotations;
+			-- <leader>e (below) is a separate fzf picker for everywhere else.
+			emoji = {
+				module = "blink-emoji",
+				name = "Emoji",
+				score_offset = 15,
+				opts = {
+					insert = true,
+					trigger = function()
+						return { ":" }
+					end,
+				},
+				should_show_items = function()
+					return vim.tbl_contains({ "gitcommit", "markdown", "text" }, vim.o.filetype)
+				end,
+			},
 		},
 	},
 	fuzzy = { implementation = "prefer_rust_with_warning" },
 })
+
+-- Fuzzy-pick an emoji and insert it at the cursor, in any filetype. Reuses
+-- blink-emoji's own data table instead of driving it through blink.cmp's
+-- Insert-mode completion machinery, which only triggers on an actual `:` in
+-- the buffer and fights any attempt to summon it programmatically.
+vim.keymap.set("n", "<leader>e", function()
+	local emojis = require("blink-emoji.emojis").get()
+	local labels = {}
+	local emoji_by_label = {}
+	for _, item in ipairs(emojis) do
+		table.insert(labels, item.label)
+		emoji_by_label[item.label] = item.insertText
+	end
+
+	require("fzf-lua").fzf_exec(labels, {
+		prompt = "Emoji> ",
+		actions = {
+			["default"] = function(selected)
+				local emoji = emoji_by_label[selected[1]]
+				if emoji then
+					vim.api.nvim_put({ emoji }, "c", true, true)
+				end
+			end,
+		},
+	})
+end, { desc = "Insert emoji" })
 
 -- Ensure borders stay colored even after toggling light/dark themes
 vim.api.nvim_create_autocmd("ColorScheme", {

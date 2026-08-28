@@ -56,15 +56,6 @@ vim.pack.add({
 	{ src = "https://github.com/lukas-reineke/indent-blankline.nvim" },
 })
 
-require("lualine").setup({
-	options = {
-		section_separators = "",
-		component_separators = "",
-		theme = "rose-pine",
-	},
-	extensions = { "fugitive" },
-})
-
 require("ibl").setup()
 
 vim.pack.add({
@@ -96,6 +87,12 @@ vim.g.gitblame_display_virtual_text = false
 vim.g.gitblame_delay = 50 -- miliseconds
 local git_blame = require("gitblame")
 require("lualine").setup({
+	options = {
+		section_separators = "",
+		component_separators = "",
+		theme = "rose-pine",
+	},
+	extensions = { "fugitive" },
 	sections = {
 		lualine_c = {
 			{ "filename" },

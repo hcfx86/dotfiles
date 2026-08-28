@@ -41,17 +41,6 @@ map("n", "<C-u>", "<C-u>zz")
 map("n", "<C-f>", "<C-f>zz")
 map("n", "<C-b>", "<C-b>zz")
 
--- map('n', '<C-f>', 'za', { desc = 'Toggle cursor fold' })
--- map('n', '<C-down>', 'zm', { desc = 'Toggle all folds at cursor' })
--- map('n', '<C-S-down>', 'zM', { desc = 'Close all open folds' })
--- map('n', '<C-up>', 'zr', { desc = 'Open all folds' })
--- map('n', '<C-S-up>', 'zR', { desc = 'Open all folds' })
-
--- map("n", "<S-up>", "<C-w><up>", { desc = "Move to split upwards" })
--- map("n", "<S-down>", "<C-w><down>", { desc = "Move to split upwards" })
--- map("n", "<S-left>", "<C-w><left>", { desc = "Move to split left" })
--- map("n", "<S-right>", "<C-w><right>", { desc = "Move to split right" })
-
 map("n", "<C-up>", "<C-y>", { desc = "Move screen up one line" })
 map("n", "<C-down>", "<C-e>", { desc = "Move screen down one line" })
 map("v", "<C-up>", "<C-y>", { desc = "Move screen up one line" })

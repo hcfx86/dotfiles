@@ -20,7 +20,9 @@ dotfiles/
 ├── nvim/          # Neovim configuration
 ├── nvidia-power-tray/ # GPU power-state tray indicator (Debian/GNOME only)
 ├── scripts/       # Utility scripts
+├── telegram/      # Telegram Desktop autostart entry
 ├── tmux/          # tmux configuration
+├── wallpaper/     # Desktop wallpapers
 └── zsh/           # ZSH shell configuration
 ```
 
@@ -173,6 +175,9 @@ cd ~/dotfiles
 
 ```bash
 stow zsh tmux git nvim curl alacritty wallpaper
+
+# Optional: autostart Telegram Desktop
+stow telegram
 
 # Debian/GNOME only, then enable the user service
 stow nvidia-power-tray

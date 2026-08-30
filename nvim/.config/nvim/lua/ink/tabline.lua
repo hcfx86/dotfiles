@@ -21,12 +21,11 @@ function _G.TabLine()
 
 	local valid_bufs = {}
 
-	-- 1. Always place the current buffer first
 	if vim.bo[current_buf].buflisted then
 		table.insert(valid_bufs, current_buf)
 	end
 
-	-- 2. Add the rest of the buffers in native ID order (matches :bnext)
+	-- native ID order matches :bnext
 	for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
 		if bufnr ~= current_buf and vim.api.nvim_buf_is_valid(bufnr) and vim.bo[bufnr].buflisted then
 			table.insert(valid_bufs, bufnr)

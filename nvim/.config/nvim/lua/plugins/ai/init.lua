@@ -54,7 +54,7 @@ blink.setup({
 	completion = {
 		menu = { border = "rounded" },
 		documentation = { auto_show = true, window = { border = "rounded" } },
-		ghost_text = { enabled = true }, -- Enables ghost text in insert mode
+		ghost_text = { enabled = true },
 	},
 
 	cmdline = {
@@ -138,15 +138,13 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 local capabilities = vim.lsp.protocol.make_client_capabilities()
 capabilities = blink.get_lsp_capabilities(capabilities)
 
--- Safely merge with existing global LSP capabilities so we don't overwrite settings from user/lsp.lua
+-- Merge into (not overwrite) the global capabilities set in user/lsp.lua
 local existing_config = vim.lsp.config["*"]
 if type(existing_config) == "table" and type(existing_config.capabilities) == "table" then
 	capabilities = vim.tbl_deep_extend("force", existing_config.capabilities, capabilities)
 end
 
--- Apply to all natively loaded 0.12 LSP servers
 vim.lsp.config("*", {
 	capabilities = capabilities,
-	-- Note: We DO NOT use vim.lsp.completion.enable() here because
-	-- Blink is taking over the UI rendering.
+	-- Not using vim.lsp.completion.enable(): Blink owns the UI rendering.
 })

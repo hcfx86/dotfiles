@@ -15,14 +15,12 @@ cleanup() {
 
 trap cleanup EXIT
 
-# Get the repository root directory
 REPO_DIR=$(git rev-parse --show-toplevel)
 cd "$REPO_DIR"
 
 TEMP_DIR=$(mktemp -d)
 echo "Creating temporary directory: $TEMP_DIR"
 
-# Check if there are any changes to package
 if git diff --quiet && [[ -z "$(git ls-files --others --exclude-standard)" ]]; then
     echo "No changes detected in the repository. Nothing to package."
     exit 0
@@ -31,7 +29,6 @@ fi
 echo "Generating patch file for tracked changes..."
 git diff >"$TEMP_DIR/changes.patch"
 
-# Include staged changes as well
 if ! git diff --staged --quiet; then
     echo "Including staged changes..."
     git diff --staged >>"$TEMP_DIR/changes.patch"
@@ -48,7 +45,6 @@ else
     touch "$TEMP_DIR/untracked.tar.gz"
 fi
 
-# Allow custom archive name with default fallback
 ARCHIVE_NAME=${1:-"changes_$(date +%Y%m%d_%H%M%S).tar.gz"}
 echo "Creating final archive: $ARCHIVE_NAME"
 COPYFILE_DISABLE=1 tar -czf "$ARCHIVE_NAME" -C "$TEMP_DIR" changes.patch untracked.tar.gz

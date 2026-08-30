@@ -39,7 +39,6 @@ dap.adapters.delve = function(callback, config)
 	end
 end
 
--- C configurations
 dap.configurations.c = {
 	{
 		name = "Launch",
@@ -72,7 +71,6 @@ dap.configurations.c = {
 
 dap.configurations.cpp = dap.configurations.c
 
--- Rust configurations (using rust-gdb for pretty-printed types)
 dap.configurations.rust = {
 	{
 		name = "Launch",
@@ -103,7 +101,6 @@ dap.configurations.rust = {
 	},
 }
 
--- Go configurations (using delve)
 dap.configurations.go = {
 	{
 		type = "delve",
@@ -127,12 +124,10 @@ dap.configurations.go = {
 	},
 }
 
--- Breakpoint signs
 vim.fn.sign_define("DapBreakpoint", { text = "●", texthl = "DapBreakpoint", linehl = "", numhl = "" })
 vim.fn.sign_define("DapBreakpointCondition", { text = "◆", texthl = "DapBreakpoint", linehl = "", numhl = "" })
 vim.fn.sign_define("DapStopped", { text = "▶", texthl = "DapStopped", linehl = "DapStopped", numhl = "" })
 
--- Keybindings
 vim.keymap.set("n", "<leader>gdb", dap.toggle_breakpoint, { desc = "Toggle breakpoint" })
 vim.keymap.set("n", "<leader>gdB", function()
 	dap.set_breakpoint(vim.fn.input("Breakpoint condition: "))

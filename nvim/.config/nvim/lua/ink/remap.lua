@@ -1,6 +1,5 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
--- (mode, key, command)
 
 local function map(mode, lhs, rhs, opts)
 	local options = { noremap = true, silent = true }
@@ -13,7 +12,7 @@ local function map(mode, lhs, rhs, opts)
 	vim.keymap.set(mode, lhs, rhs, options)
 end
 
-map("n", "<leader>sn", "<cmd>noautocmd w <CR>", { desc = "Save without formatting" }) -- save without autoformat
+map("n", "<leader>sn", "<cmd>noautocmd w <CR>", { desc = "Save without formatting" })
 
 map("n", "x", '"_x', { desc = "Remove character under cursor without clipboard" })
 

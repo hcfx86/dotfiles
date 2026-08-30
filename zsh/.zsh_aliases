@@ -4,7 +4,6 @@ alias cbonsai='cbonsai --live --infinite --time 0.3 --base 2 --wait 2 --leaf "&,
 alias tmux_main='tmux new-session -s main'
 alias tmux_secondary_win='tmux new-session -t main -s secondary'
 
-# enable color support of ls and also add handy aliases
 alias ls='ls --color=auto'
 alias grep='grep --color=auto'
 alias fgrep='grep -F --color=auto'
@@ -115,25 +114,8 @@ _get_aws_config_path() {
 
 alias awsume="source awsume"
 
-# This label will be set in a comment in the ~/.aws/config file right before
-# the definition of the profile we want to use as the default.
-# The format will be `#[<label value>]`
-# Example, using "admin" as the default profile:
-#
-# > [default]
-# > region = eu-south-2
-# >
-# > #[<label value>]  ---> Marking the profile with the label
-# > [profile admin]
-# > source_profile=default
-# > region = eu-south-2
-# > role_arn=arn:aws:iam::<account id>:role/MyAdminRole
-# >
-# > [profile readonly]
-# > source_profile=default
-# > region = eu-south-2
-# > role_arn=arn:aws:iam::<account id>:role/MyReadOnlyRole
-#
+# Marks the default profile in ~/.aws/config: put `#[aws-vault-default]` as a
+# comment line directly above the `[profile ...]` block to use by default.
 DEFAULT_AWS_PROFILE_LABEL="aws-vault-default"
 
 _get_default_aws_profile() {
@@ -184,13 +166,11 @@ alias vi=nvim
 alias vim=nvim
 
 git_root() {
-    # Check if we're in a git repository
     if ! git rev-parse --is-inside-work-tree &>/dev/null; then
         echo "Error: Not in a git repository" >&2
         return 1
     fi
 
-    # Get the root of the git repository
     local git_root
     git_root=$(git rev-parse --show-toplevel)
 
@@ -207,7 +187,6 @@ git_root() {
 alias groot="git_root"
 
 git_push() {
-    # Check if we're in a git repository
     if ! git rev-parse --is-inside-work-tree &>/dev/null; then
         echo "Error: Not in a git repository" >&2
         return 1

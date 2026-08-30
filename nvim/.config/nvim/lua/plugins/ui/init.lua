@@ -2,7 +2,7 @@ require("vim._core.ui2").enable({
 	enable = true,
 })
 
-vim.opt.cmdheight = 2 -- more space in the neovim command line for displaying messages
+vim.opt.cmdheight = 2
 
 vim.pack.add({
 	{ src = "https://github.com/rose-pine/neovim" },
@@ -84,7 +84,7 @@ vim.keymap.set("n", "<leader>gk", "<cmd>GitBlameToggle<cr>", { desc = "Toggle gi
 vim.g.gitblame_display_virtual_text = false
 --	schedule_event = "CursorHold"
 --	clear_event = "CursorHoldI"
-vim.g.gitblame_delay = 50 -- miliseconds
+vim.g.gitblame_delay = 50 -- milliseconds
 local git_blame = require("gitblame")
 require("lualine").setup({
 	options = {

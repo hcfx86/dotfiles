@@ -70,7 +70,6 @@ local function get_project_root()
 		".luarc.json",
 	})
 
-	-- Chain them in the exact priority order you want
 	return tf_root or nvim_root or git_root or lang_root or vim.fn.getcwd()
 end
 

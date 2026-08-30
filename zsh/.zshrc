@@ -22,7 +22,6 @@ setopt PUSHD_SILENT      # Do not print the directory stack after pushd or popd.
 
 DISABLE_AUTO_TITLE="true"
 
-# install zsh-syntax-highlighting
 case "$UNAME_STRING" in
     Linux*) {
         source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
@@ -42,9 +41,7 @@ if [ -f ~/.zsh_aliases ]; then
     . ~/.zsh_aliases
 fi
 
-# Set fpath before sourcing completion.zsh
 fpath=("$DOTFILES/zsh/zsh-completions/src" $fpath)
-# Source completion configuration
 source "$DOTFILES/zsh/completion.zsh"
 source "$DOTFILES/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh"
 
@@ -62,13 +59,12 @@ zstyle ':vcs_info:git:*' stagedstr '+'
 zstyle ':vcs_info:git:*' unstagedstr '!'
 
 zstyle ':vcs_info:git*:*' use-simple true
-zstyle ':vcs_info:git*:*' cache-ttl 30 # Cache for 30 seconds
+zstyle ':vcs_info:git*:*' cache-ttl 30
 
 function preexec() {
     # Command execution timer
     timer=${timer:-$SECONDS}
 
-    # Check if the command is a git command
     if [[ "$1" == git* || "$1" == "g "* ]]; then
         __GIT_COMMAND_EXECUTED=1
     else
@@ -112,7 +108,6 @@ zstyle ':vcs_info:git*+set-message:*' hooks git-extra
 function +vi-git-extra() {
     # Only run these expensive operations in git repositories
     if [[ -n ${hook_com[branch]} ]]; then
-        # Check if upstream exists before trying to get ahead/behind counts
         if git rev-parse --verify ${hook_com[branch]}@{upstream} >/dev/null 2>&1; then
             local ahead_behind=$(git rev-list --left-right --count HEAD...${hook_com[branch]}@{upstream} 2>/dev/null)
             local split=($=ahead_behind)

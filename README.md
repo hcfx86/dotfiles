@@ -1,14 +1,7 @@
 # Dotfiles
 
-A cross-platform dotfiles repository managed with GNU Stow, compatible with both
-Debian Trixie and macOS. This repository contains configuration files for
-various development tools and applications to create a consistent environment
-across different systems.
-
-## Overview
-
-This dotfiles repository uses [GNU Stow](https://www.gnu.org/software/stow/) to
-manage symlinks.
+Cross-platform dotfiles (Debian Trixie and macOS), managed with
+[GNU Stow](https://www.gnu.org/software/stow/).
 
 ## Directory Structure
 

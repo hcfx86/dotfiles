@@ -50,7 +50,6 @@ function switch_tmux_colors() {
 }
 
 function switch_colors() {
-    # Only work if the DOTFILES variable is set
     if [ -n "$DOTFILES" ]; then
         switch_wezterm_colors
         switch_tmux_colors

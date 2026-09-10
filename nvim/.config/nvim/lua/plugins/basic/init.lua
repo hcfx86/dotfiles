@@ -100,7 +100,7 @@ vim.keymap.set("n", "<leader>pf", function()
 		fd_opts = fd_opts .. " --exclude " .. vim.fn.shellescape(sub)
 		rg_opts = "-g '!" .. sub .. "' " .. rg_opts
 	end
-	rg_opts = "--hidden " .. rg_opts
+	rg_opts = "--hidden --no-require-git " .. rg_opts
 	fzf.files({ cwd = get_project_root(), fd_opts = fd_opts, rg_opts = rg_opts })
 end, { desc = "Fuzzy find project files" })
 
@@ -111,7 +111,7 @@ vim.keymap.set("n", "<leader>ps", function()
 	for _, sub in ipairs(get_submodule_excludes()) do
 		rg_opts = "-g '!" .. sub .. "' " .. rg_opts
 	end
-	rg_opts = "--hidden " .. rg_opts
+	rg_opts = "--hidden --no-require-git " .. rg_opts
 	fzf.live_grep({ cwd = get_project_root(), rg_opts = rg_opts })
 end, { desc = "Live grep project text" })
 

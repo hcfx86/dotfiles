@@ -7,6 +7,8 @@ local config = wezterm.config_builder()
 -- pattern matching working the same way for both terminals.
 config.term = "wezterm"
 
+config.window_decorations = "TITLE|RESIZE"
+
 config.font = wezterm.font("JetBrainsMono Nerd Font")
 config.font_size = 13.0
 

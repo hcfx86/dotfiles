@@ -165,6 +165,9 @@ alias curltime="curl -w \"@$HOME/.curl-format.txt\" -o /dev/null -s "
 alias vi=nvim
 alias vim=nvim
 
+# Reload Ghostty config by sending SIGUSR2 to all running instances
+alias ghostty-reload="pkill -USR2 -x ghostty"
+
 git_root() {
     if ! git rev-parse --is-inside-work-tree &>/dev/null; then
         echo "Error: Not in a git repository" >&2

@@ -8,6 +8,7 @@ Cross-platform dotfiles (Debian Trixie and macOS), managed with
 ```
 dotfiles/
 ├── curl/          # curl configuration
+├── ghostty/       # Ghostty terminal emulator config
 ├── git/           # Git configuration
 ├── nvim/          # Neovim configuration
 ├── nvidia-power-tray/ # GPU power-state tray indicator (Debian/GNOME only)

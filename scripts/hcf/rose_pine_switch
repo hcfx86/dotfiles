@@ -33,6 +33,26 @@ function switch_wezterm_colors() {
     fi
 }
 
+function switch_ghostty_colors() {
+    local config_file
+    config_file="$DOTFILES/ghostty/.config/ghostty/config"
+    if [ ! -f "$config_file" ]; then
+        return 0
+    fi
+    if ! grep -q 'config-file = themes/rose-pine' "$config_file"; then
+        echo "Error, could not find rose pine settings in ghostty config file"
+        return 1
+    fi
+    if grep -q 'config-file = themes/rose-pine-dawn' "$config_file"; then
+        sed_i 's|config-file = themes/rose-pine-dawn|config-file = themes/rose-pine|g' "$config_file"
+    else
+        sed_i 's|config-file = themes/rose-pine$|config-file = themes/rose-pine-dawn|g' "$config_file"
+    fi
+    # Ghostty has no CLI reload; SIGUSR2 makes a running instance reload its
+    # config in place. Harmless (and skipped) if Ghostty isn't running.
+    killall -USR2 ghostty 2>/dev/null || true
+}
+
 function switch_tmux_colors() {
     local config_file
     config_file="$DOTFILES/tmux/.tmux.conf"
@@ -52,6 +72,7 @@ function switch_tmux_colors() {
 function switch_colors() {
     if [ -n "$DOTFILES" ]; then
         switch_wezterm_colors
+        switch_ghostty_colors
         switch_tmux_colors
     fi
 }

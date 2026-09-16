@@ -1,10 +1,10 @@
-setopt INTERACTIVE_COMMENTS   # Allow # comments in interactive shells (off by default, causes "command not found").
-setopt EXTENDED_HISTORY       # Write the history file in the ':start:elapsed;command' format.
-setopt HIST_EXPIRE_DUPS_FIRST # Expire a duplicate event first when trimming history.
-setopt HIST_FIND_NO_DUPS      # Do not display a previously found event.
-setopt HIST_IGNORE_ALL_DUPS   # Delete an old recorded event if a new event is a duplicate.
-setopt HIST_IGNORE_SPACE      # Do not record an event starting with a space.
-setopt SHARE_HISTORY          # Share history between all sessions.
+setopt INTERACTIVE_COMMENTS # off by default; without it, pasted "# ..." lines error as "command not found"
+setopt EXTENDED_HISTORY
+setopt HIST_EXPIRE_DUPS_FIRST
+setopt HIST_FIND_NO_DUPS
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_IGNORE_SPACE
+setopt SHARE_HISTORY
 
 bindkey -e
 
@@ -16,9 +16,9 @@ bindkey '^K' kill-line
 bindkey "^[[1;5C" forward-word
 bindkey "^[[1;5D" backward-word
 
-setopt AUTO_PUSHD        # Push the current directory visited on the stack.
-setopt PUSHD_IGNORE_DUPS # Do not store duplicates in the stack.
-setopt PUSHD_SILENT      # Do not print the directory stack after pushd or popd.
+setopt AUTO_PUSHD
+setopt PUSHD_IGNORE_DUPS
+setopt PUSHD_SILENT
 
 DISABLE_AUTO_TITLE="true"
 
@@ -29,13 +29,15 @@ case "$UNAME_STRING" in
         (($+commands[lesspipe])) && eval "$(lesspipe)"
     } ;;
     Darwin*) {
-        # Use HOMEBREW_PREFIX (set in .zshenv) to avoid slow brew --prefix subprocess on every new shell
+        # HOMEBREW_PREFIX (set in .zshenv) avoids a slow `brew --prefix` fork per shell
         source "${HOMEBREW_PREFIX}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-        # make less more friendly for non-text input files, see lesspipe(1)
         export LESSOPEN="|${HOMEBREW_PREFIX}/bin/lesspipe.sh %s"
     } ;;
     *) ;;
 esac
+
+# Default is fg=black,bold, which renders as unreadable dim gray. Must follow the source above.
+ZSH_HIGHLIGHT_STYLES[comment]='fg=245'
 
 if [ -f ~/.zsh_aliases ]; then
     . ~/.zsh_aliases
@@ -62,7 +64,6 @@ zstyle ':vcs_info:git*:*' use-simple true
 zstyle ':vcs_info:git*:*' cache-ttl 30
 
 function preexec() {
-    # Command execution timer
     timer=${timer:-$SECONDS}
 
     if [[ "$1" == git* || "$1" == "g "* ]]; then
@@ -72,24 +73,75 @@ function preexec() {
     fi
 }
 
-precmd() {
-    # Tell tmux our cwd (for pane_current_path) so tmux-window-name can show the directory
-    [[ -n "$TMUX" ]] && printf '\e]7;file://%s\a' "$(pwd)"
+# Async vcs_info: vcs_info forks ~10 git subprocesses, and on my work Mac each
+# fork is expensive (EndpointSecurity + Gatekeeper), running it inline stalls the
+# prompt ~250-350ms. Instead a subshell computes the vcs_info string off the
+# hot path; when it finishes, the zle -F callback stores the result and repaints
+# via `zle reset-prompt`. No git runs in the foreground, so on first entry to a
+# repo the segment appears a beat later rather than blocking.
 
+typeset -g _vcs_info_async_msg=''
+typeset -g _vcs_info_async_fd=''
+
+_vcs_info_async_done() {
+    local fd=$1
+    local line result=''
+    while IFS= read -r -u "$fd" line; do
+        result+="$line"$'\n'
+    done
+    _vcs_info_async_msg="${result%$'\n'}"
+
+    zle -F "$fd" 2>/dev/null
+    exec {fd}<&- 2>/dev/null
+    _vcs_info_async_fd=''
+
+    # zle -F callbacks run outside a widget, so the `zle` option is off while
+    # idle at the prompt. reset-prompt is still valid here; guarding on
+    # `[[ -o zle ]]` would (and did) suppress the redraw until the next keypress.
+    zle reset-prompt 2>/dev/null
+    zle -R 2>/dev/null
+}
+
+_vcs_info_async_start() {
+    # Drop any in-flight worker so a stale result can't land on a newer prompt.
+    if [[ -n $_vcs_info_async_fd ]]; then
+        zle -F "$_vcs_info_async_fd" 2>/dev/null
+        exec {_vcs_info_async_fd}<&- 2>/dev/null
+        _vcs_info_async_fd=''
+    fi
+
+    local ttl=30
+    # A git command just ran, so bypass the cache for one fresh scan.
     if [[ $__GIT_COMMAND_EXECUTED -eq 1 ]]; then
-        zstyle ':vcs_info:git*:*' cache-ttl 0
+        ttl=0
         __GIT_COMMAND_EXECUTED=0
     fi
-    vcs_info
-    zstyle ':vcs_info:git*:*' cache-ttl 30
+
+    exec {_vcs_info_async_fd}< <(
+        zstyle ':vcs_info:git*:*' cache-ttl "$ttl"
+        vcs_info
+        print -r -- "${vcs_info_msg_0_}"
+    )
+    zle -F "$_vcs_info_async_fd" _vcs_info_async_done
+}
+
+# Referenced from PS1 via $(...) under prompt_subst so that `zle reset-prompt`
+# re-runs it and picks up the async-updated msg without a new prompt cycle. The
+# width switches (%5~ outside a repo, %3~ inside) to match the segment's length.
+_prompt_pathseg() {
+    if [[ -z ${_vcs_info_async_msg} ]]; then
+        print -r -- '%F{cyan}%5~%f%b '
+    else
+        print -r -- "%F{cyan}%3~%f%b ${_vcs_info_async_msg} "
+    fi
+}
+
+precmd() {
+    # Report cwd to tmux (pane_current_path) for the tmux-window-name plugin.
+    [[ -n "$TMUX" ]] && printf '\e]7;file://%s\a' "$PWD"
 
     PS1=$'%B%(?.%F{240}--.%F{red}!%?)%f '
-
-    if [[ -z ${vcs_info_msg_0_} ]]; then
-        PS1+=$'%F{cyan}%5~%f%b '
-    else
-        PS1+=$'%F{cyan}%3~%f%b ${vcs_info_msg_0_} '
-    fi
+    PS1+='$(_prompt_pathseg)'
 
     if [ $timer ]; then
         timer_show=$(($SECONDS - $timer))
@@ -100,13 +152,14 @@ precmd() {
     fi
 
     PS1+=$'\n;; '
+
+    _vcs_info_async_start
 }
 zstyle ':vcs_info:git*' formats "%F{red}⎇  %b %F{blue}[%c%u] %F{240}(%F{red}%m%F{240})%f" # branch [staged unstaged(+untracked)] (misc(ahead/behind))
 
 zstyle ':vcs_info:git*+set-message:*' hooks git-extra
 
 function +vi-git-extra() {
-    # Only run these expensive operations in git repositories
     if [[ -n ${hook_com[branch]} ]]; then
         if git rev-parse --verify ${hook_com[branch]}@{upstream} >/dev/null 2>&1; then
             local ahead_behind=$(git rev-list --left-right --count HEAD...${hook_com[branch]}@{upstream} 2>/dev/null)

@@ -175,3 +175,7 @@ function +vi-git-extra() {
         fi
     fi
 }
+
+# .NET SDK (installed via dotnet-install.sh)
+export DOTNET_ROOT="$HOME/.dotnet"
+export PATH="$PATH:$HOME/.dotnet:$HOME/.dotnet/tools"

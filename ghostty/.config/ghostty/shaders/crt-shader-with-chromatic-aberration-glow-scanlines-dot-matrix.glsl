@@ -39,12 +39,12 @@ const float MASK_SIZE = 1.0;             // Size of the dots (default: 1.0)
 // Uses Ghostty's cursor uniforms: iCurrentCursor (x, y, w, h in px, origin
 // bottom-left, xy = top-left corner), iCurrentCursorColor, and iTimeCursorChange
 // (bumps per keystroke, not on blink).
-const float CURSOR_GLOW_RADIUS    = 0.8;  // halo reach, in multiples of cursor height
+const float CURSOR_GLOW_RADIUS    = 0.5;  // halo reach, in multiples of cursor height
 const float CURSOR_BASE_INTENSITY = 0.05; // resting glow (idle cursor)
 const float CURSOR_TYPE_INTENSITY = 0.15; // extra glow right after a keystroke
 const float CURSOR_TYPE_DECAY     = 7.0;  // higher = flare settles back faster
-const float CURSOR_FADE_HOLD      = 2.0;  // seconds the resting glow lingers when idle
-const float CURSOR_FADE_OUT       = 2.5;  // seconds it then takes to fade away
+const float CURSOR_FADE_HOLD      = 0.2;  // seconds the resting glow lingers when idle
+const float CURSOR_FADE_OUT       = 0.5;  // seconds it then takes to fade away
 
 //-----------------------------------------------------------------------------
 // Color Space Conversion Functions

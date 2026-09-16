@@ -44,7 +44,7 @@ if [[ -t 0 ]]; then
         mkdir -p "${HOME}/.cache/zsh" && go env GOPATH >"${HOME}/.cache/zsh/go-gopath" 2>/dev/null
     fi
     # Tell tmux our cwd early so tmux-window-name plugin can show the directory (not "-")
-    [[ -n "$TMUX" ]] && printf '\e]7;file://%s\a' "$(pwd)"
+    [[ -n "$TMUX" ]] && printf '\e]7;file://%s\a' "$PWD"
 fi
 
 typeset -U path

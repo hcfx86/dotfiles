@@ -22,19 +22,30 @@ export GOPRIVATE="git.internal.example,git.internal.example"
 
 export UNAME_STRING=$(uname -s)
 
-. "$HOME/.cargo/env"
-
 # Interactive shells (e.g. new tmux windows): set PATH so we don't need a login shell.
 # Tmux uses non-login shell by default; this avoids slow .zprofile on every new window.
 if [[ -t 0 ]]; then
+    # Sourced here (inside the interactive guard) rather than at top level so
+    # non-interactive shells skip the extra work. Left as a `source` per request.
+    . "$HOME/.cargo/env"
     export PATH=~/.local/bin:$PATH
     export PATH=~/.dotnet:$PATH
     export PATH=$DOTFILES/scripts/infra/:$PATH
     case "$UNAME_STRING" in
         Linux*) eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" ;;
         Darwin*)
-            eval "$(/opt/homebrew/bin/brew shellenv)"
-            export PATH="/opt/homebrew/bin:$PATH"
+            # Hardcoded equivalent of `eval "$(/opt/homebrew/bin/brew shellenv)"`.
+            # Shelling out to the brew wrapper forks a process (~280ms on this
+            # machine, where EndpointSecurity/Gatekeeper tax every fork/exec) on
+            # every interactive shell -- i.e. every tmux pane/window. The output
+            # is static, so we inline it. Re-run `brew shellenv` and update these
+            # if the Homebrew prefix ever moves.
+            export HOMEBREW_PREFIX="/opt/homebrew"
+            export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
+            export HOMEBREW_REPOSITORY="/opt/homebrew"
+            fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
+            export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
+            export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"
             ;;
     esac
     if [[ -f "${HOME}/.cache/zsh/go-gopath" ]]; then

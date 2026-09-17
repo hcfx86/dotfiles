@@ -50,7 +50,6 @@ dotfiles/
   - Installed via `apt` in Debian. Remember to run `brew unlink python3` to
       prevent conflicting Python environments.
 - gdb
-- reattach-to-user-namespace (macOS only)
 - [Claude Code](https://claude.com/claude-code) CLI, plus the
   `@agentclientprotocol/claude-agent-acp` bridge used by agentic.nvim
 
@@ -148,7 +147,7 @@ brew unlink python3
 
 ```bash
 # Core tools
-brew install curl git zsh tmux stow zsh-syntax-highlighting lesspipe cbonsai reattach-to-user-namespace
+brew install curl git zsh tmux stow zsh-syntax-highlighting lesspipe cbonsai
 brew install --cask wezterm
 
 # Development tools

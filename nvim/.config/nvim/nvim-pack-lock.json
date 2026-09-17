@@ -14,7 +14,7 @@
       "version": "1.0.0 - 2.0.0"
     },
     "codecompanion.nvim": {
-      "rev": "3d83aaa78ed125ea403fe8c975e51f07cf0c49b0",
+      "rev": "5126e399a0d5d1d4e5d34578a5472c6be5a5f8d3",
       "src": "https://github.com/olimorris/codecompanion.nvim"
     },
     "conform.nvim": {

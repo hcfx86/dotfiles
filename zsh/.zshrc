@@ -92,7 +92,10 @@ _vcs_info_async_done() {
     _vcs_info_async_msg="${result%$'\n'}"
 
     zle -F "$fd" 2>/dev/null
-    exec {fd}<&- 2>/dev/null
+    # NOTE: a trailing `2>/dev/null` on a bare `exec` would permanently redirect
+    # THIS shell's fd 2 to /dev/null (redirects on a command-less `exec` aren't
+    # scoped to the close). Wrap in `{ ... }` so the redirect scopes to the group.
+    { exec {fd}<&- } 2>/dev/null
     _vcs_info_async_fd=''
 
     # zle -F callbacks run outside a widget, so the `zle` option is off while
@@ -106,7 +109,8 @@ _vcs_info_async_start() {
     # Drop any in-flight worker so a stale result can't land on a newer prompt.
     if [[ -n $_vcs_info_async_fd ]]; then
         zle -F "$_vcs_info_async_fd" 2>/dev/null
-        exec {_vcs_info_async_fd}<&- 2>/dev/null
+        # See note in _vcs_info_async_done: scope the redirect with `{ ... }`.
+        { exec {_vcs_info_async_fd}<&- } 2>/dev/null
         _vcs_info_async_fd=''
     fi
 

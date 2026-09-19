@@ -107,6 +107,22 @@ Completion is handled natively via Blink and Neovim 0.11+ built-in
 over the same emoji list and inserts the pick at the cursor, in any
 filetype.
 
+Snippets live in `snippets/<filetype>.json` in VSCode format, keyed by the
+filename: `go`, `rust`, `c`, `sh` and `zsh` so far. There is no
+`friendly-snippets` install, so that directory is the only place they come
+from — adding a filetype is just dropping in a new JSON file, no config
+change. Note `bash.json` would never match anything: both a `.bash`
+extension and a bash shebang resolve to filetype `sh`, so bash snippets go
+in `sh.json`. `zsh` additionally inherits everything in `sh.json` via
+`extended_filetypes`, so only genuinely zsh-specific bodies belong in
+`zsh.json`, under prefixes that do not collide with the inherited `sh` ones —
+hence `zshebang` for the zsh shebang, since `shebang` already arrives from
+`sh.json`.
+
+A literal `$` in a snippet body must be escaped as `\$` (written `\\$` in
+JSON), otherwise the body silently fails to expand — `$@`, `$#`, `$0` and
+`$(` in shell snippets all need it.
+
 Signature help is automatic: inside a function call, Blink floats the
 signature and highlights the parameter the cursor sits on, following it as
 you move through the argument list. It reappears on re-entering insert mode

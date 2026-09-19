@@ -151,6 +151,16 @@ require("blink.cmp").setup({
 	sources = {
 		default = { "lsp", "path", "snippets", "buffer", "emoji" },
 		providers = {
+			-- Bodies live in ../../snippets/<filetype>.json, keyed by filename.
+			-- friendly-snippets isn't installed, so that directory is the only place
+			-- they come from.
+			snippets = {
+				opts = {
+					-- Most of sh.json is valid zsh. Nothing maps to `bash`: both a
+					-- `.bash` extension and a bash shebang resolve to filetype `sh`.
+					extended_filetypes = { zsh = { "sh" } },
+				},
+			},
 			cmdline = {
 				min_keyword_length = function(ctx)
 					if ctx.mode == "cmdline" and string.find(ctx.line, " ") == nil then

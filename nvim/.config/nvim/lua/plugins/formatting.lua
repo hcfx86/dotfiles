@@ -4,6 +4,7 @@ vim.pack.add({
 })
 
 require("nvim-treesitter").install({
+	"bash",
 	"cmake",
 	"dockerfile",
 	"gitignore",
@@ -15,8 +16,14 @@ require("nvim-treesitter").install({
 	"regex",
 	"rust",
 	"terraform",
+	"toml",
 	"yaml",
 })
+
+-- zsh resolves to a `zsh` language that has no parser, so these buffers fell
+-- back to regex syntax with no folds. bash's grammar covers the shared subset;
+-- zsh-only syntax (glob qualifiers, `${(f)...}`) is what it can't parse.
+vim.treesitter.language.register("bash", "zsh")
 
 -- pcall: no parser installed for this filetype is the normal case, not an error
 vim.api.nvim_create_autocmd("FileType", {

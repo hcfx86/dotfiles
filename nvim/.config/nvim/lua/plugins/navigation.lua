@@ -3,7 +3,6 @@ vim.pack.add({
 	{ src = "https://github.com/stevearc/oil.nvim" },
 	{ src = "https://github.com/refractalize/oil-git-status.nvim" },
 	{ src = "https://github.com/echasnovski/mini.icons" },
-	{ src = "https://github.com/yorickpeterse/nvim-jump" },
 	{ src = "https://github.com/ibhagwan/fzf-lua" },
 })
 
@@ -92,8 +91,6 @@ vim.keymap.set("n", "<leader>pv", function()
 		oil.open()
 	end
 end, { desc = "Open file explorer" })
-
-vim.keymap.set({ "n", "x", "o" }, "<leader>f", require("jump").start, { desc = "Jump to label" })
 
 local function submodules()
 	return root.submodules(vim.api.nvim_buf_get_name(0))

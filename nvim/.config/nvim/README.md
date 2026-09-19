@@ -50,7 +50,6 @@ linting, formatting, and AI features. Leader key is `<Space>`. Local leader is `
 | `<leader><space>`| Normal | Fuzzy find open buffers              |
 | `<leader>gf`     | Normal | Fuzzy find tracked Git files         |
 | `<leader>gc`     | Normal | Fuzzy find changed Git files (status)|
-| `<leader>f`      | N/X/O  | Jump to label                        |
 
 `<leader>pf`/`<leader>ps` need `fd` and `ripgrep` on `$PATH` to respect
 `.gitignore` (e.g. a Rust project's `target/`); without them fzf-lua falls

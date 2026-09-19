@@ -83,8 +83,22 @@ staging and unstaging; `gitsigns` handles it at hunk level.
 
 | Keybind     | Mode    | Description                                |
 | ----------- | ------- | ------------------------------------------ |
+| `Tab`       | Insert  | Accept selected item / jump snippet stop   |
+| `S-Tab`     | Insert  | Jump to previous snippet stop              |
+| `<C-y>`     | Insert  | Accept selected item                       |
+| `<C-n>/<C-p>`| Insert | Select next / previous item                |
+| `<C-e>`     | Insert  | Cancel completion                          |
+| `<C-k>`     | Insert  | Toggle signature help                      |
+| `<C-space>` | Insert  | Show menu / toggle documentation           |
 | `Tab`       | Command | Show and accept cmdline completion         |
 | `<leader>e` | Normal  | Insert emoji (any filetype)                |
+
+Blink uses the `super-tab` preset, so `Tab` accepts the selected item. The
+first item is preselected but not written into the buffer until accepted, so
+`Tab` takes the top match without arrowing to it. With no menu open `Tab`
+falls through to snippet jumping, and then to a literal Tab, so indentation
+is unaffected. `<C-y>` is kept from the previous `default` preset as a
+second accept key.
 
 Completion is handled natively via Blink and Neovim 0.11+ built-in
 `vim.snippet`. Sources are LSP, path, snippets and buffer. In `gitcommit`,
@@ -92,6 +106,13 @@ Completion is handled natively via Blink and Neovim 0.11+ built-in
 `:fire:`) also suggests emoji to insert; `<leader>e` opens an fzf-lua picker
 over the same emoji list and inserts the pick at the cursor, in any
 filetype.
+
+Signature help is automatic: inside a function call, Blink floats the
+signature and highlights the parameter the cursor sits on, following it as
+you move through the argument list. It reappears on re-entering insert mode
+in a call that is already half-typed. Ghost text previews the selected
+completion inline only while the menu is closed, so the two never show the
+same text at once.
 
 ## LSP & Navigation
 

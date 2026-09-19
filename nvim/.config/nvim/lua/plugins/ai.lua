@@ -114,12 +114,32 @@ lualine.setup({
 })
 
 require("blink.cmp").setup({
-	keymap = { preset = "default" },
+	-- <Tab> accepts the selected item, falling through to snippet_forward when a
+	-- snippet is active and to a literal Tab when no menu is open. Selection is
+	-- preselected, so the top item is accepted without arrowing to it first.
+	keymap = {
+		preset = "super-tab",
+		-- super-tab is the default preset minus <C-y>; keep it, it was the accept
+		-- key before, and it still works while a snippet is being filled in.
+		["<C-y>"] = { "select_and_accept", "fallback" },
+	},
 	appearance = { nerd_font_variant = "mono" },
 	completion = {
 		menu = { border = "rounded" },
 		documentation = { auto_show = true, window = { border = "rounded" } },
-		ghost_text = { enabled = true },
+		-- Without show_with_menu the inline preview and the menu's selected row
+		-- render the same text at once, two lines apart.
+		ghost_text = { enabled = true, show_with_menu = false },
+	},
+
+	-- Off by default. Unlike Neovim's native insert-mode <C-S>, which is a
+	-- one-shot popup, this tracks the active parameter as the cursor moves
+	-- through the argument list. show_on_insert covers returning to a call that
+	-- is already half-typed; the built-in trigger only fires right after a `(`.
+	signature = {
+		enabled = true,
+		window = { border = "rounded" },
+		trigger = { show_on_insert = true },
 	},
 
 	cmdline = {
@@ -189,6 +209,7 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 	callback = function()
 		vim.api.nvim_set_hl(0, "BlinkCmpMenuBorder", { link = "Special" })
 		vim.api.nvim_set_hl(0, "BlinkCmpDocBorder", { link = "Special" })
+		vim.api.nvim_set_hl(0, "BlinkCmpSignatureHelpBorder", { link = "Special" })
 		vim.api.nvim_set_hl(0, "FloatBorder", { link = "Special" })
 	end,
 })

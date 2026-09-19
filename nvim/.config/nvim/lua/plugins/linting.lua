@@ -15,10 +15,11 @@ lint.linters_by_ft = {
 	go = { "golangcilint" },
 }
 
--- Not BufEnter (fires on every window switch and forks the linter each time) and
--- not InsertLeave: nvim-lint hands these linters a path, so before a write they
--- just re-report the stale on-disk copy.
-vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost" }, {
+-- FileType rather than BufReadPost: it's the point the linter list is actually
+-- resolvable, and it fires once per buffer instead of on every window switch the
+-- way BufEnter did. Not InsertLeave either -- nvim-lint hands these linters a
+-- path, so before a write they just re-report the stale on-disk copy.
+vim.api.nvim_create_autocmd({ "FileType", "BufWritePost" }, {
 	group = vim.api.nvim_create_augroup("Lint", { clear = true }),
 	callback = function()
 		lint.try_lint()

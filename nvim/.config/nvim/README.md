@@ -109,11 +109,11 @@ filetype.
 | `<leader>d`  | Normal | Toggle inline diagnostics                |
 | `<leader>cd` | Normal | Copy diagnostic to clipboard             |
 
-Linting runs automatically on `BufReadPost` and `BufWritePost` — when a file is
-opened and when it is saved. It deliberately does not run on `BufEnter` (which
-fires on every window switch, forking the linter each time) or on `InsertLeave`
-(nvim-lint passes these linters a file path, so before a write they only
-re-report the stale on-disk copy). `<leader>l` re-runs them on demand.
+Linting runs automatically on `FileType` and `BufWritePost` — once when a file is
+opened and again each time it is saved. It deliberately does not run on
+`BufEnter` (which fires on every window switch, forking the linter each time) or
+on `InsertLeave` (nvim-lint passes these linters a file path, so before a write
+they only re-report the stale on-disk copy). `<leader>l` re-runs them on demand.
 
 Linters and formatters are not installed by this config. On macOS,
 `brew install stylua markdownlint-cli2 prettierd yamlfmt shfmt ruff luacheck

@@ -4,21 +4,19 @@ vim.pack.add({
 
 local dap = require("dap")
 
--- GDB adapter for C/C++ (requires gdb 14.0+)
+-- gdb 14.0+ speaks DAP natively; rust-gdb is the same with Rust pretty-printers
 dap.adapters.gdb = {
 	type = "executable",
 	command = "gdb",
 	args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
 }
 
--- Rust-specific adapter using rust-gdb for pretty-printing Rust types
 dap.adapters["rust-gdb"] = {
 	type = "executable",
 	command = "rust-gdb",
 	args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
 }
 
--- Delve adapter for Go (uses delve's built-in DAP mode)
 dap.adapters.delve = function(callback, config)
 	if config.mode == "remote" and config.request == "attach" then
 		callback({
@@ -39,67 +37,43 @@ dap.adapters.delve = function(callback, config)
 	end
 end
 
-dap.configurations.c = {
-	{
-		name = "Launch",
-		type = "gdb",
-		request = "launch",
-		program = function()
-			return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
-		end,
-		args = function()
-			local input = vim.fn.input("Arguments: ")
-			return vim.split(input, " ", { trimempty = true })
-		end,
-		cwd = "${workspaceFolder}",
-		stopAtBeginningOfMainSubprogram = false,
-	},
-	{
-		name = "Attach to process",
-		type = "gdb",
-		request = "attach",
-		program = function()
-			return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
-		end,
-		pid = function()
-			local name = vim.fn.input("Executable name (filter): ")
-			return require("dap.utils").pick_process({ filter = name })
-		end,
-		cwd = "${workspaceFolder}",
-	},
-}
+-- `program` is prompted for rather than guessed: neither gdb config builds the
+-- binary, so the path depends on how the project was compiled.
+local function prompt_program(default_dir)
+	return function()
+		return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. default_dir, "file")
+	end
+end
 
+local function gdb_configurations(adapter, default_dir)
+	return {
+		{
+			name = "Launch",
+			type = adapter,
+			request = "launch",
+			program = prompt_program(default_dir),
+			args = function()
+				return vim.split(vim.fn.input("Arguments: "), " ", { trimempty = true })
+			end,
+			cwd = "${workspaceFolder}",
+			stopAtBeginningOfMainSubprogram = false,
+		},
+		{
+			name = "Attach to process",
+			type = adapter,
+			request = "attach",
+			program = prompt_program(default_dir),
+			pid = function()
+				return require("dap.utils").pick_process({ filter = vim.fn.input("Executable name (filter): ") })
+			end,
+			cwd = "${workspaceFolder}",
+		},
+	}
+end
+
+dap.configurations.c = gdb_configurations("gdb", "/")
 dap.configurations.cpp = dap.configurations.c
-
-dap.configurations.rust = {
-	{
-		name = "Launch",
-		type = "rust-gdb",
-		request = "launch",
-		program = function()
-			return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/target/debug/", "file")
-		end,
-		args = function()
-			local input = vim.fn.input("Arguments: ")
-			return vim.split(input, " ", { trimempty = true })
-		end,
-		cwd = "${workspaceFolder}",
-		stopAtBeginningOfMainSubprogram = false,
-	},
-	{
-		name = "Attach to process",
-		type = "rust-gdb",
-		request = "attach",
-		program = function()
-			return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/target/debug/", "file")
-		end,
-		pid = function()
-			local name = vim.fn.input("Executable name (filter): ")
-			return require("dap.utils").pick_process({ filter = name })
-		end,
-		cwd = "${workspaceFolder}",
-	},
-}
+dap.configurations.rust = gdb_configurations("rust-gdb", "/target/debug/")
 
 dap.configurations.go = {
 	{
@@ -139,15 +113,14 @@ vim.keymap.set("n", "<leader>gdo", dap.step_out, { desc = "Step out" })
 vim.keymap.set("n", "<leader>gdr", dap.repl.open, { desc = "Open REPL" })
 vim.keymap.set("n", "<leader>gdl", dap.run_last, { desc = "Run last" })
 vim.keymap.set("n", "<leader>gdt", dap.terminate, { desc = "Terminate" })
-vim.keymap.set("n", "<leader>gdh", function()
+vim.keymap.set({ "n", "v" }, "<leader>gdh", function()
 	require("dap.ui.widgets").hover()
-end, { desc = "Hover variable" })
-vim.keymap.set("v", "<leader>gdh", function()
-	require("dap.ui.widgets").hover()
-end, { desc = "Hover selection" })
+end, { desc = "Hover variable or selection" })
 vim.keymap.set("n", "<leader>gdF", function()
-	require("dap.ui.widgets").centered_float(require("dap.ui.widgets").frames)
+	local widgets = require("dap.ui.widgets")
+	widgets.centered_float(widgets.frames)
 end, { desc = "Show frames" })
 vim.keymap.set("n", "<leader>gdS", function()
-	require("dap.ui.widgets").centered_float(require("dap.ui.widgets").scopes)
+	local widgets = require("dap.ui.widgets")
+	widgets.centered_float(widgets.scopes)
 end, { desc = "Show scopes" })

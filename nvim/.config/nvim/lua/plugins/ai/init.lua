@@ -46,8 +46,85 @@ vim.keymap.set("n", "<leader>cn", function()
 	require("agentic").new_session()
 end, { desc = "Start a new Agentic session" })
 
-vim.cmd("packadd blink.cmp")
+-- Reaches the sessions the provider persisted for this cwd, which is what
+-- survives a restart; the plugin's own `\l` only lists sessions live in this
+-- instance. Needs ACP `session/list`, which kiro-cli does not advertise as of
+-- 2.22.1 -- there it warns, and an id from `kiro-cli chat --list-sessions` has to
+-- go to `restore_session_by_id()` instead.
+vim.keymap.set("n", "<leader>cr", function()
+	require("agentic").restore_session()
+end, { desc = "Restore a previous Agentic session" })
+
+-- agentic.nvim renders `provider - model - mode` in its own winbar, but bails out
+-- as soon as it finds a non-empty winbar (user/tabline.lua sets a global one), so
+-- model and agent mode are never visible. Show them on lualine's statusline for
+-- those panels instead. All of a widget's buffers -- chat, prompt, context lists --
+-- resolve to the same widget, hence the same session, so every panel agrees.
+local function session_state()
+	local ok, registry = pcall(require, "agentic.ui.widget_registry")
+	if not ok then
+		return nil
+	end
+	local widget = registry.get(vim.api.nvim_get_current_buf())
+	return widget and widget.session_state
+end
+
+local function model_component()
+	local state = session_state()
+	if state == nil then
+		return ""
+	end
+	-- nil while the session is still starting up, or for an unlisted model id
+	return state:get_model_name() or "unknown"
+end
+
+local function mode_component()
+	local state = session_state()
+	-- unlike the model, an absent mode gets no placeholder: providers that don't
+	-- expose modes never report one, and "unknown" there would be noise
+	local mode = state and state:get_mode_name()
+	return mode and "mode: " .. mode or ""
+end
+
+-- Same look as the mode indicator in COMMAND mode. Can't link the component
+-- straight to lualine_a_command: lualine creates component highlights before the
+-- per-mode section ones, and `:hi link` to a group that doesn't exist yet fails
+-- silently. nvim_set_hl does allow a forward link, so go through a group of our
+-- own; it keeps following the theme when lualine redefines lualine_a_command on a
+-- light/dark toggle.
+vim.api.nvim_set_hl(0, "AgenticModel", { link = "lualine_a_command" })
+
+local lualine = require("lualine")
+-- plugins/ui already ran setup(); a second call only replaces the keys it passes,
+-- so append to the extension list rather than restating the whole config here
+lualine.setup({
+	extensions = vim.list_extend(lualine.get_config().extensions, {
+		{
+			filetypes = {
+				"AgenticChat",
+				"AgenticInput",
+				"AgenticCode",
+				"AgenticFiles",
+				"AgenticDiagnostics",
+				"AgenticTodos",
+			},
+			-- Every section is spelled out because an extension's `sections` replaces
+			-- the statusline wholesale rather than merging with the defaults. Git
+			-- branch, filename and blame text are deliberately absent: these buffers
+			-- aren't files under version control. x/y/z match lualine's defaults.
+			sections = {
+				lualine_a = { { model_component, color = "AgenticModel" }, "mode" },
+				lualine_c = { mode_component },
+				lualine_x = { "encoding", "fileformat", "filetype" },
+				lualine_y = { "progress" },
+				lualine_z = { "location" },
+			},
+		},
+	}),
+})
+
 local blink = require("blink.cmp")
+
 blink.setup({
 	keymap = { preset = "default" },
 	appearance = { nerd_font_variant = "mono" },
@@ -62,9 +139,7 @@ blink.setup({
 		completion = { menu = { auto_show = true }, ghost_text = { enabled = true } },
 	},
 
-	-- By removing `snippets = { preset = 'luasnip' }`, Blink natively
-	-- defaults to Neovim 0.11+ built-in `vim.snippet` API.
-
+	-- No `snippets.preset`, so Blink uses Neovim 0.11+ built-in `vim.snippet`.
 	sources = {
 		default = { "lsp", "path", "snippets", "buffer", "emoji" },
 		providers = {
@@ -76,10 +151,8 @@ blink.setup({
 					return 0
 				end,
 			},
-			-- Type `:` followed by a shortcode (e.g. `:fire:`) to get emoji
-			-- suggestions. Restricted to prose filetypes since Lua/most
-			-- languages use `:` for method calls and type annotations;
-			-- <leader>e (below) is a separate fzf picker for everywhere else.
+			-- Restricted to prose filetypes because most languages use `:` for method
+			-- calls and type annotations; <leader>e covers everywhere else.
 			emoji = {
 				module = "blink-emoji",
 				name = "Emoji",
@@ -99,15 +172,13 @@ blink.setup({
 	fuzzy = { implementation = "prefer_rust_with_warning" },
 })
 
--- Fuzzy-pick an emoji and insert it at the cursor, in any filetype. Reuses
--- blink-emoji's own data table instead of driving it through blink.cmp's
--- Insert-mode completion machinery, which only triggers on an actual `:` in
--- the buffer and fights any attempt to summon it programmatically.
+-- Reuses blink-emoji's data table instead of driving blink.cmp's Insert-mode
+-- completion, which only triggers on an actual `:` in the buffer and fights any
+-- attempt to summon it programmatically.
 vim.keymap.set("n", "<leader>e", function()
-	local emojis = require("blink-emoji.emojis").get()
-	local labels = {}
 	local emoji_by_label = {}
-	for _, item in ipairs(emojis) do
+	local labels = {}
+	for _, item in ipairs(require("blink-emoji.emojis").get()) do
 		table.insert(labels, item.label)
 		emoji_by_label[item.label] = item.insertText
 	end
@@ -125,7 +196,7 @@ vim.keymap.set("n", "<leader>e", function()
 	})
 end, { desc = "Insert emoji" })
 
--- Ensure borders stay colored even after toggling light/dark themes
+-- Keep the borders colored across light/dark toggles
 vim.api.nvim_create_autocmd("ColorScheme", {
 	pattern = "*",
 	callback = function()
@@ -135,16 +206,8 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 	end,
 })
 
-local capabilities = vim.lsp.protocol.make_client_capabilities()
-capabilities = blink.get_lsp_capabilities(capabilities)
-
--- Merge into (not overwrite) the global capabilities set in user/lsp.lua
-local existing_config = vim.lsp.config["*"]
-if type(existing_config) == "table" and type(existing_config.capabilities) == "table" then
-	capabilities = vim.tbl_deep_extend("force", existing_config.capabilities, capabilities)
-end
-
+-- Deep-merged into the capabilities user/lsp.lua already set for `*`.
+-- vim.lsp.completion.enable() stays off: Blink owns the completion UI.
 vim.lsp.config("*", {
-	capabilities = capabilities,
-	-- Not using vim.lsp.completion.enable(): Blink owns the UI rendering.
+	capabilities = blink.get_lsp_capabilities(nil, true),
 })

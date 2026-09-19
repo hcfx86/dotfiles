@@ -2,22 +2,15 @@ vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
 local function map(mode, lhs, rhs, opts)
-	local options = { noremap = true, silent = true }
-	if opts then
-		if opts.desc then
-			opts.desc = "keymaps.lua: " .. opts.desc
-		end
-		options = vim.tbl_extend("force", options, opts)
-	end
-	vim.keymap.set(mode, lhs, rhs, options)
+	vim.keymap.set(mode, lhs, rhs, vim.tbl_extend("force", { noremap = true, silent = true }, opts or {}))
 end
 
 map("n", "<leader>sn", "<cmd>noautocmd w <CR>", { desc = "Save without formatting" })
 
 map("n", "x", '"_x', { desc = "Remove character under cursor without clipboard" })
 
-map("n", "n", "nzzzv", { desc = "Find next occurence of search" })
-map("n", "N", "Nzzzv", { desc = "Find previous occurence of search" })
+map("n", "n", "nzzzv", { desc = "Find next occurrence of search" })
+map("n", "N", "Nzzzv", { desc = "Find previous occurrence of search" })
 
 map("n", "<Tab>", ":bnext<CR>", { desc = "Switch to next buffer" })
 map("n", "<S-Tab>", ":bprev<CR>", { desc = "Switch to previous buffer" })
@@ -35,12 +28,11 @@ map("v", "p", '"_dP', { desc = "Paste without yanking underlying text" })
 
 map("n", "gl", "`.", { desc = "Jump to the last change in the file" })
 
+-- Keep the cursor centred when paging
 map("n", "<C-d>", "<C-d>zz")
 map("n", "<C-u>", "<C-u>zz")
 map("n", "<C-f>", "<C-f>zz")
 map("n", "<C-b>", "<C-b>zz")
 
-map("n", "<C-up>", "<C-y>", { desc = "Move screen up one line" })
-map("n", "<C-down>", "<C-e>", { desc = "Move screen down one line" })
-map("v", "<C-up>", "<C-y>", { desc = "Move screen up one line" })
-map("v", "<C-down>", "<C-e>", { desc = "Move screen down one line" })
+map({ "n", "v" }, "<C-up>", "<C-y>", { desc = "Move screen up one line" })
+map({ "n", "v" }, "<C-down>", "<C-e>", { desc = "Move screen down one line" })

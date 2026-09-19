@@ -113,6 +113,11 @@ filetype.
 | `<leader>d`  | Normal | Toggle inline diagnostics                |
 | `<leader>cd` | Normal | Copy diagnostic to clipboard             |
 
+`shellcheck` runs from nvim-lint only. `bashls` ships its own shellcheck
+integration, which is switched off in `lsp/bashls.lua` — left on it reported
+every finding twice, and on `zsh` buffers it replaced them with a single
+"ShellCheck only supports sh/bash/dash/ksh" error.
+
 Linting runs automatically on `FileType` and `BufWritePost` — once when a file is
 opened and again each time it is saved. It deliberately does not run on
 `BufEnter` (which fires on every window switch, forking the linter each time) or

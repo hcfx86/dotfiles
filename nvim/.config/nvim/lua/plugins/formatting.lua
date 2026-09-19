@@ -50,6 +50,7 @@ conform.setup({
 		json = { "prettierd", "prettier" },
 		yaml = { "yamlfmt" },
 		terraform = { "terraform_fmt" },
+		["terraform-vars"] = { "terraform_fmt" },
 		bash = { "shfmt" },
 		zsh = { "shfmt" },
 		sh = { "shfmt" },

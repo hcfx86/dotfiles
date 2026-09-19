@@ -141,6 +141,11 @@ shellcheck tflint`; `gofumpt` and `golangci-lint` come from `go install`, while
 | ------------ | ------------- | --------------------------------- |
 | `<leader>mp` | Normal/Visual | Format file or range              |
 
+`.tfvars` files detect as `terraform-vars`, a separate filetype from
+`terraform` — so `terraform-ls` and `terraform_fmt` are both wired to it
+explicitly. `tflint` is not: it reads variable definitions through the module,
+not as standalone files.
+
 ## Debugging (nvim-dap)
 
 Supports C, C++, Rust (via gdb/rust-gdb) and Go (via delve).

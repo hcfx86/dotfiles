@@ -15,21 +15,31 @@ lint.linters_by_ft = {
 	go = { "golangcilint" },
 }
 
+-- try_lint() raises if a linter's binary is missing, and these are installed per
+-- machine. Filtering beats pcall: it keeps real errors visible, and inside a
+-- FileType autocmd an uncaught one aborts the rest of filetype detection.
+local function lint_installed()
+	local installed = vim.tbl_filter(function(name)
+		local cmd = (lint.linters[name] or {}).cmd
+		return type(cmd) ~= "string" or vim.fn.executable(cmd) == 1
+	end, lint.linters_by_ft[vim.bo.filetype] or {})
+
+	if #installed > 0 then
+		lint.try_lint(installed)
+	end
+end
+
 -- FileType rather than BufReadPost: it's the point the linter list is actually
 -- resolvable, and it fires once per buffer instead of on every window switch the
 -- way BufEnter did. Not InsertLeave either -- nvim-lint hands these linters a
 -- path, so before a write they just re-report the stale on-disk copy.
 vim.api.nvim_create_autocmd({ "FileType", "BufWritePost" }, {
 	group = vim.api.nvim_create_augroup("Lint", { clear = true }),
-	callback = function()
-		lint.try_lint()
-	end,
+	callback = lint_installed,
 	desc = "Lint on load and on save",
 })
 
-vim.keymap.set("n", "<leader>l", function()
-	lint.try_lint()
-end, { desc = "Trigger linting for current file" })
+vim.keymap.set("n", "<leader>l", lint_installed, { desc = "Trigger linting for current file" })
 
 -- Wrapped by hand: virtual_lines puts the whole message on one line, which runs
 -- off-screen for the long ones (tflint, golangci-lint).

@@ -23,7 +23,12 @@ vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
 
 vim.api.nvim_create_autocmd("BufWritePre", {
 	group = vim.api.nvim_create_augroup("TrimWhitespace", { clear = true }),
-	callback = function()
+	callback = function(args)
+		-- Two trailing spaces is a hard line break in markdown, so trimming there
+		-- silently reflows the rendered document.
+		if vim.bo[args.buf].filetype == "markdown" then
+			return
+		end
 		local save_cursor = vim.fn.getpos(".")
 		-- keeppatterns: don't push the trailing-space pattern into the search history
 		pcall(vim.cmd, [[keeppatterns %s/\s\+$//e]])

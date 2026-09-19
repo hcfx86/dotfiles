@@ -10,11 +10,9 @@ vim.o.cmdheight = 2
 vim.pack.add({
 	{ src = "https://github.com/rose-pine/neovim" },
 	{ src = "https://github.com/brenoprata10/nvim-highlight-colors" },
-	{ src = "https://github.com/nvim-tree/nvim-web-devicons" },
 	{ src = "https://github.com/nvim-lualine/lualine.nvim" },
 	{ src = "https://github.com/lukas-reineke/indent-blankline.nvim" },
 	{ src = "https://github.com/lewis6991/gitsigns.nvim" },
-	{ src = "https://github.com/f-person/git-blame.nvim" },
 })
 
 -- Sync background with tmux rose-pine variant. vim.system, not vim.fn.system, to
@@ -69,15 +67,19 @@ local signs = {
 	changedelete = { text = "~" },
 }
 
-require("gitsigns").setup({
+local gitsigns = require("gitsigns")
+
+gitsigns.setup({
 	signs = signs,
 	signs_staged = vim.deepcopy(signs),
+	current_line_blame = true,
+	current_line_blame_opts = {
+		virt_text = false, -- shown on the statusline instead
+		delay = 50,
+	},
 })
 
-vim.keymap.set("n", "<leader>gk", "<cmd>GitBlameToggle<cr>", { desc = "Toggle git-blame" })
-vim.g.gitblame_display_virtual_text = false -- shown on the statusline instead
-vim.g.gitblame_delay = 50 -- milliseconds
-local git_blame = require("gitblame")
+vim.keymap.set("n", "<leader>gk", gitsigns.toggle_current_line_blame, { desc = "Toggle git blame" })
 
 require("lualine").setup({
 	options = {
@@ -85,12 +87,18 @@ require("lualine").setup({
 		component_separators = "",
 		theme = "rose-pine",
 	},
-	-- plugins/ai adds its own extension for the agentic panels
-	extensions = { "fugitive" },
 	sections = {
 		lualine_c = {
 			{ "filename" },
-			{ git_blame.get_current_blame_text, cond = git_blame.is_blame_text_available },
+			-- gitsigns populates this regardless of the virt_text setting above
+			{
+				function()
+					return vim.b.gitsigns_blame_line
+				end,
+				cond = function()
+					return vim.b.gitsigns_blame_line ~= nil
+				end,
+			},
 		},
 	},
 })

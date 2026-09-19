@@ -28,8 +28,12 @@ vim.o.whichwrap = "bs<>[]hl" -- allow these keys to move across line boundaries
 vim.o.updatetime = 250
 vim.o.timeoutlen = 300
 
+-- Fallbacks only: blink.cmp draws its own menu and never reads 'completeopt'
+-- (it just saves and restores it), and owns the cmdline. These shape the native
+-- ins-completion modes (<C-x><C-f> and friends) and the native wildmenu, so that
+-- anything blink doesn't handle -- or everything, if it's disabled -- behaves the
+-- same way.
 vim.o.completeopt = "menuone,noinsert,popup,fuzzy"
--- Replicate blthe user's cmdline configuration
 vim.o.wildmode = "longest:full,full"
 vim.opt.wildoptions = { "pum", "fuzzy" }
 

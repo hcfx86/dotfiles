@@ -72,8 +72,12 @@ preview and stages/unstages with `<right>`/`<left>` (`<c-x>` resets a hunk).
 
 | Keybind      | Mode   | Description                              |
 | ------------ | ------ | ---------------------------------------- |
-| `<leader>gs` | Normal | Open Git status (Fugitive)               |
-| `<leader>gk` | Normal | Toggle inline Git blame                  |
+| `<leader>gk` | Normal | Toggle Git blame for the current line     |
+
+Blame comes from `gitsigns`, which is also what draws the sign column. It is on
+by default and rendered on the statusline rather than as virtual text, so
+`<leader>gk` is what silences it. `<leader>gc` (fzf-lua `git_status`) covers
+staging and unstaging; `gitsigns` handles it at hunk level.
 
 ## Autocompletion (blink.cmp)
 

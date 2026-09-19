@@ -1,6 +1,5 @@
 vim.pack.add({
 	{ src = "https://github.com/folke/which-key.nvim" },
-	{ src = "https://github.com/tpope/vim-fugitive" },
 	{ src = "https://github.com/stevearc/oil.nvim" },
 	{ src = "https://github.com/refractalize/oil-git-status.nvim" },
 	{ src = "https://github.com/echasnovski/mini.icons" },
@@ -11,6 +10,14 @@ vim.pack.add({
 local fzf = require("fzf-lua")
 local oil = require("oil")
 local root = require("config.root")
+
+-- Stands in for nvim-web-devicons, which lualine, fzf-lua, which-key and blink
+-- all reach for by name. Must run before they load. Bonus over the real thing:
+-- mini.icons derives its highlights from the colorscheme, so icons follow
+-- rose-pine through the light/dark toggle.
+local icons = require("mini.icons")
+icons.setup()
+icons.mock_nvim_web_devicons()
 
 require("which-key").setup({
 	preset = "helix",
@@ -37,8 +44,6 @@ fzf.setup({
 
 -- Also upgrades other plugins' prompts, e.g. agentic.nvim's `\m` model selector.
 fzf.register_ui_select()
-
-vim.keymap.set("n", "<leader>gs", vim.cmd.Git, { desc = "Fugitive git command" })
 
 oil.setup({
 	default_file_explorer = true,

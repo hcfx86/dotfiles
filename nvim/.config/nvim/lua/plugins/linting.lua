@@ -2,6 +2,7 @@ vim.pack.add({
 	{ src = "https://github.com/mfussenegger/nvim-lint" },
 })
 
+local fzf = require("fzf-lua")
 local lint = require("lint")
 
 -- None of these are installed by this config. brew: luacheck, shellcheck, tflint,
@@ -86,3 +87,8 @@ vim.keymap.set("n", "<leader>cd", function()
 	vim.fn.setreg("+", table.concat(messages, "\n"))
 	vim.notify("Copied diagnostic(s) to clipboard", vim.log.levels.INFO)
 end, { desc = "Copy diagnostic to clipboard" })
+
+-- Here rather than in the LspAttach block: nvim-lint is a diagnostic producer
+-- too, so these work in buffers no language server ever attaches to.
+vim.keymap.set("n", "<leader>cl", fzf.diagnostics_document, { desc = "List diagnostics in file" })
+vim.keymap.set("n", "<leader>cL", fzf.diagnostics_workspace, { desc = "List diagnostics in workspace" })

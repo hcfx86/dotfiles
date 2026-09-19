@@ -112,6 +112,12 @@ filetype.
 | `<leader>l`  | Normal | Trigger linting for current file         |
 | `<leader>d`  | Normal | Toggle inline diagnostics                |
 | `<leader>cd` | Normal | Copy diagnostic to clipboard             |
+| `<leader>cl` | Normal | List diagnostics in file (Fzf-Lua)       |
+| `<leader>cL` | Normal | List diagnostics in workspace (Fzf-Lua)  |
+
+`<leader>cl`/`<leader>cL` are global, not buffer-local: nvim-lint is a
+diagnostic producer too, so they work in buffers where no language server ever
+attaches.
 
 `shellcheck` runs from nvim-lint only. `bashls` ships its own shellcheck
 integration, which is switched off in `lsp/bashls.lua` — left on it reported

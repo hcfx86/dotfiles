@@ -48,6 +48,25 @@ vim.api.nvim_create_autocmd("LspAttach", {
 			vim.opt_local.foldmethod = "expr"
 		end
 
+		if client:supports_method("textDocument/documentSymbol") then
+			vim.keymap.set("n", "<leader>ss", fzf.lsp_document_symbols, { buffer = bufnr, desc = "Find symbol" })
+		end
+
+		if client:supports_method("workspace/symbol") then
+			-- The live variant re-queries the server on every keystroke instead of
+			-- fuzzy-filtering one up-front dump, which is what servers that cap their
+			-- result count (gopls, rust-analyzer) actually expect.
+			--
+			-- cwd_only drops hits from outside the project: servers happily answer
+			-- with symbols from their dependency caches (~/.cargo, ~/.rustup,
+			-- GOPATH/pkg/mod), which bury the ones we came for.
+			local root = client.root_dir
+
+			vim.keymap.set("n", "<leader>sS", function()
+				fzf.lsp_live_workspace_symbols({ cwd = root, cwd_only = root ~= nil })
+			end, { buffer = bufnr, desc = "Find symbol in project" })
+		end
+
 		vim.keymap.set("n", "gd", fzf.lsp_definitions, { buffer = bufnr, desc = "Go to definition" })
 		vim.keymap.set("n", "gr", fzf.lsp_references, { buffer = bufnr, desc = "Find references" })
 		vim.keymap.set("n", "gI", fzf.lsp_implementations, { buffer = bufnr, desc = "Go to implementation" })

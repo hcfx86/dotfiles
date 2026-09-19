@@ -102,7 +102,17 @@ filetype.
 | `gD`         | Normal | Go to declaration                        |
 | `gr`         | Normal | Go to references (Fzf-Lua)               |
 | `gI`         | Normal | Go to implementation (Fzf-Lua)           |
+| `<leader>ss` | Normal | Find symbol in file (Fzf-Lua)            |
+| `<leader>sS` | Normal | Find symbol in project (Fzf-Lua)         |
 | `<leader>th` | Normal | Toggle Inlay Hints                       |
+
+`<leader>ss`, `<leader>sS` and `<leader>th` are buffer-local and only appear
+where a server supporting `documentSymbol`/`workspace symbol`/`inlayHint` has
+attached. `<leader>sS` sends each keystroke to the server as a fresh query
+rather than filtering a single dump, so the results stay complete on large
+projects, and it only lists symbols under the attached server's root, so
+dependency caches such as `~/.cargo`, `~/.rustup` or `GOPATH/pkg/mod` stay out
+of the way.
 
 ## Linting, Diagnostics & Code Actions
 

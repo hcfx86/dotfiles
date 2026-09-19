@@ -19,6 +19,16 @@ return {
 				enable = true,
 				experimental = { enable = true },
 			},
+			workspace = {
+				symbol = {
+					search = {
+						-- Keep workspace/symbol on our own crates. Appending '#' or
+						-- '*' to a query still reaches dependencies and the sysroot
+						-- when that is what you want.
+						scope = "workspace",
+					},
+				},
+			},
 			procMacro = {
 				enable = true,
 				ignored = {

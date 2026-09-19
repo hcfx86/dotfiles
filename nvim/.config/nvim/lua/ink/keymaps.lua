@@ -36,3 +36,7 @@ map("n", "<C-b>", "<C-b>zz")
 
 map({ "n", "v" }, "<C-up>", "<C-y>", { desc = "Move screen up one line" })
 map({ "n", "v" }, "<C-down>", "<C-e>", { desc = "Move screen down one line" })
+
+map("n", "<leader>w", function()
+	vim.o.wrap = not vim.o.wrap
+end, { desc = "Toggle line wrapping" })

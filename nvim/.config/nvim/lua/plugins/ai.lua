@@ -123,9 +123,7 @@ lualine.setup({
 	}),
 })
 
-local blink = require("blink.cmp")
-
-blink.setup({
+require("blink.cmp").setup({
 	keymap = { preset = "default" },
 	appearance = { nerd_font_variant = "mono" },
 	completion = {
@@ -204,10 +202,4 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 		vim.api.nvim_set_hl(0, "BlinkCmpDocBorder", { link = "Special" })
 		vim.api.nvim_set_hl(0, "FloatBorder", { link = "Special" })
 	end,
-})
-
--- Deep-merged into the capabilities user/lsp.lua already set for `*`.
--- vim.lsp.completion.enable() stays off: Blink owns the completion UI.
-vim.lsp.config("*", {
-	capabilities = blink.get_lsp_capabilities(nil, true),
 })

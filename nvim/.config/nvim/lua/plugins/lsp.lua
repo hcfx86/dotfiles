@@ -1,3 +1,18 @@
+local fzf = require("fzf-lua")
+
+-- Blink owns the completion capabilities, so start from its set and add ours on
+-- top. vim.lsp.completion.enable() stays off for the same reason.
+vim.lsp.config("*", {
+	capabilities = vim.tbl_deep_extend("force", require("blink.cmp").get_lsp_capabilities(nil, true), {
+		textDocument = {
+			semanticTokens = {
+				multilineTokenSupport = true,
+			},
+		},
+	}),
+})
+
+-- Each name resolves to the matching lsp/<name>.lua
 vim.lsp.enable({
 	"luals",
 	"rust",
@@ -6,22 +21,13 @@ vim.lsp.enable({
 	"terraform",
 })
 
-vim.lsp.config("*", {
-	capabilities = {
-		textDocument = {
-			semanticTokens = {
-				multilineTokenSupport = true,
-			},
-		},
-	},
-})
-
 vim.diagnostic.config({
 	float = { border = "rounded" },
 })
 
 vim.api.nvim_create_autocmd("LspAttach", {
 	group = vim.api.nvim_create_augroup("UserLspConfig", { clear = true }),
+	desc = "Buffer-local LSP keymaps and capability-gated features",
 	callback = function(args)
 		local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
 		local bufnr = args.buf
@@ -42,18 +48,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
 			vim.opt_local.foldmethod = "expr"
 		end
 
-		vim.keymap.set("n", "gd", function()
-			require("fzf-lua").lsp_definitions()
-		end, { buffer = bufnr, desc = "Go to definition" })
-
-		vim.keymap.set("n", "gr", function()
-			require("fzf-lua").lsp_references()
-		end, { buffer = bufnr, desc = "Find references" })
-
-		vim.keymap.set("n", "gI", function()
-			require("fzf-lua").lsp_implementations()
-		end, { buffer = bufnr, desc = "Go to implementation" })
-
+		vim.keymap.set("n", "gd", fzf.lsp_definitions, { buffer = bufnr, desc = "Go to definition" })
+		vim.keymap.set("n", "gr", fzf.lsp_references, { buffer = bufnr, desc = "Find references" })
+		vim.keymap.set("n", "gI", fzf.lsp_implementations, { buffer = bufnr, desc = "Go to implementation" })
 		vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { buffer = bufnr, desc = "Go to declaration" })
 
 		vim.keymap.set("n", "K", function()

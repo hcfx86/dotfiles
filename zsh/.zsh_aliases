@@ -1,8 +1,8 @@
 alias tree='tree -CF --du -h'
 alias cbonsai='cbonsai --live --infinite --time 0.3 --base 2 --wait 2 --leaf "&,#,$,*,@"'
 
-alias tmux_main='tmux new-session -s main'
-alias tmux_secondary_win='tmux new-session -t main -s secondary'
+alias tmux_main='tmux -u new-session -s main'
+alias tmux_secondary_win='tmux -u new-session -t main -s secondary'
 
 alias ls='ls --color=auto'
 alias grep='grep --color=auto'

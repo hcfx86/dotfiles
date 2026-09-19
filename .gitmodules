@@ -7,3 +7,6 @@
 [submodule "zsh/zsh-autosuggestions"]
 	path = zsh/zsh-autosuggestions
 	url = https://github.com/zsh-users/zsh-autosuggestions
+[submodule "foot/.config/foot/rose-pine"]
+	path = foot/.config/foot/rose-pine
+	url = https://github.com/rose-pine/foot.git

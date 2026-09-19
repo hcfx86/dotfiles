@@ -1,11 +1,10 @@
-local git = require("config.git")
+local root = require("config.root")
 
--- The modified/readonly marker borrows Error's foreground but must sit on
--- top of whichever segment background it's drawn over (TabLine vs WildMenu
--- for the current buffer), or the marker shows up as a mismatched patch.
+-- The marker borrows Error's foreground, but needs the background of whichever
+-- segment it sits on or it renders as a mismatched patch.
 local function set_status_highlights()
-	-- link = false to resolve WildMenu -> IncSearch -> CurSearch to real colors
-	-- instead of getting back an unresolved { link = ... } table.
+	-- link = false resolves WildMenu -> IncSearch -> CurSearch to real colors
+	-- rather than returning an unresolved { link = ... } table.
 	local tabline_bg = vim.api.nvim_get_hl(0, { name = "TabLine", link = false }).bg
 	local wildmenu_bg = vim.api.nvim_get_hl(0, { name = "WildMenu", link = false }).bg
 	local error_fg = vim.api.nvim_get_hl(0, { name = "Error", link = false }).fg
@@ -14,6 +13,7 @@ local function set_status_highlights()
 end
 
 vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("TabLineHighlights", { clear = true }),
 	pattern = "rose-pine",
 	callback = set_status_highlights,
 	desc = "Keep the tabline modified marker's background matching its segment",
@@ -24,9 +24,9 @@ local function git_relative_path(abs_path)
 	if abs_path == "" then
 		return "[No Name]"
 	end
-	local root = git.root(abs_path)
-	if root then
-		local rel = abs_path:sub(#root + 2) -- strip root + trailing /
+	local git_root = root.git(abs_path)
+	if git_root then
+		local rel = abs_path:sub(#git_root + 2) -- strip root + trailing /
 		return rel ~= "" and rel or abs_path
 	end
 	return abs_path
@@ -68,15 +68,16 @@ function _G.TabLine()
 			break
 		end
 
-		tabline = tabline .. string.format("%s %s %s", hl, name, marker_segment)
+		-- Escaped only here, so the width above is measured on what's displayed: a
+		-- `%` in a filename is otherwise parsed as a statusline item.
+		local escaped = name:gsub("%%", "%%%%")
+		tabline = tabline .. string.format("%s %s %s", hl, escaped, marker_segment)
 		used_width = used_width + display_width
 	end
 
 	return tabline .. "%#TabLineFill#"
 end
 
-vim.opt.tabline = "%!v:lua.TabLine()"
-vim.opt.showtabline = 2 -- always show tabs
-
--- Adds the buffer name to the top of each window
-vim.opt.winbar = " %t %m"
+vim.o.tabline = "%!v:lua.TabLine()"
+vim.o.showtabline = 2
+vim.o.winbar = " %t %m"

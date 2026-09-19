@@ -1,7 +1,7 @@
 return {
 	cmd = { "gopls" },
 	root_markers = { "go.mod" },
-	filetypes = { "go", "golang" },
+	filetypes = { "go" },
 	settings = {
 		gopls = {
 			completeUnimported = true,

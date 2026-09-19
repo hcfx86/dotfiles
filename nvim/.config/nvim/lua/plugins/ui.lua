@@ -1,34 +1,34 @@
 -- Neovim 0.12's experimental cmdline/message UI, still behind a private module.
-require("vim._core.ui2").enable({
-	enable = true,
-})
+-- pcall so a rename on upgrade doesn't take the rest of this file (colorscheme,
+-- cursor, gitsigns, lualine) down with it.
+pcall(function()
+	require("vim._core.ui2").enable({ enable = true })
+end)
 
 vim.o.cmdheight = 2
 
 vim.pack.add({
 	{ src = "https://github.com/rose-pine/neovim" },
 	{ src = "https://github.com/brenoprata10/nvim-highlight-colors" },
-	{ src = "https://github.com/nvim-tree/nvim-web-devicons" },
 	{ src = "https://github.com/nvim-lualine/lualine.nvim" },
 	{ src = "https://github.com/lukas-reineke/indent-blankline.nvim" },
 	{ src = "https://github.com/lewis6991/gitsigns.nvim" },
-	{ src = "https://github.com/f-person/git-blame.nvim" },
 })
 
--- Sync background with tmux rose-pine variant
+-- Sync background with tmux rose-pine variant. vim.system, not vim.fn.system, to
+-- keep a shell off the startup path.
+vim.o.background = "dark"
 if vim.env.TMUX then
-	local variant = vim.fn.system("tmux show-option -gqv @rose_pine_variant"):gsub("%s+", "")
-	vim.o.background = variant == "dawn" and "light" or "dark"
-else
-	vim.o.background = "dark"
+	local probe = vim.system({ "tmux", "show-option", "-gqv", "@rose_pine_variant" }, { text = true }):wait()
+	if vim.trim(probe.stdout or "") == "dawn" then
+		vim.o.background = "light"
+	end
 end
 
 vim.cmd.colorscheme("rose-pine")
 
--- The default 'guicursor' names no highlight group, so every mode inherits the
--- terminal's cursor colour and the thin insert bar gets lost between characters.
--- Naming a group per mode lets Neovim drive the colour (OSC 12, passed through by
--- tmux via the Cs/Cr capabilities).
+-- Without a highlight group per mode the cursor inherits the terminal's colour
+-- and the thin insert bar gets lost between characters.
 vim.opt.guicursor = {
 	"n-v-c-sm:block-Cursor",
 	"i-ci-ve:ver25-CursorInsert-blinkwait300-blinkon500-blinkoff400",
@@ -42,8 +42,9 @@ local function set_cursor_highlights()
 	vim.api.nvim_set_hl(0, "CursorReplace", { fg = palette.base, bg = palette.love })
 end
 
--- Re-applied on ColorScheme so the colours follow the light/dark toggle below.
+-- On ColorScheme so the colours follow the light/dark toggle below.
 vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("CursorHighlights", { clear = true }),
 	pattern = "rose-pine",
 	callback = set_cursor_highlights,
 	desc = "Keep the cursor legible against the background in every mode",
@@ -66,15 +67,19 @@ local signs = {
 	changedelete = { text = "~" },
 }
 
-require("gitsigns").setup({
+local gitsigns = require("gitsigns")
+
+gitsigns.setup({
 	signs = signs,
 	signs_staged = vim.deepcopy(signs),
+	current_line_blame = true,
+	current_line_blame_opts = {
+		virt_text = false, -- shown on the statusline instead
+		delay = 50,
+	},
 })
 
-vim.keymap.set("n", "<leader>gk", "<cmd>GitBlameToggle<cr>", { desc = "Toggle git-blame" })
-vim.g.gitblame_display_virtual_text = false -- shown on the statusline instead
-vim.g.gitblame_delay = 50 -- milliseconds
-local git_blame = require("gitblame")
+vim.keymap.set("n", "<leader>gk", gitsigns.toggle_current_line_blame, { desc = "Toggle git blame" })
 
 require("lualine").setup({
 	options = {
@@ -82,12 +87,18 @@ require("lualine").setup({
 		component_separators = "",
 		theme = "rose-pine",
 	},
-	-- plugins/ai adds its own extension for the agentic panels
-	extensions = { "fugitive" },
 	sections = {
 		lualine_c = {
 			{ "filename" },
-			{ git_blame.get_current_blame_text, cond = git_blame.is_blame_text_available },
+			-- gitsigns populates this regardless of the virt_text setting above
+			{
+				function()
+					return vim.b.gitsigns_blame_line
+				end,
+				cond = function()
+					return vim.b.gitsigns_blame_line ~= nil
+				end,
+			},
 		},
 	},
 })

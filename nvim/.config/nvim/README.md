@@ -109,7 +109,16 @@ filetype.
 | `<leader>d`  | Normal | Toggle inline diagnostics                |
 | `<leader>cd` | Normal | Copy diagnostic to clipboard             |
 
-Linting runs automatically on `BufEnter`, `BufWritePost`, and `InsertLeave`.
+Linting runs automatically on `BufReadPost` and `BufWritePost` — when a file is
+opened and when it is saved. It deliberately does not run on `BufEnter` (which
+fires on every window switch, forking the linter each time) or on `InsertLeave`
+(nvim-lint passes these linters a file path, so before a write they only
+re-report the stale on-disk copy). `<leader>l` re-runs them on demand.
+
+Linters and formatters are not installed by this config. On macOS,
+`brew install stylua markdownlint-cli2 prettierd yamlfmt shfmt ruff luacheck
+shellcheck tflint`; `gofumpt` and `golangci-lint` come from `go install`, while
+`rustfmt` and `terraform fmt` ship with their own toolchains.
 
 ## Formatting
 
@@ -143,6 +152,9 @@ installed: `claude-agent-acp` if present, otherwise `kiro-cli` (for workstations
 where Kiro is the only sanctioned agent). Neither needs an API key —
 authentication is inherited from that agent's own CLI login (`claude /login` or
 `kiro-cli login`). `\s` switches provider at runtime when both are installed.
+
+Install the bridges with `npm i -g @agentclientprotocol/claude-agent-acp` and
+`curl -fsSL https://cli.kiro.dev/install | bash` respectively.
 
 | Keybind      | Mode          | Description                       |
 | ------------ | ------------- | --------------------------------- |

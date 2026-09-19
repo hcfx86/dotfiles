@@ -58,6 +58,18 @@ back to plain `find`, which ignores `.gitignore` entirely. On Debian:
 `sudo apt install ripgrep fd-find` (fd's binary installs as `fdfind`, which
 fzf-lua checks for first).
 
+`<F1>` inside any fzf-lua picker toggles a help window listing every binding
+available in it, grouped by `builtin` (Neovim-side), `fzf` (query-line editing)
+and `action` (what the picker does with a selection) — the equivalent of
+which-key for pickers. Pickers also print their most notable actions in a header
+line above the prompt, so `<leader><space>` always shows `:: <ctrl-x> to close`.
+Both are fzf-lua defaults; nothing here configures them. To move the help off
+`<F1>`, set `keymap.builtin` in the `fzf.setup()` call.
+
+So in the `<leader><space>` buffer picker, `<c-x>` closes the buffer under the
+cursor and the list reloads in place, letting several go in one visit; `<tab>`
+multi-selects first if you want them closed in a single stroke.
+
 In a git repo, Oil shows two sign columns (`oil-git-status.nvim`) mirroring
 `git status --short`: the left column is the index (staged), the right is the
 working tree. So a staged-then-edited file reads `M` on the left and `M` on the
@@ -72,7 +84,7 @@ preview and stages/unstages with `<right>`/`<left>` (`<c-x>` resets a hunk).
 
 | Keybind      | Mode   | Description                              |
 | ------------ | ------ | ---------------------------------------- |
-| `<leader>gk` | Normal | Toggle Git blame for the current line     |
+| `<leader>gk` | Normal | Toggle Git blame for the current line    |
 
 Blame comes from `gitsigns`, which is also what draws the sign column. It is on
 by default and rendered on the statusline rather than as virtual text, so

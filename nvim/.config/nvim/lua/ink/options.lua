@@ -51,8 +51,8 @@ vim.opt.fillchars:append({ fold = ">" })
 
 vim.o.spell = false
 
--- gotmpl filetypes for blueprint repos; *.ext.tmpl takes the filetype of ext
--- (e.g. foo.json.tmpl -> json, bar.sh.tmpl -> bash)
+-- gotmpl for blueprint repos; *.ext.tmpl takes the filetype of ext, so
+-- foo.json.tmpl -> json
 vim.filetype.add({
 	extension = {
 		gotmpl = "gotmpl",

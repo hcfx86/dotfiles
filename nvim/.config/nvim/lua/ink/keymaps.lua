@@ -1,42 +1,38 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
-local function map(mode, lhs, rhs, opts)
-	vim.keymap.set(mode, lhs, rhs, vim.tbl_extend("force", { noremap = true, silent = true }, opts or {}))
-end
+vim.keymap.set("n", "<leader>sn", "<cmd>noautocmd w<cr>", { desc = "Save without formatting" })
 
-map("n", "<leader>sn", "<cmd>noautocmd w <CR>", { desc = "Save without formatting" })
+vim.keymap.set("n", "x", '"_x', { desc = "Remove character under cursor without clipboard" })
 
-map("n", "x", '"_x', { desc = "Remove character under cursor without clipboard" })
+vim.keymap.set("n", "n", "nzzzv", { desc = "Find next occurrence of search" })
+vim.keymap.set("n", "N", "Nzzzv", { desc = "Find previous occurrence of search" })
 
-map("n", "n", "nzzzv", { desc = "Find next occurrence of search" })
-map("n", "N", "Nzzzv", { desc = "Find previous occurrence of search" })
+vim.keymap.set("n", "<Tab>", "<cmd>bnext<cr>", { desc = "Switch to next buffer" })
+vim.keymap.set("n", "<S-Tab>", "<cmd>bprev<cr>", { desc = "Switch to previous buffer" })
+vim.keymap.set("n", "<leader>xb", "<cmd>bdelete!<cr>", { desc = "Close buffer" })
+vim.keymap.set("n", "<leader>b", "<cmd>enew<cr>", { desc = "Open new buffer" })
 
-map("n", "<Tab>", ":bnext<CR>", { desc = "Switch to next buffer" })
-map("n", "<S-Tab>", ":bprev<CR>", { desc = "Switch to previous buffer" })
-map("n", "<leader>xb", ":bdelete!<CR>", { desc = "Close buffer" })
-map("n", "<leader>b", "<cmd> enew <CR>", { desc = "Open new buffer" })
+vim.keymap.set("n", "<leader>v", "<C-w>v", { desc = "Split vertical" })
+vim.keymap.set("n", "<leader>h", "<C-w>s", { desc = "Split horizontal" })
+vim.keymap.set("n", "<leader>se", "<C-w>=", { desc = "Reset split sizes" })
+vim.keymap.set("n", "<leader>xs", "<cmd>close<cr>", { desc = "Close split" })
 
-map("n", "<leader>v", "<C-w>v", { desc = "Split vertical" })
-map("n", "<leader>h", "<C-w>s", { desc = "Split horizontal" })
-map("n", "<leader>se", "<C-w>=", { desc = "Reset split sizes" })
-map("n", "<leader>xs", ":close<CR>", { desc = "Close split" })
+vim.keymap.set("v", "<", "<gv", { desc = "Indent left" })
+vim.keymap.set("v", ">", ">gv", { desc = "Indent right" })
+vim.keymap.set("v", "p", '"_dP', { desc = "Paste without yanking underlying text" })
 
-map("v", "<", "<gv", { desc = "Indent left" })
-map("v", ">", ">gv", { desc = "Indent right" })
-map("v", "p", '"_dP', { desc = "Paste without yanking underlying text" })
+vim.keymap.set("n", "gl", "`.", { desc = "Jump to the last change in the file" })
 
-map("n", "gl", "`.", { desc = "Jump to the last change in the file" })
+-- Recentre when paging so the cursor doesn't end up at a screen edge
+vim.keymap.set("n", "<C-d>", "<C-d>zz", { desc = "Half page down" })
+vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "Half page up" })
+vim.keymap.set("n", "<C-f>", "<C-f>zz", { desc = "Page down" })
+vim.keymap.set("n", "<C-b>", "<C-b>zz", { desc = "Page up" })
 
--- Keep the cursor centred when paging
-map("n", "<C-d>", "<C-d>zz")
-map("n", "<C-u>", "<C-u>zz")
-map("n", "<C-f>", "<C-f>zz")
-map("n", "<C-b>", "<C-b>zz")
+vim.keymap.set({ "n", "v" }, "<C-up>", "<C-y>", { desc = "Move screen up one line" })
+vim.keymap.set({ "n", "v" }, "<C-down>", "<C-e>", { desc = "Move screen down one line" })
 
-map({ "n", "v" }, "<C-up>", "<C-y>", { desc = "Move screen up one line" })
-map({ "n", "v" }, "<C-down>", "<C-e>", { desc = "Move screen down one line" })
-
-map("n", "<leader>w", function()
+vim.keymap.set("n", "<leader>w", function()
 	vim.o.wrap = not vim.o.wrap
 end, { desc = "Toggle line wrapping" })

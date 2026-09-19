@@ -1,11 +1,10 @@
 local git = require("config.git")
 
--- The modified/readonly marker borrows Error's foreground but must sit on
--- top of whichever segment background it's drawn over (TabLine vs WildMenu
--- for the current buffer), or the marker shows up as a mismatched patch.
+-- The marker borrows Error's foreground, but needs the background of whichever
+-- segment it sits on or it renders as a mismatched patch.
 local function set_status_highlights()
-	-- link = false to resolve WildMenu -> IncSearch -> CurSearch to real colors
-	-- instead of getting back an unresolved { link = ... } table.
+	-- link = false resolves WildMenu -> IncSearch -> CurSearch to real colors
+	-- rather than returning an unresolved { link = ... } table.
 	local tabline_bg = vim.api.nvim_get_hl(0, { name = "TabLine", link = false }).bg
 	local wildmenu_bg = vim.api.nvim_get_hl(0, { name = "WildMenu", link = false }).bg
 	local error_fg = vim.api.nvim_get_hl(0, { name = "Error", link = false }).fg
@@ -14,6 +13,7 @@ local function set_status_highlights()
 end
 
 vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("TabLineHighlights", { clear = true }),
 	pattern = "rose-pine",
 	callback = set_status_highlights,
 	desc = "Keep the tabline modified marker's background matching its segment",
@@ -75,8 +75,6 @@ function _G.TabLine()
 	return tabline .. "%#TabLineFill#"
 end
 
-vim.opt.tabline = "%!v:lua.TabLine()"
-vim.opt.showtabline = 2 -- always show tabs
-
--- Adds the buffer name to the top of each window
-vim.opt.winbar = " %t %m"
+vim.o.tabline = "%!v:lua.TabLine()"
+vim.o.showtabline = 2
+vim.o.winbar = " %t %m"

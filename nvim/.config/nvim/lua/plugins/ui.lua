@@ -25,10 +25,8 @@ end
 
 vim.cmd.colorscheme("rose-pine")
 
--- The default 'guicursor' names no highlight group, so every mode inherits the
--- terminal's cursor colour and the thin insert bar gets lost between characters.
--- Naming a group per mode lets Neovim drive the colour (OSC 12, passed through by
--- tmux via the Cs/Cr capabilities).
+-- Without a highlight group per mode the cursor inherits the terminal's colour
+-- and the thin insert bar gets lost between characters.
 vim.opt.guicursor = {
 	"n-v-c-sm:block-Cursor",
 	"i-ci-ve:ver25-CursorInsert-blinkwait300-blinkon500-blinkoff400",
@@ -42,8 +40,9 @@ local function set_cursor_highlights()
 	vim.api.nvim_set_hl(0, "CursorReplace", { fg = palette.base, bg = palette.love })
 end
 
--- Re-applied on ColorScheme so the colours follow the light/dark toggle below.
+-- On ColorScheme so the colours follow the light/dark toggle below.
 vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("CursorHighlights", { clear = true }),
 	pattern = "rose-pine",
 	callback = set_cursor_highlights,
 	desc = "Keep the cursor legible against the background in every mode",

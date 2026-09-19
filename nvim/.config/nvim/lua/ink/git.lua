@@ -12,9 +12,11 @@ function M.root(path)
 end
 
 vim.api.nvim_create_autocmd("DirChanged", {
+	group = vim.api.nvim_create_augroup("GitRootCache", { clear = true }),
 	callback = function()
 		root_cache = {}
 	end,
+	desc = "Drop the cached git roots when the cwd moves",
 })
 
 return M

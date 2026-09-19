@@ -8,18 +8,19 @@ vim.pack.add({
 	{ src = "https://github.com/ibhagwan/fzf-lua" },
 })
 
+local fzf = require("fzf-lua")
+local oil = require("oil")
+
 require("which-key").setup({
 	preset = "helix",
 })
 
-require("fzf-lua").setup({
+fzf.setup({
 	files = {
-		-- Git icons are looked up per entry by path relative to the picker's cwd,
-		-- but the default `--porcelain=v1` prints repo-root-relative paths, so no
-		-- icon is drawn whenever cwd is a subdirectory of the repo. Has to be set
-		-- here: entry processing happens in a child process that receives a fixed
-		-- opts whitelist and reads the rest from this config, so a per-call
-		-- `git_status_cmd` is dropped.
+		-- Git icons are matched against paths relative to the picker's cwd, so the
+		-- default repo-root-relative output draws none from a subdirectory. Must
+		-- live here, not in a per-call opt: the child process that does entry
+		-- processing reads this from the config, not from the call.
 		git_status_cmd = {
 			"git",
 			"-c",
@@ -34,11 +35,11 @@ require("fzf-lua").setup({
 })
 
 -- Also upgrades other plugins' prompts, e.g. agentic.nvim's `\m` model selector.
-require("fzf-lua").register_ui_select()
+fzf.register_ui_select()
 
 vim.keymap.set("n", "<leader>gs", vim.cmd.Git, { desc = "Fugitive git command" })
 
-require("oil").setup({
+oil.setup({
 	default_file_explorer = true,
 	win_options = {
 		-- oil-git-status.nvim draws the index in the left column, the working tree
@@ -65,30 +66,32 @@ require("oil").setup({
 
 require("oil-git-status").setup()
 
--- Open the preview automatically. Scheduled and guarded because OilEnter also
--- fires for buffers that aren't the current one yet.
+-- Scheduled and guarded because OilEnter also fires for buffers that aren't the
+-- current one yet.
 vim.api.nvim_create_autocmd("User", {
+	group = vim.api.nvim_create_augroup("OilPreview", { clear = true }),
 	pattern = "OilEnter",
 	callback = vim.schedule_wrap(function(args)
-		if vim.api.nvim_get_current_buf() == args.data.buf and require("oil").get_current_dir() then
+		if vim.api.nvim_get_current_buf() == args.data.buf and oil.get_current_dir() then
 			require("oil.actions").preview.callback()
 		end
 	end),
+	desc = "Open the oil preview automatically",
 })
 
 vim.keymap.set("n", "<leader>pv", function()
 	if vim.o.lines >= 40 and vim.o.columns >= 120 then
-		require("oil").open_float()
+		oil.open_float()
 	else
-		require("oil").open()
+		oil.open()
 	end
 end, { desc = "Open file explorer" })
 
-vim.keymap.set({ "n", "x", "o" }, "<leader>f", require("jump").start, {})
+vim.keymap.set({ "n", "x", "o" }, "<leader>f", require("jump").start, { desc = "Jump to label" })
 
--- Terraform and this config come first: their marker sits below the git root and
--- keeping the search inside the module/config is the point. The language markers
--- are only reached outside a repo, where there is no better guess.
+-- Terraform and this config come first: their markers sit below the git root and
+-- staying inside the module is the point. The language markers only get reached
+-- outside a repo, where there is no better guess.
 local function get_project_root()
 	return vim.fs.root(0, { ".terraform", ".terraform.lock.hcl" })
 		or vim.fs.root(0, { "nvim-pack-lock.json" })
@@ -126,7 +129,6 @@ local function submodule_excludes()
 end
 
 vim.keymap.set("n", "<leader>pf", function()
-	local fzf = require("fzf-lua")
 	local fd_args, rg_args = submodule_excludes()
 	fzf.files({
 		cwd = get_project_root(),
@@ -137,7 +139,6 @@ vim.keymap.set("n", "<leader>pf", function()
 end, { desc = "Fuzzy find project files" })
 
 vim.keymap.set("n", "<leader>ps", function()
-	local fzf = require("fzf-lua")
 	local _, rg_args = submodule_excludes()
 	fzf.live_grep({
 		cwd = get_project_root(),
@@ -145,9 +146,7 @@ vim.keymap.set("n", "<leader>ps", function()
 	})
 end, { desc = "Live grep project text" })
 
-vim.keymap.set("n", "<leader><space>", function()
-	require("fzf-lua").buffers()
-end, { desc = "Fuzzy find open buffers" })
+vim.keymap.set("n", "<leader><space>", fzf.buffers, { desc = "Fuzzy find open buffers" })
 
 vim.keymap.set("n", "<leader>gf", function()
 	local pathspecs = {}
@@ -156,12 +155,10 @@ vim.keymap.set("n", "<leader>gf", function()
 		-- `:(exclude)` are a syntax error.
 		table.insert(pathspecs, vim.fn.shellescape(":(exclude)" .. sub))
 	end
-	require("fzf-lua").git_files({ cmd = "git ls-files --exclude-standard -- . " .. table.concat(pathspecs, " ") })
+	fzf.git_files({ cmd = "git ls-files --exclude-standard -- . " .. table.concat(pathspecs, " ") })
 end, { desc = "Fuzzy find tracked Git files" })
 
-vim.keymap.set("n", "<leader>gc", function()
-	require("fzf-lua").git_status()
-end, { desc = "Fuzzy find changed Git files (status)" })
+vim.keymap.set("n", "<leader>gc", fzf.git_status, { desc = "Fuzzy find changed Git files (status)" })
 
 vim.api.nvim_create_autocmd("BufEnter", {
 	group = vim.api.nvim_create_augroup("AutoChdirProjectRoot", { clear = true }),
@@ -174,4 +171,5 @@ vim.api.nvim_create_autocmd("BufEnter", {
 			vim.api.nvim_set_current_dir(root)
 		end
 	end,
+	desc = "Follow the project root with the cwd",
 })

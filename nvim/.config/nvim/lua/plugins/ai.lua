@@ -7,12 +7,8 @@ vim.pack.add({
 	{ src = "https://github.com/moyiz/blink-emoji.nvim" },
 })
 
--- Chat interface over ACP. This config is shared across workstations that allow
--- different agents, so pick whichever bridge is actually on PATH, in order:
---   claude-agent-acp -- npm i -g @agentclientprotocol/claude-agent-acp
---   kiro-cli         -- curl -fsSL https://cli.kiro.dev/install | bash
--- Neither takes an API key; auth is inherited from that agent's own CLI login
--- (`claude /login` / `kiro-cli login`).
+-- Shared across workstations that sanction different agents, so pick whichever
+-- ACP bridge is actually on PATH. See the README for install and auth.
 local acp_bridges = {
 	{ provider = "claude-agent-acp", command = "claude-agent-acp" },
 	{ provider = "kiro-acp", command = "kiro-cli" },
@@ -46,20 +42,17 @@ vim.keymap.set("n", "<leader>cn", function()
 	require("agentic").new_session()
 end, { desc = "Start a new Agentic session" })
 
--- Reaches the sessions the provider persisted for this cwd, which is what
--- survives a restart; the plugin's own `\l` only lists sessions live in this
--- instance. Needs ACP `session/list`, which kiro-cli does not advertise as of
--- 2.22.1 -- there it warns, and an id from `kiro-cli chat --list-sessions` has to
--- go to `restore_session_by_id()` instead.
+-- Reaches the sessions persisted for this cwd, unlike the plugin's own `\l`,
+-- which only lists sessions live in this instance. Needs ACP `session/list`; see
+-- the README for the kiro-cli workaround.
 vim.keymap.set("n", "<leader>cr", function()
 	require("agentic").restore_session()
 end, { desc = "Restore a previous Agentic session" })
 
--- agentic.nvim renders `provider - model - mode` in its own winbar, but bails out
--- as soon as it finds a non-empty winbar (user/tabline.lua sets a global one), so
--- model and agent mode are never visible. Show them on lualine's statusline for
--- those panels instead. All of a widget's buffers -- chat, prompt, context lists --
--- resolve to the same widget, hence the same session, so every panel agrees.
+-- agentic.nvim renders provider/model/mode in its own winbar, but bails out when
+-- it finds a non-empty one -- and user/tabline.lua sets a global winbar. Put them
+-- on lualine instead. Every buffer of a widget resolves to the same session, so
+-- all its panels agree.
 local function session_state()
 	local ok, registry = pcall(require, "agentic.ui.widget_registry")
 	if not ok then
@@ -86,12 +79,10 @@ local function mode_component()
 	return mode and "mode: " .. mode or ""
 end
 
--- Same look as the mode indicator in COMMAND mode. Can't link the component
--- straight to lualine_a_command: lualine creates component highlights before the
+-- Indirection needed because lualine creates component highlights before the
 -- per-mode section ones, and `:hi link` to a group that doesn't exist yet fails
--- silently. nvim_set_hl does allow a forward link, so go through a group of our
--- own; it keeps following the theme when lualine redefines lualine_a_command on a
--- light/dark toggle.
+-- silently. nvim_set_hl does allow a forward link, and this keeps following the
+-- theme when lualine redefines lualine_a_command on a light/dark toggle.
 vim.api.nvim_set_hl(0, "AgenticModel", { link = "lualine_a_command" })
 
 local lualine = require("lualine")
@@ -108,10 +99,9 @@ lualine.setup({
 				"AgenticDiagnostics",
 				"AgenticTodos",
 			},
-			-- Every section is spelled out because an extension's `sections` replaces
-			-- the statusline wholesale rather than merging with the defaults. Git
-			-- branch, filename and blame text are deliberately absent: these buffers
-			-- aren't files under version control. x/y/z match lualine's defaults.
+			-- Spelled out in full because an extension's `sections` replaces the
+			-- statusline wholesale. Branch, filename and blame are dropped on
+			-- purpose: these buffers aren't files under version control.
 			sections = {
 				lualine_a = { { model_component, color = "AgenticModel" }, "mode" },
 				lualine_c = { mode_component },
@@ -170,9 +160,8 @@ require("blink.cmp").setup({
 	fuzzy = { implementation = "prefer_rust_with_warning" },
 })
 
--- Reuses blink-emoji's data table instead of driving blink.cmp's Insert-mode
--- completion, which only triggers on an actual `:` in the buffer and fights any
--- attempt to summon it programmatically.
+-- Reuses blink-emoji's data table rather than blink.cmp's completion, which only
+-- triggers on a literal `:` and resists being summoned programmatically.
 vim.keymap.set("n", "<leader>e", function()
 	local emoji_by_label = {}
 	local labels = {}
@@ -196,7 +185,7 @@ end, { desc = "Insert emoji" })
 
 -- Keep the borders colored across light/dark toggles
 vim.api.nvim_create_autocmd("ColorScheme", {
-	pattern = "*",
+	group = vim.api.nvim_create_augroup("BlinkBorders", { clear = true }),
 	callback = function()
 		vim.api.nvim_set_hl(0, "BlinkCmpMenuBorder", { link = "Special" })
 		vim.api.nvim_set_hl(0, "BlinkCmpDocBorder", { link = "Special" })

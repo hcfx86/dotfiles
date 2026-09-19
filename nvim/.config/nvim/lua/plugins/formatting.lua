@@ -33,24 +33,20 @@ vim.o.foldtext = "> "
 local conform = require("conform")
 
 conform.setup({
+	-- None of these are installed by this config. brew: stylua, markdownlint-cli2,
+	-- prettierd, yamlfmt, shfmt, ruff. go install mvdan.cc/gofumpt@latest.
+	-- rustfmt and terraform fmt ship with their own toolchains.
 	formatters_by_ft = {
-		-- brew install stylua
 		lua = { "stylua" },
-		-- install rust
 		rust = { "rustfmt" },
-		-- brew install prettier
 		markdown = { "markdownlint-cli2" },
 		json = { "prettierd", "prettier" },
 		yaml = { "yamlfmt" },
-		-- install terraform
 		terraform = { "terraform_fmt" },
-		-- brew install shfmt
 		bash = { "shfmt" },
 		zsh = { "shfmt" },
 		sh = { "shfmt" },
-		-- brew install ruff
 		python = { "ruff" },
-		-- go install mvdan.cc/gofumpt@latest
 		go = { "gofumpt" },
 	},
 	formatters = {

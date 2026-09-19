@@ -4,16 +4,14 @@ vim.pack.add({
 
 local lint = require("lint")
 
+-- None of these are installed by this config. brew: luacheck, shellcheck, tflint,
+-- markdownlint-cli2. go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest.
 lint.linters_by_ft = {
-	-- brew install luacheck
 	lua = { "luacheck" },
 	bash = { "shellcheck" },
 	sh = { "shellcheck" },
-	-- brew install tflint
 	terraform = { "tflint" },
-	-- brew install markdownlint-cli2
 	markdown = { "markdownlint-cli2" },
-	-- go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.0
 	go = { "golangcilint" },
 }
 

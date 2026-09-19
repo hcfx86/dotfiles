@@ -35,7 +35,12 @@ vim.api.nvim_create_autocmd("FileType", {
 
 vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 vim.o.foldmethod = "expr"
-vim.o.foldtext = "> "
+-- Empty, not a string to show: 'foldtext' is an expression, so a literal like
+-- "> " silently fails to evaluate and falls back to `+-- N lines folded`. Empty
+-- renders the fold's first line with its treesitter highlighting instead, which
+-- is what pairs with the foldexpr above. `fillchars.fold` sets what pads the
+-- rest of the line.
+vim.o.foldtext = ""
 
 local conform = require("conform")
 

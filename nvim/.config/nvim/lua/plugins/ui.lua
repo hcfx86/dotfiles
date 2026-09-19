@@ -1,7 +1,9 @@
 -- Neovim 0.12's experimental cmdline/message UI, still behind a private module.
-require("vim._core.ui2").enable({
-	enable = true,
-})
+-- pcall so a rename on upgrade doesn't take the rest of this file (colorscheme,
+-- cursor, gitsigns, lualine) down with it.
+pcall(function()
+	require("vim._core.ui2").enable({ enable = true })
+end)
 
 vim.o.cmdheight = 2
 
@@ -15,12 +17,14 @@ vim.pack.add({
 	{ src = "https://github.com/f-person/git-blame.nvim" },
 })
 
--- Sync background with tmux rose-pine variant
+-- Sync background with tmux rose-pine variant. vim.system, not vim.fn.system, to
+-- keep a shell off the startup path.
+vim.o.background = "dark"
 if vim.env.TMUX then
-	local variant = vim.fn.system("tmux show-option -gqv @rose_pine_variant"):gsub("%s+", "")
-	vim.o.background = variant == "dawn" and "light" or "dark"
-else
-	vim.o.background = "dark"
+	local probe = vim.system({ "tmux", "show-option", "-gqv", "@rose_pine_variant" }, { text = true }):wait()
+	if vim.trim(probe.stdout or "") == "dawn" then
+		vim.o.background = "light"
+	end
 end
 
 vim.cmd.colorscheme("rose-pine")

@@ -1,4 +1,4 @@
-local git = require("config.git")
+local root = require("config.root")
 
 -- The marker borrows Error's foreground, but needs the background of whichever
 -- segment it sits on or it renders as a mismatched patch.
@@ -24,9 +24,9 @@ local function git_relative_path(abs_path)
 	if abs_path == "" then
 		return "[No Name]"
 	end
-	local root = git.root(abs_path)
-	if root then
-		local rel = abs_path:sub(#root + 2) -- strip root + trailing /
+	local git_root = root.git(abs_path)
+	if git_root then
+		local rel = abs_path:sub(#git_root + 2) -- strip root + trailing /
 		return rel ~= "" and rel or abs_path
 	end
 	return abs_path
@@ -68,7 +68,10 @@ function _G.TabLine()
 			break
 		end
 
-		tabline = tabline .. string.format("%s %s %s", hl, name, marker_segment)
+		-- Escaped only here, so the width above is measured on what's displayed: a
+		-- `%` in a filename is otherwise parsed as a statusline item.
+		local escaped = name:gsub("%%", "%%%%")
+		tabline = tabline .. string.format("%s %s %s", hl, escaped, marker_segment)
 		used_width = used_width + display_width
 	end
 

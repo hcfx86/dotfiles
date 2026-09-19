@@ -10,6 +10,7 @@ vim.pack.add({
 
 local fzf = require("fzf-lua")
 local oil = require("oil")
+local root = require("config.root")
 
 require("which-key").setup({
 	preset = "helix",
@@ -89,32 +90,8 @@ end, { desc = "Open file explorer" })
 
 vim.keymap.set({ "n", "x", "o" }, "<leader>f", require("jump").start, { desc = "Jump to label" })
 
--- Terraform and this config come first: their markers sit below the git root and
--- staying inside the module is the point. The language markers only get reached
--- outside a repo, where there is no better guess.
-local function get_project_root()
-	return vim.fs.root(0, { ".terraform", ".terraform.lock.hcl" })
-		or vim.fs.root(0, { "nvim-pack-lock.json" })
-		or require("config.git").root(vim.api.nvim_buf_get_name(0))
-		or vim.fs.root(0, {
-			"Cargo.toml",
-			"go.mod",
-			"pyproject.toml",
-			"requirements.txt",
-			"pom.xml",
-			"build.gradle",
-			".luarc.json",
-		})
-		or vim.fn.getcwd()
-end
-
 local function submodules()
-	local git_root = require("config.git").root(vim.api.nvim_buf_get_name(0))
-	if not git_root then
-		return {}
-	end
-	local paths = vim.fn.systemlist({ "git", "-C", git_root, "submodule", "--quiet", "foreach", "echo $sm_path" })
-	return vim.v.shell_error == 0 and paths or {}
+	return root.submodules(vim.api.nvim_buf_get_name(0))
 end
 
 -- fd and rg only read the outer repo's ignore files, so submodules (vendored
@@ -131,7 +108,7 @@ end
 vim.keymap.set("n", "<leader>pf", function()
 	local fd_args, rg_args = submodule_excludes()
 	fzf.files({
-		cwd = get_project_root(),
+		cwd = root.project(vim.api.nvim_buf_get_name(0)),
 		fd_opts = fzf.defaults.files.fd_opts .. fd_args,
 		rg_opts = "--hidden --no-require-git " .. rg_args .. fzf.defaults.files.rg_opts,
 		git_icons = true,
@@ -141,7 +118,7 @@ end, { desc = "Fuzzy find project files" })
 vim.keymap.set("n", "<leader>ps", function()
 	local _, rg_args = submodule_excludes()
 	fzf.live_grep({
-		cwd = get_project_root(),
+		cwd = root.project(vim.api.nvim_buf_get_name(0)),
 		rg_opts = "--hidden --no-require-git " .. rg_args .. fzf.defaults.grep.rg_opts,
 	})
 end, { desc = "Live grep project text" })
@@ -163,12 +140,13 @@ vim.keymap.set("n", "<leader>gc", fzf.git_status, { desc = "Fuzzy find changed G
 vim.api.nvim_create_autocmd("BufEnter", {
 	group = vim.api.nvim_create_augroup("AutoChdirProjectRoot", { clear = true }),
 	callback = function(args)
-		if vim.bo[args.buf].buftype ~= "" or vim.api.nvim_buf_get_name(args.buf) == "" then
+		local name = vim.api.nvim_buf_get_name(args.buf)
+		if vim.bo[args.buf].buftype ~= "" or name == "" then
 			return
 		end
-		local root = get_project_root()
-		if root and root ~= vim.fn.getcwd() then
-			vim.api.nvim_set_current_dir(root)
+		local project = root.project(name)
+		if project ~= vim.fn.getcwd() then
+			vim.api.nvim_set_current_dir(project)
 		end
 	end,
 	desc = "Follow the project root with the cwd",

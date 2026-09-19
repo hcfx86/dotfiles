@@ -11,12 +11,14 @@ vim.api.nvim_create_autocmd("FileType", {
 -- Pick up edits made outside Neovim (external tools, AI agents)
 vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
 	group = vim.api.nvim_create_augroup("Checktime", { clear = true }),
-	callback = function()
+	callback = function(args)
+		-- Scoped to one buffer: bare :checktime stats every loaded buffer, and
+		-- CursorHold fires this every 'updatetime' (250ms) of idling.
 		if vim.fn.getcmdwintype() == "" then
-			vim.cmd("checktime")
+			vim.cmd.checktime({ args = { tostring(args.buf) } })
 		end
 	end,
-	desc = "Reload buffers changed on disk",
+	desc = "Reload the buffer if it changed on disk",
 })
 
 vim.api.nvim_create_autocmd("BufWritePre", {
@@ -33,9 +35,19 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 vim.api.nvim_create_autocmd({ "VimEnter", "VimLeave" }, {
 	group = vim.api.nvim_create_augroup("TmuxWindowName", { clear = true }),
 	callback = function()
-		if vim.env.TMUX_PLUGIN_MANAGER_PATH then
-			vim.uv.spawn(vim.env.TMUX_PLUGIN_MANAGER_PATH .. "/tmux-window-name/scripts/rename_session_windows.py", {})
+		if not vim.env.TMUX_PLUGIN_MANAGER_PATH then
+			return
 		end
+		local script = vim.env.TMUX_PLUGIN_MANAGER_PATH .. "/tmux-window-name/scripts/rename_session_windows.py"
+		if not vim.uv.fs_stat(script) then
+			return
+		end
+		-- on_exit closes the handle; without it the process stays a zombie for the
+		-- rest of the session.
+		local handle
+		handle = vim.uv.spawn(script, {}, function()
+			handle:close()
+		end)
 	end,
 	desc = "Refresh tmux window names when Neovim starts and exits",
 })

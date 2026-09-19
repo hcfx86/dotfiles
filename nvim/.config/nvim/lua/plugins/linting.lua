@@ -15,11 +15,15 @@ lint.linters_by_ft = {
 	go = { "golangcilint" },
 }
 
-vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
-	group = vim.api.nvim_create_augroup("lint", { clear = true }),
+-- Not BufEnter (fires on every window switch and forks the linter each time) and
+-- not InsertLeave: nvim-lint hands these linters a path, so before a write they
+-- just re-report the stale on-disk copy.
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost" }, {
+	group = vim.api.nvim_create_augroup("Lint", { clear = true }),
 	callback = function()
 		lint.try_lint()
 	end,
+	desc = "Lint on load and on save",
 })
 
 vim.keymap.set("n", "<leader>l", function()

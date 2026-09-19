@@ -146,6 +146,12 @@ shellcheck tflint`; `gofumpt` and `golangci-lint` come from `go install`, while
 explicitly. `tflint` is not: it reads variable definitions through the module,
 not as standalone files.
 
+Indentation is 4 spaces globally, dropping to 2 for `yaml`, `terraform`,
+`terraform-vars`, `json` and `toml` — the formatters for those rewrite them at 2
+on save, so typing at 4 only to watch the file snap back is noise. A project's
+`.editorconfig` still overrides both: it applies on `BufRead`, which runs after
+the `FileType` autocmd that sets this.
+
 ## Debugging (nvim-dap)
 
 Supports C, C++, Rust (via gdb/rust-gdb) and Go (via delve).

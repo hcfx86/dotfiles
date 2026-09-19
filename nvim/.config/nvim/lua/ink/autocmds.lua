@@ -52,6 +52,21 @@ vim.api.nvim_create_autocmd({ "VimEnter", "VimLeave" }, {
 	desc = "Refresh tmux window names when Neovim starts and exits",
 })
 
+-- The global width is 4, but these formats are 2-space by convention and their
+-- formatters rewrite them that way on save, so typing at 4 only to have the file
+-- snap back is noise. An .editorconfig still wins: it applies on BufRead, which
+-- runs after FileType.
+vim.api.nvim_create_autocmd("FileType", {
+	group = vim.api.nvim_create_augroup("TwoSpaceIndent", { clear = true }),
+	pattern = { "yaml", "terraform", "terraform-vars", "json", "toml" },
+	callback = function()
+		vim.opt_local.shiftwidth = 2
+		vim.opt_local.tabstop = 2
+		vim.opt_local.softtabstop = 2
+	end,
+	desc = "Two-space indent for the formats that assume it",
+})
+
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("Spellcheck", { clear = true }),
 	pattern = { "text", "plaintex", "typst", "gitcommit", "markdown" },

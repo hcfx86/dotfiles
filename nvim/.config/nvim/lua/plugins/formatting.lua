@@ -35,12 +35,59 @@ vim.api.nvim_create_autocmd("FileType", {
 
 vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 vim.o.foldmethod = "expr"
--- Empty, not a string to show: 'foldtext' is an expression, so a literal like
--- "> " silently fails to evaluate and falls back to `+-- N lines folded`. Empty
--- renders the fold's first line with its treesitter highlighting instead, which
--- is what pairs with the foldexpr above. `fillchars.fold` sets what pads the
--- rest of the line.
-vim.o.foldtext = ""
+local function expand_tabs(text, width)
+	-- Extra parens: gsub also returns a count, and these go straight into a
+	-- chunk table. Virtual text has no tab stops to align against.
+	return (text:gsub("\t", string.rep(" ", width)))
+end
+
+-- Returning a list draws the fold line as overlay virtual text (0.10+), which is
+-- the only way to get highlighting and a line count at once: `foldtext = ""`
+-- renders the real line but can't append anything, and the builtin foldtext()
+-- counts the lines but flattens everything to `Folded` and drops indentation.
+--
+-- vim.lsp.foldtext() hands back the server's collapsedText where there is one
+-- and getline() where there isn't, so comparing it against the buffer line is
+-- what distinguishes a real summary from that fallback. Calling it with no
+-- server attached is safe -- it takes the same getline path.
+local function foldtext()
+	local buf = vim.api.nvim_get_current_buf()
+	local first = vim.v.foldstart
+	local line = vim.api.nvim_buf_get_lines(buf, first - 1, first, false)[1] or ""
+	local tally = { ("  ⋯ %d lines"):format(vim.v.foldend - first + 1), "Comment" }
+
+	local summary = vim.lsp.foldtext()
+	if summary ~= line then
+		return { { summary, "Folded" }, tally }
+	end
+
+	-- One capture lookup per byte, merging the runs that share one. Only folds
+	-- currently closed and on screen are ever evaluated, so the cost is per
+	-- redraw of a handful of lines.
+	local chunks = {}
+	local group, text
+	for col = 1, #line do
+		local captures = vim.treesitter.get_captures_at_pos(buf, first - 1, col - 1)
+		local hl = #captures > 0 and ("@" .. captures[#captures].capture) or "Folded"
+		if hl == group then
+			text = text .. line:sub(col, col)
+		else
+			if text then
+				table.insert(chunks, { expand_tabs(text, vim.bo[buf].tabstop), group })
+			end
+			group, text = hl, line:sub(col, col)
+		end
+	end
+	if text then
+		table.insert(chunks, { expand_tabs(text, vim.bo[buf].tabstop), group })
+	end
+
+	table.insert(chunks, tally)
+	return chunks
+end
+
+_G.FoldText = foldtext
+vim.o.foldtext = "v:lua.FoldText()"
 
 local conform = require("conform")
 

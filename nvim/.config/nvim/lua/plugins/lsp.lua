@@ -46,6 +46,11 @@ vim.api.nvim_create_autocmd("LspAttach", {
 			-- window is current
 			vim.opt_local.foldexpr = "v:lua.vim.lsp.foldexpr()"
 			vim.opt_local.foldmethod = "expr"
+			-- No foldtext here on purpose. Setting vim.lsp.foldtext() buffer-local
+			-- would work, but it returns a bare string, so the fold line would lose
+			-- its highlighting and line count in exactly the buffers LSP folding is
+			-- active in. The global foldtext in plugins/formatting calls it and
+			-- keeps both; what this block enables is the collapsedText it reads.
 		end
 
 		if client:supports_method("textDocument/documentSymbol") then

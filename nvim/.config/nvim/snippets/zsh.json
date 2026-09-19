@@ -1,0 +1,17 @@
+{
+  "Strict shebang": {
+    "prefix": "zshebang",
+    "body": [
+      "#!/usr/bin/env zsh",
+      "setopt err_exit no_unset pipe_fail",
+      "",
+      "$0"
+    ],
+    "description": "Zsh shebang with the setopt equivalents of set -euo pipefail"
+  },
+  "Array loop": {
+    "prefix": "fora",
+    "body": ["for ${1:item} in \"\\${${2:array}[@]}\"; do", "\t$0", "done"],
+    "description": "for over an array expansion"
+  }
+}

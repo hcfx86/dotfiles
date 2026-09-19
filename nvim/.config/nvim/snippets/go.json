@@ -1,0 +1,31 @@
+{
+  "Error guard": {
+    "prefix": "iferr",
+    "body": ["if err != nil {", "\treturn ${1:err}", "}"],
+    "description": "Return early when err is non-nil"
+  },
+  "Error guard, wrapped": {
+    "prefix": "iferrw",
+    "body": [
+      "if err != nil {",
+      "\treturn fmt.Errorf(\"${1:context}: %w\", err)",
+      "}"
+    ],
+    "description": "Return early wrapping err with context"
+  },
+  "Function": {
+    "prefix": "func",
+    "body": ["func ${1:name}(${2}) ${3:error} {", "\t$0", "}"],
+    "description": "Function declaration"
+  },
+  "Range loop": {
+    "prefix": "forr",
+    "body": ["for ${1:i}, ${2:v} := range ${3:collection} {", "\t$0", "}"],
+    "description": "for ... range loop"
+  },
+  "Test function": {
+    "prefix": "test",
+    "body": ["func Test${1:Name}(t *testing.T) {", "\t$0", "}"],
+    "description": "Table-free test function"
+  }
+}

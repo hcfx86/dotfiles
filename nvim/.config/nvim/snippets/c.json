@@ -1,0 +1,27 @@
+{
+  "Main": {
+    "prefix": "main",
+    "body": ["int main(int argc, char **argv)", "{", "\t$0", "\treturn 0;", "}"],
+    "description": "main() with argc/argv"
+  },
+  "Header guard": {
+    "prefix": "guard",
+    "body": ["#ifndef ${1:NAME_H}", "#define $1", "", "$0", "", "#endif /* $1 */"],
+    "description": "Include guard"
+  },
+  "Include": {
+    "prefix": "inc",
+    "body": ["#include <${1:stdio.h}>"],
+    "description": "System include"
+  },
+  "For loop": {
+    "prefix": "for",
+    "body": ["for (${1:size_t} ${2:i} = 0; $2 < ${3:n}; $2++) {", "\t$0", "}"],
+    "description": "Counted for loop"
+  },
+  "Typedef struct": {
+    "prefix": "struct",
+    "body": ["typedef struct {", "\t$0", "} ${1:Name};"],
+    "description": "Anonymous struct with a typedef name"
+  }
+}

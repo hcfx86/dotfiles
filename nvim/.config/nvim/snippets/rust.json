@@ -1,0 +1,42 @@
+{
+  "Function": {
+    "prefix": "fn",
+    "body": ["fn ${1:name}(${2}) {", "\t$0", "}"],
+    "description": "Function declaration"
+  },
+  "Test function": {
+    "prefix": "test",
+    "body": ["#[test]", "fn ${1:name}() {", "\t$0", "}"],
+    "description": "Unit test"
+  },
+  "Test module": {
+    "prefix": "testmod",
+    "body": [
+      "#[cfg(test)]",
+      "mod tests {",
+      "\tuse super::*;",
+      "",
+      "\t#[test]",
+      "\tfn ${1:name}() {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Inline test module"
+  },
+  "Impl block": {
+    "prefix": "impl",
+    "body": ["impl ${1:Type} {", "\t$0", "}"],
+    "description": "Inherent impl block"
+  },
+  "Match": {
+    "prefix": "match",
+    "body": ["match ${1:expr} {", "\t${2:pattern} => $0,", "}"],
+    "description": "Match expression"
+  },
+  "If let Some": {
+    "prefix": "ifl",
+    "body": ["if let Some(${1:value}) = ${2:expr} {", "\t$0", "}"],
+    "description": "if let binding on an Option"
+  }
+}

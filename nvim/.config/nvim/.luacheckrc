@@ -1,4 +1,4 @@
--- Rerun tests only if their modification time changed.
+-- Skip files whose modification time hasn't changed since the last run.
 cache = true
 
 ignore = {
@@ -6,10 +6,6 @@ ignore = {
 	"212", -- Unused argument (named args read better than "_" in callbacks)
 }
 
--- Global objects defined by the C code
 read_globals = {
 	"vim",
-	"Snacks",
 }
-
-files["snippets/*.lua"] = { ignore = { "211", "631" } }

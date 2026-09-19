@@ -2,62 +2,68 @@ require("ink.remap")
 require("ink.tabline")
 require("ink.lsp")
 
-vim.opt.ignorecase = true
-vim.opt.smartcase = true
+vim.o.ignorecase = true
+vim.o.smartcase = true
 
-vim.wo.number = true
-vim.opt.relativenumber = true
-vim.wo.signcolumn = "yes"
+vim.o.number = true
+vim.o.relativenumber = true
+vim.o.signcolumn = "yes"
 
-vim.opt.swapfile = false
-vim.opt.undofile = true
-vim.opt.writebackup = false
+vim.o.swapfile = false
+vim.o.undofile = true
+vim.o.writebackup = false
 
-vim.opt.mouse = "a"
-vim.opt.clipboard = "unnamedplus"
+vim.o.mouse = "a"
+vim.o.clipboard = "unnamedplus"
 
 vim.o.linebreak = true
 vim.o.showbreak = "↪ "
-vim.opt.scrolloff = 4
-vim.opt.sidescrolloff = 8
-vim.opt.numberwidth = 2
-vim.opt.shiftwidth = 4
-vim.opt.tabstop = 4
-vim.opt.softtabstop = 4
-vim.opt.expandtab = true
-vim.opt.breakindent = true
-vim.opt.smartindent = true
-vim.opt.whichwrap = "bs<>[]hl" -- allow these keys to move across line boundaries
+vim.o.scrolloff = 4
+vim.o.sidescrolloff = 8
+vim.o.numberwidth = 2
+vim.o.shiftwidth = 4
+vim.o.tabstop = 4
+vim.o.softtabstop = 4
+vim.o.expandtab = true
+vim.o.breakindent = true
+vim.o.smartindent = true
+vim.o.whichwrap = "bs<>[]hl" -- allow these keys to move across line boundaries
 
-vim.opt.updatetime = 250
-vim.opt.timeoutlen = 300
+vim.o.updatetime = 250
+vim.o.timeoutlen = 300
 
 vim.o.completeopt = "menuone,noinsert,popup,fuzzy"
 -- Replicate blink's cmdline configuration
-vim.opt.wildmode = "longest:full,full"
+vim.o.wildmode = "longest:full,full"
 vim.opt.wildoptions = { "pum", "fuzzy" }
 
-vim.opt.cursorline = true
-vim.opt.termguicolors = true
+vim.o.cursorline = true
+vim.o.termguicolors = true
 
-vim.opt.splitbelow = true
-vim.opt.splitright = true
+vim.o.splitbelow = true
+vim.o.splitright = true
 
-vim.opt.pumheight = 10
+vim.o.pumheight = 10
 
 vim.opt.shortmess:append("c") -- suppress ins-completion-menu messages
 vim.opt.iskeyword:append("-") -- treat hyphenated words as one word in searches
--- Don't auto-insert the comment leader when wrapping, <Enter>, or 'o'/'O'.
-vim.opt.formatoptions:remove({ "c", "r", "o" })
 vim.opt.runtimepath:remove("/usr/share/vim/vimfiles") -- keep vim plugins separate in case vim is still used
 
-vim.opt.foldenable = true
-vim.opt.foldlevel = 99
+-- In a FileType autocmd, not a plain :set -- ftplugins set 'formatoptions' per
+-- buffer and would put these flags back.
+vim.api.nvim_create_autocmd("FileType", {
+	group = vim.api.nvim_create_augroup("FormatOptions", { clear = true }),
+	callback = function()
+		vim.opt_local.formatoptions:remove({ "c", "r", "o" })
+	end,
+	desc = "Don't auto-insert the comment leader when wrapping, on <Enter> or on o/O",
+})
+
+vim.o.foldenable = true
+vim.o.foldlevel = 99
 vim.opt.fillchars:append({ fold = ">" })
 
--- vim.o.autocomplete = true -- Enables the overall completion feature.
-
--- Auto-reload buffers when files change on disk (e.g. from external tools or AI agents)
+-- Pick up edits made outside Neovim (external tools, AI agents)
 vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
 	callback = function()
 		if vim.fn.getcmdwintype() == "" then
@@ -66,35 +72,31 @@ vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
 	end,
 })
 
--- remove trailing whitespace (keeppatterns avoids adding to search history)
 vim.api.nvim_create_autocmd({ "BufWritePre" }, {
 	pattern = { "*" },
 	callback = function()
 		local save_cursor = vim.fn.getpos(".")
-		pcall(function()
-			vim.cmd([[keeppatterns %s/\s\+$//e]])
-		end)
+		-- keeppatterns: don't push the trailing-space pattern into the search history
+		pcall(vim.cmd, [[keeppatterns %s/\s\+$//e]])
 		vim.fn.setpos(".", save_cursor)
 	end,
+	desc = "Remove trailing whitespace on save",
 })
 
 vim.keymap.set("n", "<leader>w", function()
-	vim.opt.wrap = not vim.opt.wrap:get()
+	vim.o.wrap = not vim.o.wrap
 end, { desc = "Toggle line wrapping" })
-
-local uv = vim.uv
 
 vim.api.nvim_create_autocmd({ "VimEnter", "VimLeave" }, {
 	callback = function()
 		if vim.env.TMUX_PLUGIN_MANAGER_PATH then
-			uv.spawn(vim.env.TMUX_PLUGIN_MANAGER_PATH .. "/tmux-window-name/scripts/rename_session_windows.py", {})
+			vim.uv.spawn(vim.env.TMUX_PLUGIN_MANAGER_PATH .. "/tmux-window-name/scripts/rename_session_windows.py", {})
 		end
 	end,
+	desc = "Refresh tmux window names when Neovim starts and exits",
 })
 
-local spell_types = { "text", "plaintex", "typst", "gitcommit", "markdown" }
-
--- gotmpl filetypes for blueprint repos; *.ext.tmpl uses the filetype of ext
+-- gotmpl filetypes for blueprint repos; *.ext.tmpl takes the filetype of ext
 -- (e.g. foo.json.tmpl -> json, bar.sh.tmpl -> bash)
 vim.filetype.add({
 	extension = {
@@ -102,30 +104,20 @@ vim.filetype.add({
 	},
 	pattern = {
 		[".*/recipes/.*%.ya?ml"] = "gotmpl",
-		[".*%.tmpl$"] = function(path)
-			local name = vim.fn.fnamemodify(path, ":t")
-			local base = name:match("^(.+)%.tmpl$")
-			if base then
-				local ext = base:match("%.(%w+)$")
-				if ext then
-					if ext == "sh" then
-						return "bash"
-					end
-					return ext
-				end
-			end
-			return nil
+		-- No trailing `$`: vim.filetype.add anchors patterns itself, and the extra
+		-- one made this never match, leaving every *.tmpl as filetype `template`.
+		[".*%.tmpl"] = function(path)
+			local ext = path:match("%.(%w+)%.tmpl$")
+			return ext == "sh" and "bash" or ext
 		end,
 	},
 })
 
-vim.opt.spell = false
-
-vim.api.nvim_create_augroup("Spellcheck", { clear = true })
+vim.o.spell = false
 
 vim.api.nvim_create_autocmd({ "FileType" }, {
-	group = "Spellcheck",
-	pattern = spell_types,
+	group = vim.api.nvim_create_augroup("Spellcheck", { clear = true }),
+	pattern = { "text", "plaintex", "typst", "gitcommit", "markdown" },
 	callback = function()
 		vim.opt_local.spell = true
 	end,

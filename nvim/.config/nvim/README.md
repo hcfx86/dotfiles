@@ -49,6 +49,7 @@ linting, formatting, and AI features. Leader key is `<Space>`. Local leader is `
 | `<leader>ps`     | Normal | Live grep project text               |
 | `<leader><space>`| Normal | Fuzzy find open buffers              |
 | `<leader>gf`     | Normal | Fuzzy find tracked Git files         |
+| `<leader>gc`     | Normal | Fuzzy find changed Git files (status)|
 | `<leader>f`      | N/X/O  | Jump to label                        |
 
 `<leader>pf`/`<leader>ps` need `fd` and `ripgrep` on `$PATH` to respect
@@ -56,6 +57,16 @@ linting, formatting, and AI features. Leader key is `<Space>`. Local leader is `
 back to plain `find`, which ignores `.gitignore` entirely. On Debian:
 `sudo apt install ripgrep fd-find` (fd's binary installs as `fdfind`, which
 fzf-lua checks for first).
+
+In a git repo, Oil shows two sign columns (`oil-git-status.nvim`) mirroring
+`git status --short`: the left column is the index (staged), the right is the
+working tree. So a staged-then-edited file reads `M` on the left and `M` on the
+right, untracked files show `?` on the right, and `A`/`D`/`R`/`C`/`U`/`!`
+distinguish added, deleted, renamed, copied, unmerged (conflict), and ignored.
+Columns stay blank outside a git repo. The `<leader>pf`, `<leader>gf` and
+`<leader>gc` fzf-lua pickers show the same single-letter status per row via
+`git_icons`; `<leader>gc` (`git_status`) lists only changed files with a diff
+preview and stages/unstages with `<right>`/`<left>` (`<c-x>` resets a hunk).
 
 ## Git Integration
 
@@ -138,6 +149,7 @@ authentication is inherited from that agent's own CLI login (`claude /login` or
 | `<leader>a`  | Normal/Visual | Toggle Agentic chat               |
 | `<leader>ca` | Normal/Visual | Add selection or file to context  |
 | `<leader>cn` | Normal        | Start a new session               |
+| `<leader>cr` | Normal        | Restore a previous session        |
 
 Inside the chat widget (local leader is `\`):
 
@@ -159,4 +171,13 @@ Inside the chat widget (local leader is `\`):
 | `\D`          | Normal | Destroy the current session             |
 
 Sessions are shared with the CLI: start one in the terminal and resume it here,
-or the reverse. Run `:checkhealth agentic` if the provider misbehaves.
+or the reverse. `\l` lists only the sessions live in this Neovim instance;
+`<leader>cr` is the one that reaches sessions persisted for this directory, so
+it's what recovers work after a restart. It asks the provider for that list over
+ACP, which kiro-cli does not support as of 2.22.1 (it does support loading a
+session by id) — there, get the id from `kiro-cli chat --list-sessions` and pass
+it to `require("agentic").restore_session_by_id()`.
+
+The model and agent mode in use are shown on the statusline of the chat panels
+(`\m` to change the model, `<S-Tab>` the mode). Run `:checkhealth agentic` if the
+provider misbehaves.

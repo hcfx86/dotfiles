@@ -59,27 +59,16 @@ function _G.TabLine()
 		local hl = is_current and "%#WildMenu#" or "%#TabLine#"
 		local status_group = is_current and "%#TabLineSelModified#" or "%#TabLineModified#"
 
-		local status_raw = ""
-		local status_hl = ""
-		if vim.bo[bufnr].modified then
-			status_raw = status_raw .. "● "
-			status_hl = status_hl .. status_group .. "● " .. hl
-		end
-		if vim.bo[bufnr].readonly then
-			status_raw = status_raw .. " "
-			status_hl = status_hl .. status_group .. " " .. hl
-		end
+		local markers = (vim.bo[bufnr].modified and "● " or "") .. (vim.bo[bufnr].readonly and " " or "")
+		local marker_segment = markers ~= "" and status_group .. markers .. hl or ""
 
-		local text_to_measure = string.format(" %s %s", name, status_raw)
-		local display_width = vim.api.nvim_strwidth(text_to_measure)
-
+		local display_width = vim.api.nvim_strwidth(string.format(" %s %s", name, markers))
 		if used_width + display_width > available_width - 4 then
 			tabline = tabline .. ellipsis
 			break
 		end
 
-		local segment = string.format("%s %s %s", hl, name, status_hl)
-		tabline = tabline .. segment
+		tabline = tabline .. string.format("%s %s %s", hl, name, marker_segment)
 		used_width = used_width + display_width
 	end
 

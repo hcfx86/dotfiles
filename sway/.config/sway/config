@@ -1,10 +1,41 @@
 include /etc/sway/config.d/*
 exec systemctl --user import-environment LANG LANGUAGE LC_ALL
 
-output * bg ~/.wallpapers/shape.png fill
-
 # Logo key. Use Mod1 for Alt.
 set $mod Mod4
+
+# Keep window titles/borders on the same font as waybar and wofi
+font pango:Roboto 13
+
+output * bg ~/.wallpapers/building.jpg fill
+
+output 'Dell Inc. DELL U2724DE CX73G34' resolution 2560x1440@120.000Hz position 0 0
+output eDP-1 resolution 1920x1200@144Hz position 2560 0
+output 'Dell Inc. DELL P2419HC 8JRLJQ2' transform 270 position -1080 -375
+
+workspace 1 output 'Dell Inc. DELL U2724DE CX73G34'
+workspace 2 output 'Dell Inc. DELL U2724DE CX73G34'
+workspace 3 output 'Dell Inc. DELL U2724DE CX73G34'
+workspace 4 output 'Dell Inc. DELL U2724DE CX73G34'
+workspace 5 output 'Dell Inc. DELL U2724DE CX73G34'
+workspace 6 output 'Dell Inc. DELL U2724DE CX73G34'
+workspace 7 output 'Dell Inc. DELL U2724DE CX73G34'
+workspace 8 output 'Dell Inc. DELL U2724DE CX73G34'
+
+workspace 9 output eDP-1
+workspace 10 output *
+
+bindsym $mod+Shift+d exec \
+    swaymsg "workspace number 1; move workspace to output 'Dell Inc. DELL U2724DE CX73G34';" && \
+    swaymsg "workspace number 2; move workspace to output 'Dell Inc. DELL U2724DE CX73G34';" && \
+    swaymsg "workspace number 3; move workspace to output 'Dell Inc. DELL U2724DE CX73G34';" && \
+    swaymsg "workspace number 4; move workspace to output 'Dell Inc. DELL U2724DE CX73G34';" && \
+    swaymsg "workspace number 5; move workspace to output 'Dell Inc. DELL U2724DE CX73G34';" && \
+    swaymsg "workspace number 6; move workspace to output 'Dell Inc. DELL U2724DE CX73G34';" && \
+    swaymsg "workspace number 7; move workspace to output 'Dell Inc. DELL U2724DE CX73G34';" && \
+    swaymsg "workspace number 8; move workspace to output 'Dell Inc. DELL U2724DE CX73G34';" && \
+    swaymsg "workspace number 9; move workspace to output eDP-1; workspace number 1"
+
 set $left Left
 set $down Down
 set $up up
@@ -33,8 +64,9 @@ input "type:touchpad" {
     bindsym $mod+space exec $menu
     floating_modifier $mod normal
 
-    # Reload the configuration file
-    bindsym $mod+Shift+c reload
+    # Reload the configuration file, preserving the active keyboard layout
+    # (sway otherwise resets every keyboard back to the first xkb_layout entry)
+    bindsym $mod+Shift+c exec ~/.config/sway/scripts/reload-keep-layout.sh
 
     # Exit sway (logs you out of your Wayland session)
     bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
@@ -43,6 +75,10 @@ input "type:touchpad" {
     bindsym $mod+l exec env LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 swaylock -c 000000
 
     exec /usr/libexec/polkit-mate-authentication-agent-1
+
+    exec swaync
+
+    exec keepassxc
 
     exec swayidle -w \
         timeout 900 'swaylock -f -c 000000' \
@@ -175,7 +211,36 @@ bindsym $mod+r mode "resize"
 #
 # Status Bar:
 #
-# Read `man 5 sway-bar` for more information about this section.
 bar {
+    output 'Dell Inc. DELL U2724DE CX73G34'
+    output eDP-1
+
     swaybar_command waybar
 }
+
+default_border pixel 2
+default_floating_border pixel 2
+# no_gaps: borders stay on even for a single window, unless that window
+# is also gapless (gaps == 0), e.g. firefox below.
+smart_borders no_gaps
+# --i3: also hide the tabbed/stacking title bar when the container has
+# only one child (smart_borders alone doesn't affect the title bar).
+hide_edge_borders --i3 none
+# smart_gaps on
+smart_gaps inverse_outer
+gaps inner 6
+gaps outer 3
+
+# Firefox: always gapless and tabbed (also drops its border, via
+# smart_borders no_gaps above).
+set $firefox_setup layout tabbed, gaps inner current set 0, gaps outer current set 0
+for_window [app_id="firefox"] $firefox_setup
+for_window [class="firefox"] $firefox_setup
+
+for_window [app_id="blueman-manager"] floating enable, resize set width 33 ppt height 33 ppt
+for_window [app_id="org.telegram.desktop"] floating enable, resize set width 33 ppt height 50 ppt
+
+# Always on workspace 9, tabbed. keepassxc autostarts (see exec above) so it's
+# the anchor window that establishes the workspace's tabbed container layout.
+assign [app_id="org.keepassxc.KeePassXC"] workspace number 9
+for_window [app_id="org.keepassxc.KeePassXC"] layout tabbed

@@ -1,13 +1,14 @@
+@import "./rose-pine/rose-pine-moon.css";
+
 * {
     /* `otf-font-awesome` is required to be installed for icons */
-    font-family: FontAwesome, Roboto, Helvetica, Arial, sans-serif;
-    font-size: 13px;
+    font-family: FontAwesome, "Roboto", sans-serif;
+    font-size: 15px;
 }
 
 window#waybar {
-    background-color: rgba(43, 48, 59, 0.5);
-    border-bottom: 3px solid rgba(100, 114, 125, 0.5);
-    color: #ffffff;
+    background-color: @base;
+    color: @text;
     transition-property: background-color;
     transition-duration: .5s;
 }
@@ -16,65 +17,34 @@ window#waybar.hidden {
     opacity: 0.2;
 }
 
-/*
-window#waybar.empty {
-    background-color: transparent;
-}
-window#waybar.solo {
-    background-color: #FFFFFF;
-}
-*/
-
-window#waybar.termite {
-    background-color: #3F3F3F;
-}
-
-window#waybar.chromium {
-    background-color: #000000;
-    border: none;
-}
-
 button {
     /* Use box-shadow instead of border so the text isn't offset */
-    box-shadow: inset 0 -3px transparent;
+    box-shadow: none;
     /* Avoid rounded borders under each button name */
     border: none;
     border-radius: 0;
 }
 
-/* https://github.com/Alexays/Waybar/wiki/FAQ#the-workspace-buttons-have-a-strange-hover-effect */
 button:hover {
-    background: inherit;
-    box-shadow: inset 0 -3px #ffffff;
+    background-color: @highlightMed;
 }
 
-/* you can set a style on hover for any module like this */
-#pulseaudio:hover {
-    background-color: #a37800;
+/* Flush, no-gap alternating segments: backgrounds live on the module
+   wrapper so the ribbon keeps alternating even when modules with no
+   output (mpd, battery#bat2, scratchpad, ...) drop out of the layout. */
+.modules-left > widget:nth-child(odd),
+.modules-center > widget:nth-child(odd) {
+    background-color: @surface;
 }
 
-#workspaces button {
-    padding: 0 5px;
-    background-color: transparent;
-    color: #ffffff;
+.modules-left > widget:nth-child(even),
+.modules-center > widget:nth-child(even) {
+    background-color: @overlay;
 }
 
-#workspaces button:hover {
-    background: rgba(0, 0, 0, 0.2);
-}
-
-#workspaces button.focused, #workspaces button.active {
-    background-color: #64727D;
-    box-shadow: inset 0 -3px #ffffff;
-}
-
-#workspaces button.urgent {
-    background-color: #eb4d4b;
-}
-
-#mode {
-    background-color: #64727D;
-    box-shadow: inset 0 -3px #ffffff;
+/* Right side stays a single uniform color instead of alternating. */
+.modules-right > widget {
+    background-color: @overlay;
 }
 
 #clock,
@@ -85,59 +55,77 @@ button:hover {
 #temperature,
 #backlight,
 #network,
-#pulseaudio,
 #wireplumber,
+#bluetooth,
 #custom-media,
 #tray,
 #mode,
 #idle_inhibitor,
 #scratchpad,
 #power-profiles-daemon,
-#mpd {
-    padding: 0 10px;
-    color: #ffffff;
-}
-
+#mpd,
 #window,
-#workspaces {
-    margin: 0 4px;
-}
-
-/* If workspaces is the leftmost module, omit left margin */
-.modules-left > widget:first-child > #workspaces {
-    margin-left: 0;
-}
-
-/* If workspaces is the rightmost module, omit right margin */
-.modules-right > widget:last-child > #workspaces {
-    margin-right: 0;
+#workspaces,
+#language,
+#keyboard-state {
+    padding: 0 12px;
+    color: @text;
 }
 
 #clock {
-    background-color: #64727D;
+    font-weight: bold;
 }
 
-#battery {
-    background-color: #ffffff;
-    color: #000000;
+#workspaces {
+    padding: 0;
 }
 
-#battery.charging, #battery.plugged {
-    color: #ffffff;
-    background-color: #26A65B;
+#workspaces button {
+    padding: 0 10px;
+    background-color: transparent;
+    color: @subtle;
+}
+
+#workspaces button:hover {
+    background-color: @highlightMed;
+    color: @text;
+}
+
+#workspaces button.focused,
+#workspaces button.active {
+    background-color: @iris;
+    color: @base;
+}
+
+#workspaces button.urgent {
+    background-color: @love;
+    color: @base;
+}
+
+#mode {
+    background-color: @gold;
+    color: @base;
+}
+
+label:focus {
+    background-color: @highlightLow;
+}
+
+#battery.charging,
+#battery.plugged {
+    color: @foam;
 }
 
 @keyframes blink {
     to {
-        background-color: #ffffff;
-        color: #000000;
+        background-color: @love;
+        color: @base;
     }
 }
 
 /* Using steps() instead of linear as a timing function to limit cpu usage */
 #battery.critical:not(.charging) {
-    background-color: #f53c3c;
-    color: #ffffff;
+    color: @love;
     animation-name: blink;
     animation-duration: 0.5s;
     animation-timing-function: steps(12);
@@ -145,97 +133,67 @@ button:hover {
     animation-direction: alternate;
 }
 
-#power-profiles-daemon {
-    padding-right: 15px;
+#battery.warning:not(.charging) {
+    color: @gold;
 }
 
 #power-profiles-daemon.performance {
-    background-color: #f53c3c;
-    color: #ffffff;
+    color: @love;
 }
 
 #power-profiles-daemon.balanced {
-    background-color: #2980b9;
-    color: #ffffff;
+    color: @text;
 }
 
 #power-profiles-daemon.power-saver {
-    background-color: #2ecc71;
-    color: #000000;
-}
-
-label:focus {
-    background-color: #000000;
-}
-
-#cpu {
-    background-color: #2ecc71;
-    color: #000000;
-}
-
-#memory {
-    background-color: #9b59b6;
-}
-
-#disk {
-    background-color: #964B00;
-}
-
-#backlight {
-    background-color: #90b1b1;
-}
-
-#network {
-    background-color: #2980b9;
+    color: @foam;
 }
 
 #network.disconnected {
-    background-color: #f53c3c;
+    color: @love;
 }
 
-#pulseaudio {
-    background-color: #f1c40f;
-    color: #000000;
+#bluetooth.disabled,
+#bluetooth.off {
+    color: @muted;
 }
 
-#pulseaudio.muted {
-    background-color: #90b1b1;
-    color: #2a5c45;
+#bluetooth.connected {
+    color: @foam;
 }
 
-#wireplumber {
-    background-color: #fff0f5;
-    color: #000000;
+/* DND (muted) wins regardless of unread state, then unread, then idle. */
+#custom-swaync.dnd-notification,
+#custom-swaync.dnd-none,
+#custom-swaync.dnd-inhibited-notification,
+#custom-swaync.dnd-inhibited-none {
+    color: @gold;
+}
+
+#custom-swaync.notification,
+#custom-swaync.inhibited-notification {
+    color: @love;
+}
+
+#custom-swaync.none,
+#custom-swaync.inhibited-none {
+    color: @foam;
 }
 
 #wireplumber.muted {
-    background-color: #f53c3c;
-}
-
-#custom-media {
-    background-color: #66cc99;
-    color: #2a5c45;
-    min-width: 100px;
+    color: @love;
 }
 
 #custom-media.custom-spotify {
-    background-color: #66cc99;
+    color: @foam;
 }
 
 #custom-media.custom-vlc {
-    background-color: #ffa000;
-}
-
-#temperature {
-    background-color: #f0932b;
+    color: @gold;
 }
 
 #temperature.critical {
-    background-color: #eb4d4b;
-}
-
-#tray {
-    background-color: #2980b9;
+    color: @love;
 }
 
 #tray > .passive {
@@ -244,65 +202,44 @@ label:focus {
 
 #tray > .needs-attention {
     -gtk-icon-effect: highlight;
-    background-color: #eb4d4b;
-}
-
-#idle_inhibitor {
-    background-color: #2d3436;
+    background-color: @love;
 }
 
 #idle_inhibitor.activated {
-    background-color: #ecf0f1;
-    color: #2d3436;
-}
-
-#mpd {
-    background-color: #66cc99;
-    color: #2a5c45;
+    color: @gold;
 }
 
 #mpd.disconnected {
-    background-color: #f53c3c;
+    color: @love;
 }
 
 #mpd.stopped {
-    background-color: #90b1b1;
+    color: @muted;
 }
 
 #mpd.paused {
-    background-color: #51a37a;
+    color: @gold;
 }
 
 #language {
-    background: #00b093;
-    color: #740864;
-    padding: 0 5px;
-    margin: 0 5px;
     min-width: 16px;
 }
 
 #keyboard-state {
-    background: #97e1ad;
-    color: #000000;
-    padding: 0 0px;
-    margin: 0 5px;
+    padding: 0;
     min-width: 16px;
 }
 
 #keyboard-state > label {
-    padding: 0 5px;
+    padding: 0 12px;
 }
 
 #keyboard-state > label.locked {
-    background: rgba(0, 0, 0, 0.2);
+    background-color: @highlightMed;
 }
 
 #scratchpad {
-    background: rgba(0, 0, 0, 0.2);
-}
-
-#scratchpad.empty {
-	background-color: transparent;
+    color: @subtle;
 }
 
 #privacy {
@@ -310,18 +247,51 @@ label:focus {
 }
 
 #privacy-item {
-    padding: 0 5px;
-    color: white;
+    padding: 0 8px;
+    color: @text;
 }
 
 #privacy-item.screenshare {
-    background-color: #cf5700;
+    color: @love;
 }
 
 #privacy-item.audio-in {
-    background-color: #1ca000;
+    color: @gold;
 }
 
 #privacy-item.audio-out {
-    background-color: #0069d4;
+    color: @foam;
+}
+
+#custom-power {
+    background-color: @iris;
+    color: @base;
+}
+
+#custom-power:hover {
+    color: @love;
+}
+
+/* Subtle darkness gradient across the whole bar: darker at the top and
+   bottom edges, normal in the middle. Layered on top of every opaque
+   background in the bar so it reads consistently regardless of the
+   underlying color. */
+window#waybar,
+.modules-left > widget:nth-child(odd),
+.modules-center > widget:nth-child(odd),
+.modules-right > widget:nth-child(odd),
+.modules-left > widget:nth-child(even),
+.modules-center > widget:nth-child(even),
+.modules-right > widget:nth-child(even),
+#workspaces button:hover,
+#workspaces button.focused,
+#workspaces button.active,
+#workspaces button.urgent,
+#mode,
+#tray > .needs-attention,
+#keyboard-state > label.locked {
+    background-image: linear-gradient(to bottom,
+        rgba(0, 0, 0, 0.22) 0%,
+        rgba(0, 0, 0, 0) 50%,
+        rgba(0, 0, 0, 0.22) 100%);
 }

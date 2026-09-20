@@ -8,15 +8,21 @@ Cross-platform dotfiles (Debian Trixie and macOS), managed with
 ```
 dotfiles/
 ├── curl/          # curl configuration
+├── fontconfig/    # Fontconfig aliases (monospace -> JetBrains Mono Nerd Font)
+├── foot/          # foot terminal emulator config (Sway/Debian only)
 ├── ghostty/       # Ghostty terminal emulator config
 ├── git/           # Git configuration
 ├── nvim/          # Neovim configuration
 ├── nvidia-power-tray/ # GPU power-state tray indicator (Debian/GNOME only)
 ├── scripts/       # Utility scripts
+├── sway/          # Sway window manager config (Debian only)
+├── swaync/        # Sway Notification Center config (Sway/Debian only)
 ├── telegram/      # Telegram Desktop autostart entry
 ├── tmux/          # tmux configuration
+├── waybar/        # waybar status bar config (Sway/Debian only)
 ├── wallpaper/     # Desktop wallpapers
 ├── wezterm/       # WezTerm terminal emulator config
+├── wofi/          # wofi launcher/menu config (Sway/Debian only)
 └── zsh/           # ZSH shell configuration
 ```
 
@@ -25,6 +31,8 @@ dotfiles/
 ### Fonts
 
 - [Jetbrains Mono Nerd Font](https://www.nerdfonts.com/font-downloads)
+- Roboto (Debian: `fonts-roboto-unhinted`) — UI font for sway, waybar and wofi
+- Font Awesome (Debian: `fonts-font-awesome`) — waybar module icons
 
 ### Core Tools
 
@@ -37,6 +45,26 @@ dotfiles/
       (submodule)
 - **Package Manager**: [Homebrew/Linuxbrew](https://brew.sh/)
 - **Dotfile Management**: [GNU Stow](https://www.gnu.org/software/stow/)
+
+### Window Manager (Debian only)
+
+- [Sway](https://swaywm.org/) + swaylock + swayidle
+- [waybar](https://github.com/Alexays/Waybar)
+- [sway-notification-center](https://github.com/ErikReider/SwayNotificationCenter)
+  (`swaync`) — notification daemon + panel, shown as a waybar module
+- [wofi](https://hg.sr.ht/~scoopta/wofi) — app launcher and the menus used by
+  `sway/.config/sway/scripts/*.sh` (Wi-Fi, audio output, power)
+- [foot](https://codeberg.org/dnkl/foot) terminal
+- mate-polkit — polkit authentication agent
+- grim — screenshots (`Print` key)
+- network-manager (`nmcli`) — Wi-Fi menu
+- wireplumber (`wpctl`) — audio output menu
+- pulseaudio-utils (`pactl`) — volume keys
+- playerctl — media keys
+- brightnessctl — brightness keys
+- jq — used by `reload-keep-layout.sh`
+- python3-gi, gir1.2-gtk-3.0, gir1.2-pango-1.0 — used by `wofi-width.py` to
+  size wofi menus to their content
 
 ### Development Tools
 
@@ -133,6 +161,9 @@ sudo apt update && sudo apt install terraform
 # System packages
 sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb
 
+# Sway window manager and related tools
+sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber pulseaudio-utils playerctl brightnessctl jq python3-gi gir1.2-gtk-3.0 gir1.2-pango-1.0 fonts-roboto-unhinted fonts-font-awesome
+
 # Homebrew packages
 brew install neovim stylua lua-language-server bash-language-server prettier terraform-ls tflint ruff markdownlint-cli2 fzf tree-sitter-cli
 
@@ -170,6 +201,9 @@ cd ~/dotfiles
 
 ```bash
 stow zsh tmux git nvim curl wezterm wallpaper
+
+# Debian/Sway only
+stow sway waybar swaync wofi foot fontconfig
 
 # Optional: autostart Telegram Desktop
 stow telegram

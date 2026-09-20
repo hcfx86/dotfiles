@@ -1,0 +1,10 @@
+/* Relative @import resolves against wofi's process cwd, not this file's
+ * location, so this has to be an absolute path to the stowed submodule. */
+@import url("file:///home/ink/.config/wofi/rose-pine/moon/style.css");
+
+/* Overrides layered on top of the imported theme: match the sway/waybar
+ * font instead of the theme's Monofur Nerd Font, and drop its 20px default. */
+window {
+    font-family: "Roboto", sans-serif;
+    font-size: 15px;
+}

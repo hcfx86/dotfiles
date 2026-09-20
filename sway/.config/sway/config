@@ -71,11 +71,17 @@ input "type:touchpad" {
     tap enabled
     # Explicitly maps 1-finger: Left, 2-finger: Right, 3-finger: Middle
     tap_button_map lrm
+    natural_scroll enabled
 }
 
 ### Autostart
 #
 exec /usr/libexec/polkit-mate-authentication-agent-1
+
+# Switches new splits between splith/splitv based on the focused
+# container's aspect ratio, instead of always following the last manual
+# splitv/splith toggle.
+exec autotiling
 
 exec swaync
 
@@ -102,7 +108,7 @@ gaps outer 3
 
 # rose-pine-moon, matching waybar/swaync/wofi.
 #                       border   background text     indicator child_border
-client.focused           #c4a7e7 #393552 #e0def4 #c4a7e7 #c4a7e7
+client.focused           #f6c177 #393552 #e0def4 #f6c177 #f6c177
 client.focused_inactive  #44415a #2a273f #908caa #44415a #44415a
 client.unfocused         #393552 #232136 #6e6a86 #393552 #393552
 client.urgent            #eb6f92 #eb6f92 #232136 #eb6f92 #eb6f92

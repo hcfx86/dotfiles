@@ -1,8 +1,9 @@
 @import url("file:///home/ink/.config/rose-pine-moon.css");
 
 * {
-    /* `otf-font-awesome` is required to be installed for icons */
-    font-family: FontAwesome, "Roboto", sans-serif;
+    /* Match foot's font (foot.ini) so icon glyphs render identically
+       instead of falling back to FontAwesome's differently-drawn shapes. */
+    font-family: "JetBrainsMono Nerd Font", "Roboto", sans-serif;
     font-size: 15px;
 }
 
@@ -168,13 +169,6 @@ label:focus {
 
 #wireplumber.muted {
     color: @love;
-}
-
-/* Legacy FontAwesome (v4) doesn't ship the newer volume glyphs used for the
-   sink's mute/level icons; fall through to the Nerd Font (which mirrors
-   Material Design Icons) for those specific codepoints only. */
-#wireplumber {
-    font-family: FontAwesome, "JetBrainsMono Nerd Font", "Roboto", sans-serif;
 }
 
 #temperature.critical {

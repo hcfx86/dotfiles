@@ -15,15 +15,7 @@ vim.pack.add({
 	{ src = "https://github.com/lewis6991/gitsigns.nvim" },
 })
 
--- Sync background with tmux rose-pine variant. vim.system, not vim.fn.system, to
--- keep a shell off the startup path.
 vim.o.background = "dark"
-if vim.env.TMUX then
-	local probe = vim.system({ "tmux", "show-option", "-gqv", "@rose_pine_variant" }, { text = true }):wait()
-	if vim.trim(probe.stdout or "") == "dawn" then
-		vim.o.background = "light"
-	end
-end
 
 vim.cmd.colorscheme("rose-pine")
 

@@ -1,4 +1,5 @@
-#!/bin/sh
+#!/usr/bin/env bash
+set -uo pipefail
 # Opens the swaync control center on the monitor its waybar module was
 # clicked on. swaync's --change-cc-monitor wants a literal connector name
 # (e.g. DP-2), but waybar passes a "make model serial" descriptor (see
@@ -7,11 +8,11 @@
 # passes in down to the connector name swaync needs.
 . ~/.config/sway/scripts/sway_common.sh
 
-target="$1"
+target="${1:-}"
 
-if [ -n "$target" ]; then
+if [[ -n $target ]]; then
     connector=$(resolve_output_name "$target")
-    [ -z "$connector" ] && connector="$target"
+    [[ -z $connector ]] && connector="$target"
     swaync-client --change-cc-monitor "$connector"
 fi
 

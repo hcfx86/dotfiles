@@ -22,14 +22,10 @@ resolve_output_name() {
 
 # wofi takes a moment to appear and waybar/sway don't debounce clicks, so
 # a few impatient re-triggers would each spawn another instance to close.
-# The `if` (rather than `pgrep ... && exit 0`) matters under `set -e`: a
-# bare `cond && action` statement whose cond is false - the common case,
-# wofi not already running - itself exits non-zero and would abort the
-# caller right here instead of falling through.
+# `cond && exit 0` is falsy (and would abort under `set -e`) whenever wofi
+# isn't already running - the common case - so callers must not add -e.
 guard_single_wofi() {
-    if pgrep -x wofi >/dev/null; then
-        exit 0
-    fi
+    pgrep -x wofi >/dev/null && exit 0
 }
 
 # Scrapes a device block out of `wpctl status` into a wofi picker and sets
@@ -59,5 +55,5 @@ wpctl_menu() {
     ')
 
     selection=$(printf '%s\n' "${entries[@]}" | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width="$width" --prompt "$prompt")
-    [[ -n $selection && -n ${id_for[$selection]+x} ]] && wpctl set-default "${id_for[$selection]}"
+    [[ -n $selection && -v id_for[$selection] ]] && wpctl set-default "${id_for[$selection]}"
 }

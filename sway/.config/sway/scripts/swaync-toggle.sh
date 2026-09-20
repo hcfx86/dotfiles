@@ -12,7 +12,7 @@ target="${1:-}"
 
 if [[ -n $target ]]; then
     connector=$(resolve_output_name "$target")
-    [[ -z $connector ]] && connector="$target"
+    connector=${connector:-$target}
     swaync-client --change-cc-monitor "$connector"
 fi
 

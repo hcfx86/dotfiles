@@ -16,6 +16,7 @@ declare -A layout_icons=(
 )
 
 emit() {
+    local layout
     # Walk the tree looking for the focused node. A container with children
     # reports its own layout; a focused leaf (a window) has no layout of its
     # own, so its immediate parent's layout is what applies to it - that
@@ -42,7 +43,7 @@ emit() {
         # autotiling picks splith vs splitv automatically based on
         # container dimensions, so the indicator no longer differentiates
         # them - both just mean "this container is split".
-        splith|splitv) layout=split ;;
+        splith|splitv) layout='split' ;;
     esac
 
     printf '{"text":"%s","class":"%s","tooltip":"Layout: %s"}\n' "${layout_icons[$layout]}" "$layout" "$layout"

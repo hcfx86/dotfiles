@@ -10,7 +10,7 @@ Hibernate
 Reboot
 Shutdown'
 width=$(printf '%s\n' "$options" | ~/.config/sway/scripts/wofi-width.py)
-choice=$(printf '%s\n' "$options" | wofi --dmenu --width="$width" --lines=4 --prompt "Power")
+choice=$(printf '%s\n' "$options" | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width="$width" --lines=4 --prompt "Power")
 
 case "$choice" in
     Suspend) systemctl suspend ;;

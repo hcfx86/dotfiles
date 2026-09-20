@@ -42,7 +42,9 @@ set $up up
 set $right Right
 # set $term foot
 set $term env LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 foot
-set $menu wofi --show drun -I
+set $menu ~/.config/sway/scripts/wofi-launcher.sh --show drun -I
+
+focus_follows_mouse no
 
 input "type:keyboard" {
     xkb_layout es,us
@@ -148,6 +150,18 @@ input "type:touchpad" {
     bindsym $mod+w layout tabbed
     bindsym $mod+e layout toggle split
 
+set $mode_layout Layout: [s]tacking, [t]abbed, [d]efault Tiling
+mode "$mode_layout" {
+    bindsym s layout stacking; mode "default"
+    bindsym t layout tabbed; mode "default"
+    bindsym d layout toggle split; mode "default"
+
+    # Return to default mode on escape or enter
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+Shift+l mode "$mode_layout"
+
     # Make the current focus fullscreen
     bindsym $mod+f fullscreen
 
@@ -188,23 +202,6 @@ bindsym $mod+r mode "resize"
 #
 # Utilities:
 #
-    # Special keys to adjust volume via PulseAudio
-    bindsym --locked XF86AudioMute exec pactl set-sink-mute \@DEFAULT_SINK@ toggle
-    bindsym --locked XF86AudioLowerVolume exec pactl set-sink-volume \@DEFAULT_SINK@ -5%
-    bindsym --locked XF86AudioRaiseVolume exec pactl set-sink-volume \@DEFAULT_SINK@ +5%
-    bindsym --locked XF86AudioMicMute exec pactl set-source-mute \@DEFAULT_SOURCE@ toggle
-
-    # Special keys to control media via playerctl
-    bindsym --locked XF86AudioPlay exec playerctl play-pause
-    bindsym --locked XF86AudioPause exec playerctl play-pause
-    bindsym --locked XF86AudioPrev exec playerctl previous
-    bindsym --locked XF86AudioNext exec playerctl next
-    bindsym --locked XF86AudioStop exec playerctl stop
-
-    # Special keys to adjust brightness via brightnessctl
-    bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
-    bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
-
     # Special key to take a screenshot with grim
     bindsym Print exec grim
 
@@ -233,9 +230,11 @@ gaps outer 3
 
 # Firefox: always gapless and tabbed (also drops its border, via
 # smart_borders no_gaps above).
-set $firefox_setup layout tabbed, gaps inner current set 0, gaps outer current set 0
-for_window [app_id="firefox"] $firefox_setup
-for_window [class="firefox"] $firefox_setup
+set $tabbed_no_gaps_setup layout tabbed, gaps inner current set 0, gaps outer current set 0
+assign [app_id="firefox"] workspace number 2
+assign [class="firefox"] workspace number 2
+for_window [app_id="firefox"] $tabbed_no_gaps_setup
+for_window [class="firefox"]  $tabbed_no_gaps_setup
 
 for_window [app_id="blueman-manager"] floating enable, resize set width 33 ppt height 33 ppt
 for_window [app_id="org.telegram.desktop"] floating enable, resize set width 33 ppt height 50 ppt
@@ -243,4 +242,4 @@ for_window [app_id="org.telegram.desktop"] floating enable, resize set width 33 
 # Always on workspace 9, tabbed. keepassxc autostarts (see exec above) so it's
 # the anchor window that establishes the workspace's tabbed container layout.
 assign [app_id="org.keepassxc.KeePassXC"] workspace number 9
-for_window [app_id="org.keepassxc.KeePassXC"] layout tabbed
+for_window [app_id="org.keepassxc.KeePassXC"] $tabbed_no_gaps_setup

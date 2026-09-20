@@ -25,7 +25,7 @@ done)
 
 labels=$(printf '%s\n' "$menu" | cut -f1)
 width=$(printf '%s\n' "$labels" | ~/.config/sway/scripts/wofi-width.py)
-selection=$(printf '%s\n' "$labels" | wofi --dmenu --width="$width" --prompt "Audio Output")
+selection=$(printf '%s\n' "$labels" | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width="$width" --prompt "Audio Output")
 [ -z "$selection" ] && exit 0
 
 id=$(printf '%s\n' "$menu" | awk -F'\t' -v sel="$selection" '$1 == sel {print $2}')

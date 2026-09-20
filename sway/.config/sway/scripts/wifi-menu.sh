@@ -18,7 +18,7 @@ selection=$(nmcli -t -f active,ssid,security dev wifi list | awk -F: '
         else if ($3 != "") line = line " (secured)"
         print line
     }
-' | wofi --dmenu --width="$width" --prompt "Wi-Fi")
+' | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width="$width" --prompt "Wi-Fi")
 [ -z "$selection" ] && exit 0
 
 case "$selection" in
@@ -34,7 +34,7 @@ fi
 
 case "$selection" in
     *" (secured)")
-        password=$(wofi --dmenu --password --width=25% --height=1)
+        password=$(~/.config/sway/scripts/wofi-launcher.sh --dmenu --password --width=25% --height=1)
         [ -z "$password" ] && exit 0
         nmcli dev wifi connect "$ssid" password "$password" >/dev/null 2>&1
         ;;

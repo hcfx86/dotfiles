@@ -107,6 +107,12 @@ button:hover {
     color: @base;
 }
 
+#custom-layout {
+    padding: 0 12px;
+    background-color: @pine;
+    color: @base;
+}
+
 label:focus {
     background-color: @highlightLow;
 }
@@ -182,6 +188,13 @@ label:focus {
 
 #wireplumber.muted {
     color: @love;
+}
+
+/* Legacy FontAwesome (v4) doesn't ship the newer volume glyphs used for the
+   sthe user's mute/level icons; fall through to the Nerd Font (which mirrors
+   Material Design Icons) for those specific codepoints only. */
+#wireplumber {
+    font-family: FontAwesome, "JetBrainsMono Nerd Font", "Roboto", sans-serif;
 }
 
 #custom-media.custom-spotify {
@@ -295,3 +308,4 @@ window#waybar,
         rgba(0, 0, 0, 0) 50%,
         rgba(0, 0, 0, 0.22) 100%);
 }
+

@@ -32,7 +32,10 @@ if [[ -t 0 ]]; then
     export PATH=~/.dotnet:$PATH
     export PATH=$DOTFILES/scripts/hcf/:$PATH
     case "$UNAME_STRING" in
-        Linux*) eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" ;;
+        Linux*)
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+            export PATH=$PATH:/snap/bin
+            ;;
         Darwin*)
             # Hardcoded equivalent of `eval "$(/opt/homebrew/bin/brew shellenv)"`.
             # Shelling out to the brew wrapper forks a process (~280ms on this

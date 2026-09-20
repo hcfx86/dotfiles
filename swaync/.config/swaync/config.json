@@ -32,7 +32,16 @@
   "hide-on-action": true,
   "text-empty": "No Notifications",
   "script-fail-notify": true,
-  "widgets": ["inhibitors", "title", "dnd", "notifications"],
+  "widgets": [
+    "buttons-grid",
+    "volume",
+    "slider#mic",
+    "backlight",
+    "inhibitors",
+    "title",
+    "dnd",
+    "notifications"
+  ],
   "widget-config": {
     "notifications": {
       "vexpand": true
@@ -49,6 +58,54 @@
     },
     "dnd": {
       "text": "Do Not Disturb"
+    },
+    "volume": {
+      "label": ""
+    },
+    "slider#mic": {
+      "label": "",
+      "cmd_getter": "wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -oP '(?<=Volume: )[0-9.]+' | awk '{print int($1*100)}'",
+      "cmd_setter": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ $value%",
+      "min": 0,
+      "max": 100,
+      "min_limit": 0,
+      "max_limit": 100,
+      "value_scale": 0
+    },
+    "backlight": {
+      "label": "",
+      "device": "amdgpu_bl0"
+    },
+    "buttons-grid": {
+      "buttons-per-row": 4,
+      "actions": [
+        {
+          "label": "",
+          "type": "toggle",
+          "active": true,
+          "command": "sh -c '[ \"$SWAYNC_TOGGLE_STATE\" = \"true\" ] && nmcli radio wifi on || nmcli radio wifi off'"
+        },
+        {
+          "label": "",
+          "type": "toggle",
+          "active": true,
+          "command": "sh -c '[ \"$SWAYNC_TOGGLE_STATE\" = \"true\" ] && bluetoothctl power on || bluetoothctl power off'"
+        },
+        {
+          "label": "",
+          "type": "toggle",
+          "active": false,
+          "command": "sh -c '[ \"$SWAYNC_TOGGLE_STATE\" = \"true\" ] && wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1 || wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0'",
+          "update-command": "sh -c 'wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED && { echo true; sleep 0.05; } || { echo false; sleep 0.05; }'"
+        },
+        {
+          "label": "",
+          "type": "toggle",
+          "active": false,
+          "command": "sh -c '[ \"$SWAYNC_TOGGLE_STATE\" = \"true\" ] && wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 || wpctl set-mute @DEFAULT_AUDIO_SINK@ 0'",
+          "update-command": "sh -c 'wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && { echo true; sleep 0.05; } || { echo false; sleep 0.05; }'"
+        }
+      ]
     }
   }
 }

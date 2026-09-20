@@ -1,190 +1,20 @@
 // -*- mode: jsonc -*-
-{
-    "output": ["Dell Inc. DELL U2724DE CX73G34", "eDP-1"],
-    // "layer": "top", // Waybar at top layer
-    // "position": "bottom", // Waybar position (top|bottom|left|right)
-    "height": 33, // Waybar height (to be removed for auto height)
-    // "width": 1280, // Waybar width
-    "spacing": 0, // Gaps between modules (0px, flush segments)
-    // Choose the order of the modules
-    "modules-left": [
-        "sway/workspaces",
-        "sway/mode",
-        "sway/scratchpad",
-        "sway/window"
-    ],
-    "modules-center": [
-        "clock"
-    ],
-    "sway/window": {
-        "all-outputs": true
-    },
-    "modules-right": [
-        "tray",
-        "idle_inhibitor",
-        "temperature",
-        "network",
-        "wireplumber#source",
-        "wireplumber#sink",
-        "bluetooth",
-        "backlight",
-        "battery",
-        "power-profiles-daemon",
-        "sway/language",
-        "custom/swaync",
-        "custom/power",
-    ],
-    // Modules configuration
-     "sway/workspaces": {
-    //     "disable-scroll": true,
-    //     "all-outputs": true,
-    //     "warp-on-scroll": false,
-    //     "format": "{name}: {icon}",
-    //     "format-icons": {
-    //         "1": "",
-    //         "2": "",
-    //         "3": "",
-    //         "4": "",
-    //         "5": "",
-    //         "urgent": "",
-    //         "focused": "",
-    //         "default": ""
-    //        }
-     },
-    "sway/mode": {
-        "format": "<span style=\"italic\">{}</span>"
-    },
-    "sway/scratchpad": {
-        "format": "{icon} {count}",
-        "show-empty": false,
-        "format-icons": ["", ""],
-        "tooltip": true,
-        "tooltip-format": "{app}: {title}"
-    },
-    "idle_inhibitor": {
-        "format": "{icon}",
-        "format-icons": {
-            "activated": "",
-            "deactivated": ""
+// Split into one bar per output so each one's swaync click can target its
+// own monitor (see config-shared.jsonc for the rest of the modules; the
+// "include" directive there lets us avoid duplicating them here).
+[
+    {
+        "output": "Dell Inc. DELL U2724DE CX73G34",
+        "include": ["config-shared.jsonc"],
+        "custom/swaync": {
+            "on-click": "~/.config/sway/scripts/swaync-toggle.sh 'Dell Inc. DELL U2724DE CX73G34'"
         }
     },
-    "tray": {
-        // "icon-size": 21,
-        "spacing": 10,
-        // "icons": {
-        //   "blueman": "bluetooth",
-        //   "TelegramDesktop": "$HOME/.local/share/icons/hicolor/16x16/apps/telegram.png"
-        // }
-    },
-    "clock": {
-        // "timezone": "America/New_York",
-        "format": "{:%A, %B %d, %Y %H:%M}",
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
-    },
-    "cpu": {
-        "format": "{usage}% ",
-        "tooltip": false
-    },
-    "memory": {
-        "format": "{}% "
-    },
-    "temperature": {
-        // "thermal-zone": 2,
-        // "hwmon-path": "/sys/class/hwmon/hwmon2/temp1_input",
-        "critical-threshold": 80,
-        // "format-critical": "{temperatureC}°C {icon}",
-        "format": "{temperatureC}°C {icon}",
-        "format-icons": ["", "", ""]
-    },
-    "backlight": {
-        // "device": "acpi_video1",
-        "format": "{percent}% {icon}",
-        "format-icons": ["", "", "", "", "", "", "", "", ""]
-    },
-    "battery": {
-        "states": {
-            // "good": 95,
-            "warning": 30,
-            "critical": 15
-        },
-        "format": "{capacity}% {icon}",
-        "format-full": "{capacity}% {icon}",
-        "format-charging": "{capacity}% ",
-        "format-plugged": "{capacity}% ",
-        "format-alt": "{time} {icon}",
-        // "format-good": "", // An empty format will hide the module
-        // "format-full": "",
-        "format-icons": ["", "", "", "", ""]
-    },
-    "power-profiles-daemon": {
-      "format": "{icon}",
-      "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
-      "tooltip": true,
-      "format-icons": {
-        "default": "",
-        "performance": "",
-        "balanced": "",
-        "power-saver": ""
-      }
-    },
-    "network": {
-        // "interface": "wlp2*", // (Optional) To force the use of this interface
-        "format-wifi": "  ({signalStrength}%)",
-        "format-ethernet": "{ipaddr}/{cidr} ",
-        "tooltip-format": "{ifname} via {gwaddr} ",
-        "format-linked": "{ifname} (No IP) ",
-        "format-disconnected": "Disconnected ⚠",
-        "on-click": "~/.config/sway/scripts/wifi-menu.sh"
-    },
-    "wireplumber#source": {
-        "node-type": "Audio/Source",
-        "format": " {volume}%",
-        "format-muted": " ",
-        "tooltip-format": "{node_name}: {volume}%",
-        "on-click": "~/.config/sway/scripts/audio-input-menu.sh",
-        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-    },
-    "wireplumber#sink": {
-        "node-type": "Audio/Sink",
-        "format": "{icon} {volume}%",
-        "format-muted": " ",
-        "format-icons": ["", "", ""],
-        "tooltip-format": "{node_name}: {volume}%",
-        "on-click": "~/.config/sway/scripts/audio-output-menu.sh",
-        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-    },
-    "bluetooth": {
-        "format": "",
-        "format-disabled": "",
-        "format-off": "",
-        "format-connected": " {device_alias}",
-        "tooltip-format": "{controller_alias}: {status}",
-        "tooltip-format-connected": "{controller_alias}\n\n{device_enumerate}",
-        "tooltip-format-enumerate-connected": "{device_alias}",
-        "on-click": "blueman-manager",
-        "on-click-right": "bluetoothctl show | grep -q 'Powered: yes' && bluetoothctl power off || bluetoothctl power on"
-    },
-    "custom/power": {
-        "format" : "  ⏻  ",
-		"tooltip": false,
-		"on-click": "~/.config/sway/scripts/power-menu.sh"
-    },
-    "custom/swaync": {
-        "format": " ink {icon} ",
-        "format-icons": {
-            "notification": " !",
-            "none": " ",
-            "dnd-notification": " ",
-            "dnd-none": " ",
-            "inhibited-notification": " ",
-            "inhibited-none": " ",
-            "dnd-inhibited-notification": " ",
-            "dnd-inhibited-none": " "
-        },
-        "return-type": "json",
-        "exec-if": "which swaync-client",
-        "exec": "swaync-client -swb",
-        "on-click": "swaync-client -t -sw",
-        "on-click-right": "swaync-client -d"
+    {
+        "output": "eDP-1",
+        "include": ["config-shared.jsonc"],
+        "custom/swaync": {
+            "on-click": "~/.config/sway/scripts/swaync-toggle.sh 'eDP-1'"
+        }
     }
-}
+]

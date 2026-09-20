@@ -1,24 +1,9 @@
 @import url("file:///home/ink/.config/swaync/rose-pine/theme/rose-pine-moon.css");
+@import url("file:///home/ink/.config/rose-pine-moon.css");
 
-/* rose-pine-moon palette, named to match the upstream theme's own colors
-   so nothing below has to hardcode hex that could drift out of sync. */
-@define-color rp-base #232136;
-@define-color rp-surface #2a273f;
-@define-color rp-overlay #393552;
-@define-color rp-muted #6e6a86;
-@define-color rp-text #e0def4;
-@define-color rp-love #eb6f92;
-@define-color rp-pine #3e8fb0;
-@define-color rp-foam #9ccfd8;
-@define-color rp-bright-black #5c5776;
-@define-color rp-bright-red #ff98ba;
-@define-color rp-bright-green #c5f9ff;
-@define-color rp-bright-yellow #ffeb9e;
-@define-color rp-bright-blue #6ab7d9;
-@define-color rp-bright-magenta #eed0ff;
-@define-color rp-bright-cyan #ffc3bf;
-@define-color rp-bright-white #fefcff;
-@define-color rp-flash #f6c177;
+/* The vendored theme above styles .control-center/.notification-row; the
+   widgets it doesn't cover (volume, backlight, mic slider, buttons-grid)
+   are styled below using colors from the shared palette import. */
 
 * {
   font-family: "Roboto", sans-serif;
@@ -26,7 +11,7 @@
 
 /* Top half of the unified box (Volume) */
 .widget-volume {
-    background-color: @rp-base;
+    background-color: @base;
     border: none;
     border-radius: 12px 12px 0 0;
     padding: 8px 0px;
@@ -35,7 +20,7 @@
 
 /* Bottom half of the unified box (Backlight) */
 .widget-backlight {
-    background-color: @rp-base;
+    background-color: @base;
     border: none;
     border-radius: 0 0 12px 12px;
     padding: 8px 0px;
@@ -64,7 +49,7 @@
     padding: 7px 0;
     border-style: none;
     background-color: transparent;
-    background-image: linear-gradient(to bottom, transparent calc(50% - 1.5px), @rp-muted calc(50% - 1.5px), @rp-muted calc(50% + 1.5px), transparent calc(50% + 1.5px));
+    background-image: linear-gradient(to bottom, transparent calc(50% - 1.5px), @muted calc(50% - 1.5px), @muted calc(50% + 1.5px), transparent calc(50% + 1.5px));
 }
 
 /* Bolder 4px line for the filled (left-hand) portion, so the current level
@@ -76,7 +61,7 @@
     padding: 6px 0;
     border-style: none;
     background-color: transparent;
-    background-image: linear-gradient(to bottom, transparent calc(50% - 2px), @rp-foam calc(50% - 2px), @rp-foam calc(50% + 2px), transparent calc(50% + 2px));
+    background-image: linear-gradient(to bottom, transparent calc(50% - 2px), @foam calc(50% - 2px), @foam calc(50% + 2px), transparent calc(50% + 2px));
     transition: filter 0.2s ease;
     filter: drop-shadow(0 0 0 transparent);
 }
@@ -84,7 +69,7 @@
 /* Mic slider (generic "slider" widget) gets its own accent instead of the
    volume/backlight teal, so it reads as a distinct control. */
 .widget-slider scale highlight {
-    background-image: linear-gradient(to bottom, transparent calc(50% - 2px), @rp-bright-cyan calc(50% - 2px), @rp-bright-cyan calc(50% + 2px), transparent calc(50% + 2px));
+    background-image: linear-gradient(to bottom, transparent calc(50% - 2px), @iris calc(50% - 2px), @iris calc(50% + 2px), transparent calc(50% + 2px));
 }
 
 /* Same hover glow treatment as the ball, but on the filled line itself.
@@ -96,11 +81,11 @@
    sibling nodes don't share each other's :hover state on their own. */
 .widget-volume scale:hover highlight,
 .widget-backlight scale:hover highlight {
-    filter: drop-shadow(0 0 4px alpha(@rp-foam, 0.7));
+    filter: drop-shadow(0 0 4px alpha(@foam, 0.7));
 }
 
 .widget-slider scale:hover highlight {
-    filter: drop-shadow(0 0 4px alpha(@rp-bright-cyan, 0.7));
+    filter: drop-shadow(0 0 4px alpha(@iris, 0.7));
 }
 
 /* 16px ball overall: 12px fill + 2px border each side. */
@@ -111,9 +96,9 @@
     min-height: 12px;
     margin: 0;
     padding: 0;
-    background-color: @rp-text;
+    background-color: @text;
     background-image: none;
-    border: 2px solid @rp-pine;
+    border: 2px solid @pine;
     border-radius: 50%;
     box-shadow: 0 2px 4px rgba(0,0,0,0.4);
     transition: box-shadow 0.2s ease, background-color 0.2s ease;
@@ -121,7 +106,7 @@
 
 /* Mic slider ball gets the matching accent border instead of pine. */
 .widget-slider scale slider {
-    border-color: @rp-flash;
+    border-color: @gold;
 }
 
 /* Subtle glow on hover so the ball reads as interactive before you even
@@ -131,22 +116,22 @@
    the stronger glow instead of this one. */
 .widget-volume scale:hover slider,
 .widget-backlight scale:hover slider {
-    box-shadow: 0 0 6px 2px alpha(@rp-foam, 0.3);
+    box-shadow: 0 0 6px 2px alpha(@foam, 0.3);
 }
 
 .widget-slider scale:hover slider {
-    box-shadow: 0 0 6px 2px alpha(@rp-flash, 0.3);
+    box-shadow: 0 0 6px 2px alpha(@gold, 0.3);
 }
 
 /* Emit a soft glow when actively dragging the slider */
 .widget-volume scale slider:active,
 .widget-backlight scale slider:active,
 .widget-slider scale slider:active {
-    box-shadow: 0 0 10px 3px alpha(@rp-foam, 0.4);
+    box-shadow: 0 0 10px 3px alpha(@foam, 0.4);
 }
 
 .widget-slider scale slider:active {
-    box-shadow: 0 0 10px 3px alpha(@rp-flash, 0.4);
+    box-shadow: 0 0 10px 3px alpha(@gold, 0.4);
 }
 
 /* Buttons-grid (wifi/bluetooth/mic/speaker toggles). Invisible box: only
@@ -162,8 +147,8 @@
 .widget-buttons-grid button {
     font-family: "FontAwesome", "Roboto", sans-serif;
     font-size: 16px;
-    color: @rp-text;
-    background-color: @rp-bright-black;
+    color: @text;
+    background-color: @highlightHigh;
     border: none;
     border-radius: 8px;
     padding: 14px 8px;
@@ -175,23 +160,23 @@
 }
 
 .widget-buttons-grid button:hover {
-    background-color: @rp-muted;
+    background-color: @muted;
 }
 
 .widget-buttons-grid button:active {
-    background-color: @rp-overlay;
+    background-color: @overlay;
 }
 
 /* Default stylesheet leaves this empty; match the DND switch's checked
    color (pine) instead of inventing a new accent for "on". */
 .widget-buttons-grid flowboxchild > button.toggle:checked {
-    background-color: @rp-pine;
+    background-color: @pine;
 }
 
 /* Same hover transition as the inactive buttons get, just lightening the
-   "on" pine instead of the resting bright-black. */
+   "on" pine instead of the resting highlightHigh. */
 .widget-buttons-grid flowboxchild > button.toggle:checked:hover {
-    background-color: @rp-bright-blue;
+    background-color: @foam;
 }
 
 /* Mic/speaker (3rd/4th button) light up red when muted instead of pine —
@@ -201,10 +186,10 @@
    above so it wins for just these two buttons. */
 .widget-buttons-grid flowboxchild:nth-child(3) > button.toggle:checked,
 .widget-buttons-grid flowboxchild:nth-child(4) > button.toggle:checked {
-    background-color: @rp-love;
+    background-color: @love;
 }
 
 .widget-buttons-grid flowboxchild:nth-child(3) > button.toggle:checked:hover,
 .widget-buttons-grid flowboxchild:nth-child(4) > button.toggle:checked:hover {
-    background-color: @rp-bright-red;
+    background-color: @rose;
 }

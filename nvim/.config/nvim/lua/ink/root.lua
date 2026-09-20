@@ -56,8 +56,8 @@ function M.submodules(path)
 		return {}
 	end
 	if submodule_cache[root] == nil then
-		-- Blocking and spawns a shell per submodule, so it must not run on every
-		-- picker invocation the way it used to.
+		-- Blocking and spawns a shell per submodule, so it must not run on
+		-- every picker invocation - cache per repo root instead.
 		local paths = vim.fn.systemlist({ "git", "-C", root, "submodule", "--quiet", "foreach", "echo $sm_path" })
 		submodule_cache[root] = vim.v.shell_error == 0 and paths or {}
 	end

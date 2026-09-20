@@ -1,7 +1,6 @@
 #!/bin/sh
-# See wifi-menu.sh for why this guard exists: prevents repeat clicks during
-# wofi's startup window from piling up multiple instances.
-pgrep -x wofi >/dev/null && exit 0
+. ~/.config/sway/scripts/sway_common.sh
+guard_single_wofi
 
 # wpctl has no "list sources" command, so scrape the Sources: block from `wpctl status`.
 # Audio and Video sections each have their own Sources:/Filters: headers, and a
@@ -24,8 +23,11 @@ menu=$(printf '%s\n' "$sources" | while IFS= read -r line; do
 done)
 
 labels=$(printf '%s\n' "$menu" | cut -f1)
-width=$(printf '%s\n' "$labels" | ~/.config/sway/scripts/wofi-width.py)
-selection=$(printf '%s\n' "$labels" | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width="$width" --prompt "Audio Input")
+# 559px fits the longest current source name ("Ryzen HD Audio Controller
+# Digital Microphone (current)") in wofi's Roboto 15 font
+# (wofi/style.css) with room for the window chrome. Bump this if a future
+# device has a longer name, or if you change that font.
+selection=$(printf '%s\n' "$labels" | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width=559 --prompt "Audio Input")
 [ -z "$selection" ] && exit 0
 
 id=$(printf '%s\n' "$menu" | awk -F'\t' -v sel="$selection" '$1 == sel {print $2}')

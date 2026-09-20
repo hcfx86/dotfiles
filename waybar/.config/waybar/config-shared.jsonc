@@ -88,13 +88,6 @@
         "format": "{:%A, %B %d, %Y %H:%M}",
         "tooltip": false,
     },
-    "cpu": {
-        "format": "{usage}% ",
-        "tooltip": false
-    },
-    "memory": {
-        "format": "{}% "
-    },
     "temperature": {
         // "thermal-zone": 2,
         // "hwmon-path": "/sys/class/hwmon/hwmon2/temp1_input",
@@ -153,9 +146,9 @@
         "on-click": "blueman-manager"
     },
     "custom/power": {
-        "format" : "  ⏻  ",
-		"tooltip": false,
-		"on-click": "~/.config/sway/scripts/power-menu.sh"
+        "format": "  ⏻  ",
+        "tooltip": false,
+        "on-click": "~/.config/sway/scripts/power-menu.sh"
     },
     "custom/swaync": {
         "format": " user {icon} ",

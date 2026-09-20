@@ -31,7 +31,7 @@ button:hover {
 
 /* Flush, no-gap alternating segments: backgrounds live on the module
    wrapper so the ribbon keeps alternating even when modules with no
-   output (mpd, battery#bat2, scratchpad, ...) drop out of the layout. */
+   output (e.g. scratchpad when it's empty) drop out of the layout. */
 .modules-left > widget:nth-child(odd),
 .modules-center > widget:nth-child(odd) {
     background-color: @surface;
@@ -49,25 +49,17 @@ button:hover {
 
 #clock,
 #battery,
-#cpu,
-#memory,
-#disk,
 #temperature,
-#backlight,
 #network,
 #wireplumber,
 #bluetooth,
-#custom-media,
 #tray,
 #mode,
 #idle_inhibitor,
 #scratchpad,
-#power-profiles-daemon,
-#mpd,
 #window,
 #workspaces,
-#language,
-#keyboard-state {
+#language {
     padding: 0 12px;
     color: @text;
 }
@@ -143,18 +135,6 @@ label:focus {
     color: @gold;
 }
 
-#power-profiles-daemon.performance {
-    color: @love;
-}
-
-#power-profiles-daemon.balanced {
-    color: @text;
-}
-
-#power-profiles-daemon.power-saver {
-    color: @foam;
-}
-
 #network.disconnected {
     color: @love;
 }
@@ -197,14 +177,6 @@ label:focus {
     font-family: FontAwesome, "JetBrainsMono Nerd Font", "Roboto", sans-serif;
 }
 
-#custom-media.custom-spotify {
-    color: @foam;
-}
-
-#custom-media.custom-vlc {
-    color: @gold;
-}
-
 #temperature.critical {
     color: @love;
 }
@@ -222,58 +194,12 @@ label:focus {
     color: @gold;
 }
 
-#mpd.disconnected {
-    color: @love;
-}
-
-#mpd.stopped {
-    color: @muted;
-}
-
-#mpd.paused {
-    color: @gold;
-}
-
 #language {
     min-width: 16px;
 }
 
-#keyboard-state {
-    padding: 0;
-    min-width: 16px;
-}
-
-#keyboard-state > label {
-    padding: 0 12px;
-}
-
-#keyboard-state > label.locked {
-    background-color: @highlightMed;
-}
-
 #scratchpad {
     color: @subtle;
-}
-
-#privacy {
-    padding: 0;
-}
-
-#privacy-item {
-    padding: 0 8px;
-    color: @text;
-}
-
-#privacy-item.screenshare {
-    color: @love;
-}
-
-#privacy-item.audio-in {
-    color: @gold;
-}
-
-#privacy-item.audio-out {
-    color: @foam;
 }
 
 #custom-power {
@@ -301,8 +227,7 @@ window#waybar,
 #workspaces button.active,
 #workspaces button.urgent,
 #mode,
-#tray > .needs-attention,
-#keyboard-state > label.locked {
+#tray > .needs-attention {
     background-image: linear-gradient(to bottom,
         rgba(0, 0, 0, 0.22) 0%,
         rgba(0, 0, 0, 0) 50%,

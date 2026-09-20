@@ -1,3 +1,5 @@
+### Preamble
+#
 include /etc/sway/config.d/*
 exec systemctl --user import-environment LANG LANGUAGE LC_ALL
 
@@ -7,6 +9,18 @@ set $mod Mod4
 # Keep window titles/borders on the same font as waybar and wofi
 font pango:Roboto 13
 
+### Variables
+#
+set $left Left
+set $down Down
+set $up up
+set $right Right
+# set $term foot
+set $term env LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 foot
+set $menu ~/.config/sway/scripts/wofi-launcher.sh --show drun -I
+
+### Outputs & workspaces
+#
 output * bg ~/.wallpapers/building.jpg fill
 
 output 'Dell Inc. DELL U2724DE MONITOR-SERIAL-1' resolution 2560x1440@120.000Hz position 0 0
@@ -25,6 +39,7 @@ workspace 8 output 'Dell Inc. DELL U2724DE MONITOR-SERIAL-1'
 workspace 9 output eDP-1
 workspace 10 output *
 
+# Move every workspace back onto the Dell monitor (e.g. after reconnecting it)
 bindsym $mod+Shift+d exec \
     swaymsg "workspace number 1; move workspace to output 'Dell Inc. DELL U2724DE MONITOR-SERIAL-1';" && \
     swaymsg "workspace number 2; move workspace to output 'Dell Inc. DELL U2724DE MONITOR-SERIAL-1';" && \
@@ -36,14 +51,8 @@ bindsym $mod+Shift+d exec \
     swaymsg "workspace number 8; move workspace to output 'Dell Inc. DELL U2724DE MONITOR-SERIAL-1';" && \
     swaymsg "workspace number 9; move workspace to output eDP-1; workspace number 1"
 
-set $left Left
-set $down Down
-set $up up
-set $right Right
-# set $term foot
-set $term env LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 foot
-set $menu ~/.config/sway/scripts/wofi-launcher.sh --show drun -I
-
+### Input
+#
 focus_follows_mouse no
 
 input "type:keyboard" {
@@ -55,6 +64,43 @@ input "type:touchpad" {
     # Explicitly maps 1-finger: Left, 2-finger: Right, 3-finger: Middle
     tap_button_map lrm
 }
+
+### Autostart
+#
+exec /usr/libexec/polkit-mate-authentication-agent-1
+
+exec swaync
+
+exec keepassxc
+
+exec swayidle -w \
+    timeout 900 'swaylock -f -c 232136' \
+    timeout 1800 'swaymsg "output * dpms off"' resume 'swaymsg "output * dpms on"' \
+    before-sleep 'swaylock -f -c 232136'
+
+### Appearance
+#
+default_border pixel 2
+default_floating_border pixel 2
+# no_gaps: borders stay on even for a single window, unless that window
+# is also gapless (gaps == 0), e.g. firefox below.
+smart_borders no_gaps
+# --i3: also hide the tabbed/stacking title bar when the container has
+# only one child (smart_borders alone doesn't affect the title bar).
+hide_edge_borders --i3 none
+# smart_gaps on
+smart_gaps inverse_outer
+gaps inner 6
+gaps outer 3
+
+# rose-pine-moon, matching waybar/swaync/wofi.
+#                       border   background text     indicator child_border
+client.focused           #c4a7e7 #393552 #e0def4 #c4a7e7 #c4a7e7
+client.focused_inactive  #44415a #2a273f #908caa #44415a #44415a
+client.unfocused         #393552 #232136 #6e6a86 #393552 #393552
+client.urgent            #eb6f92 #eb6f92 #232136 #eb6f92 #eb6f92
+client.placeholder       #393552 #232136 #6e6a86 #393552 #393552
+client.background        #232136
 
 ### Key bindings
 #
@@ -74,19 +120,7 @@ input "type:touchpad" {
     bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
     # Lockscreen
-    bindsym $mod+l exec env LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 swaylock -c 000000
-
-    exec /usr/libexec/polkit-mate-authentication-agent-1
-
-    exec swaync
-
-    exec keepassxc
-
-    exec swayidle -w \
-        timeout 900 'swaylock -f -c 000000' \
-        timeout 1800 'swaymsg "output * dpms off"' resume 'swaymsg "output * dpms on"' \
-        before-sleep 'swaylock -f -c 000000'
-
+    bindsym $mod+l exec env LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 swaylock -c 232136
 #
 # Moving around:
 #
@@ -205,8 +239,7 @@ bindsym $mod+r mode "resize"
     # Special key to take a screenshot with grim
     bindsym Print exec grim
 
-#
-# Status Bar:
+### Status bar
 #
 bar {
     output 'Dell Inc. DELL U2724DE MONITOR-SERIAL-1'
@@ -215,19 +248,8 @@ bar {
     swaybar_command waybar
 }
 
-default_border pixel 2
-default_floating_border pixel 2
-# no_gaps: borders stay on even for a single window, unless that window
-# is also gapless (gaps == 0), e.g. firefox below.
-smart_borders no_gaps
-# --i3: also hide the tabbed/stacking title bar when the container has
-# only one child (smart_borders alone doesn't affect the title bar).
-hide_edge_borders --i3 none
-# smart_gaps on
-smart_gaps inverse_outer
-gaps inner 6
-gaps outer 3
-
+### Window rules
+#
 # Firefox: always gapless and tabbed (also drops its border, via
 # smart_borders no_gaps above).
 set $tabbed_no_gaps_setup layout tabbed, gaps inner current set 0, gaps outer current set 0
@@ -239,7 +261,8 @@ for_window [class="firefox"]  $tabbed_no_gaps_setup
 for_window [app_id="blueman-manager"] floating enable, resize set width 33 ppt height 33 ppt
 for_window [app_id="org.telegram.desktop"] floating enable, resize set width 33 ppt height 50 ppt
 
-# Always on workspace 9, tabbed. keepassxc autostarts (see exec above) so it's
-# the anchor window that establishes the workspace's tabbed container layout.
+# Always on workspace 9, tabbed. keepassxc autostarts (see Autostart above) so
+# it's the anchor window that establishes the workspace's tabbed container
+# layout.
 assign [app_id="org.keepassxc.KeePassXC"] workspace number 9
 for_window [app_id="org.keepassxc.KeePassXC"] $tabbed_no_gaps_setup

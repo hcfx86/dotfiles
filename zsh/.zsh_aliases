@@ -9,8 +9,6 @@ alias grep='grep --color=auto'
 alias fgrep='grep -F --color=auto'
 alias egrep='grep -E --color=auto'
 
-# alias docker=podman
-
 alias d='dirs -v'
 for index in 1 2 3 4 5 6 7 8 9; do alias "c$index"="cd +${index}"; done; unset index
 
@@ -206,7 +204,8 @@ alias gpush="git_push"
 passgen() {
     length=${1:-"12"}
     if [[ "$length" == <-> ]]; then
-        echo $(cat /dev/urandom| base64 -w0 | head -c "$length")
+        cat /dev/urandom | base64 -w0 | head -c "$length"
+        echo
     else
         echo "passgen() takes a positive integer as first argument"
         echo "got $length"

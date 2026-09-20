@@ -14,6 +14,7 @@ dotfiles/
 ├── git/           # Git configuration
 ├── nvim/          # Neovim configuration
 ├── nvidia-power-tray/ # GPU power-state tray indicator (Debian/GNOME only)
+├── rose-pine-moon/ # Shared color palette for waybar/swaync CSS (Sway/Debian only)
 ├── scripts/       # Utility scripts
 ├── sway/          # Sway window manager config (Debian only)
 ├── swaync/        # Sway Notification Center config (Sway/Debian only)
@@ -65,8 +66,6 @@ dotfiles/
 - keepassxc — password manager, autostarted and pinned to workspace 9
 - jq — used by `reload-keep-layout.sh`, `sway-layout.sh` and
   `swaync-toggle.sh`
-- python3-gi, gir1.2-gtk-3.0, gir1.2-pango-1.0 — used by `wofi-width.py` to
-  size wofi menus to their content
 
 ### Development Tools
 
@@ -164,7 +163,7 @@ sudo apt update && sudo apt install terraform
 sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb
 
 # Sway window manager and related tools
-sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq python3-gi gir1.2-gtk-3.0 gir1.2-pango-1.0 fonts-roboto-unhinted fonts-font-awesome
+sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
 
 # Homebrew packages
 brew install neovim stylua lua-language-server bash-language-server prettier terraform-ls tflint ruff markdownlint-cli2 fzf tree-sitter-cli
@@ -205,7 +204,7 @@ cd ~/dotfiles
 stow zsh tmux git nvim curl wezterm wallpaper
 
 # Debian/Sway only
-stow sway waybar swaync wofi foot fontconfig
+stow sway waybar swaync wofi foot fontconfig rose-pine-moon
 
 # Optional: autostart Telegram Desktop
 stow telegram

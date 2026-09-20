@@ -10,9 +10,6 @@
 [submodule "foot/.config/foot/rose-pine"]
 	path = foot/.config/foot/rose-pine
 	url = https://github.com/rose-pine/foot.git
-[submodule "waybar/.config/waybar/rose-pine"]
-	path = waybar/.config/waybar/rose-pine
-	url = https://github.com/rose-pine/waybar.git
 [submodule "wofi/.config/wofi/rose-pine"]
 	path = wofi/.config/wofi/rose-pine
 	url = https://github.com/cement-drinker/wofi-rose-pine

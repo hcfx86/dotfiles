@@ -1,7 +1,10 @@
 // -*- mode: jsonc -*-
 // Split into one bar per output so each one's swaync click can target its
-// own monitor (see config-shared.jsonc for the rest of the modules; the
-// "include" directive there lets us avoid duplicating them here).
+// own monitor (config-shared.jsonc holds the rest of the modules, pulled
+// in via "include" so they're not duplicated here).
+//
+// JSONC can't source sway_common.sh, so the identifiers below are a
+// hand-kept copy - see sway/config's "Output identifiers" comment.
 [
     {
         "output": "Dell Inc. DELL U2724DE MONITOR-SERIAL-1",

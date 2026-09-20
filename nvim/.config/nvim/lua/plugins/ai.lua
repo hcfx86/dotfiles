@@ -119,8 +119,8 @@ require("blink.cmp").setup({
 	-- preselected, so the top item is accepted without arrowing to it first.
 	keymap = {
 		preset = "super-tab",
-		-- super-tab is the default preset minus <C-y>; keep it, it was the accept
-		-- key before, and it still works while a snippet is being filled in.
+		-- super-tab drops <C-y>; re-add it since it still works as an accept
+		-- key while a snippet is being filled in.
 		["<C-y>"] = { "select_and_accept", "fallback" },
 	},
 	appearance = { nerd_font_variant = "mono" },

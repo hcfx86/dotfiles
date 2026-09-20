@@ -1,16 +1,15 @@
 #!/bin/sh
-# wofi takes a moment to appear; waybar doesn't debounce on-click, so a few
-# impatient re-clicks during that window would each spawn another instance
-# that then all need closing. Bail out early if one's already pending.
-pgrep -x wofi >/dev/null && exit 0
+. ~/.config/sway/scripts/sway_common.sh
+guard_single_wofi
 
 # nmcli has no built-in picker, so scrape `dev wifi list` into a wofi dmenu.
-# A cold scan can take a few seconds, so width is sized off a placeholder
-# (longest possible SSID + suffix) instead of the real list — that way wofi
-# launches immediately, piped straight from nmcli/awk, and pops up empty
-# before filling in rather than waiting on nmcli before it can even appear.
-width=$(printf '%s\n' 'MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM (secured)' | ~/.config/sway/scripts/wofi-width.py)
-
+# A cold scan can take a few seconds, so width is a fixed worst-case bound
+# (32 chars - the max SSID length 802.11 allows - plus " (secured)")
+# instead of being measured off the real list - that way wofi launches
+# immediately, piped straight from nmcli/awk, instead of waiting on nmcli
+# before it can even appear. 704px fits that bound in wofi's Roboto 15
+# font (wofi/style.css) with room for the window chrome; remeasure if you
+# change that font.
 selection=$(nmcli -t -f active,ssid,security dev wifi list | awk -F: '
     !seen[$2]++ && $2 != "" {
         line = $2
@@ -18,7 +17,7 @@ selection=$(nmcli -t -f active,ssid,security dev wifi list | awk -F: '
         else if ($3 != "") line = line " (secured)"
         print line
     }
-' | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width="$width" --prompt "Wi-Fi")
+' | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width=704 --prompt "Wi-Fi")
 [ -z "$selection" ] && exit 0
 
 case "$selection" in

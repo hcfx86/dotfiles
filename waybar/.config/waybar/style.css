@@ -1,4 +1,4 @@
-@import "./rose-pine/rose-pine-moon.css";
+@import url("file:///home/user/.config/rose-pine-moon.css");
 
 * {
     /* `otf-font-awesome` is required to be installed for icons */

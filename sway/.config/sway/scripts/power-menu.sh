@@ -14,6 +14,6 @@ choice=$(printf '%s\n' "${options[@]}" | ~/.config/sway/scripts/wofi-launcher.sh
 case "$choice" in
     Suspend) systemctl suspend ;;
     Hibernate) systemctl hibernate ;;
-    Reboot) reboot ;;
-    Shutdown) shutdown ;;
+    Reboot) systemctl reboot ;;
+    Shutdown) systemctl poweroff ;;
 esac

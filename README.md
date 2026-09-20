@@ -53,22 +53,26 @@ dotfiles/
 - [sway-notification-center](https://github.com/ErikReider/SwayNotificationCenter)
   (`swaync`) — notification daemon + panel, shown as a waybar module
 - [wofi](https://hg.sr.ht/~scoopta/wofi) — app launcher and the menus used by
-  `sway/.config/sway/scripts/*.sh` (Wi-Fi, audio input/output, power)
+  `sway/.config/sway/scripts/*.sh` (Wi-Fi, audio input/output, power, window
+  switcher)
 - [foot](https://codeberg.org/dnkl/foot) terminal
+- [autotiling](https://github.com/nwg-piotr/autotiling) — automatic
+  split-direction switching, started by `sway/.config/sway/config`
 - mate-polkit — polkit authentication agent
 - grim — screenshots (`Print` key)
 - network-manager (`nmcli`) — Wi-Fi menu (`wifi-menu.sh`)
-- wireplumber (`wpctl`) — audio input/output menus (`audio-input-menu.sh`,
-  `audio-output-menu.sh`) and the swaync mic slider
+- wireplumber (`wpctl`) — audio input/output menus (`audio-menu.sh`) and the
+  swaync mic slider
 - bluez (`bluetoothctl`) — Bluetooth toggle in the swaync buttons-grid
 - blueman — Bluetooth manager GUI, opened from the waybar bluetooth module
 - keepassxc — password manager, autostarted and pinned to workspace 9
-- jq — used by `reload-keep-layout.sh`, `sway-layout.sh` and
-  `swaync-toggle.sh`
+- jq — used by `reload-keep-layout.sh`, `sway-layout.sh`,
+  `swaync-toggle.sh`, `window-switcher.sh` and `reset-workspaces.sh`
 
 ### Development Tools
 
-- [Rust](https://www.rust-lang.org/) toolchain (including rust-analyzer)
+- [Rust](https://www.rust-lang.org/) toolchain (including rust-analyzer and
+  rust-gdb)
 - [Go](https://go.dev/)
 - [Neovim](https://neovim.io/)
 - [tmux](https://github.com/tmux/tmux) +
@@ -78,6 +82,8 @@ dotfiles/
   - Installed via `apt` in Debian. Remember to run `brew unlink python3` to
       prevent conflicting Python environments.
 - gdb
+- delve (`dlv`) — Go debugger, used by nvim-dap
+- git-lfs — required by `git/.gitconfig`'s `[filter "lfs"]`
 - [Claude Code](https://claude.com/claude-code) CLI, plus the
   `@agentclientprotocol/claude-agent-acp` bridge used by agentic.nvim
 
@@ -85,8 +91,10 @@ dotfiles/
 
 - Lua: lua-language-server, stylua, luacheck
 - JavaScript/TypeScript: prettier, prettier-plugin-go-template
+- JSON: prettierd, prettier
 - Shell: shfmt, shellcheck, bash-language-server
 - Terraform: terraform-ls, tflint
+- YAML: yamlfmt
 - Python: ruff
 - Go: gopls, golangci-lint (v1.64), gofumpt
 - Markdown: markdownlint-cli2
@@ -95,10 +103,18 @@ dotfiles/
 
 - pipx
 - awsume
+- terragrunt
 - podman
 - wl-clipboard (Debian only)
 - secret-tool (Debian only)
+- xclip (Debian only) — X11 clipboard fallback in `totp -c` when not
+  running under Wayland
+- flatpak + the Telegram Desktop flatpak (`org.telegram.desktop`, Debian
+  only) — see `telegram/.config/autostart/org.telegram.desktop.desktop`
 - fzf
+- ripgrep (`rg`) — used by fzf-lua's live grep
+- fd — used by fzf-lua's file picker
+- tree
 - tree-sitter-cli
 - lesspipe
 - cbonsai
@@ -159,13 +175,13 @@ sudo apt update && sudo apt install terraform
 ```bash
 # WezTerm isn't in the default apt repos — install it from https://wezterm.org/installation.html
 # System packages
-sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb
+sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak
 
 # Sway window manager and related tools
-sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
+sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot autotiling mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
 
 # Homebrew packages
-brew install neovim stylua lua-language-server bash-language-server prettier terraform-ls tflint ruff markdownlint-cli2 fzf tree-sitter-cli
+brew install neovim stylua lua-language-server bash-language-server prettier prettierd yamlfmt terraform-ls tflint ruff markdownlint-cli2 fzf ripgrep fd terragrunt tree-sitter-cli
 
 # Node packages
 npm install --save-dev prettier prettier-plugin-go-template
@@ -178,11 +194,11 @@ brew unlink python3
 
 ```bash
 # Core tools
-brew install curl git zsh tmux stow zsh-syntax-highlighting lesspipe cbonsai
+brew install curl git zsh tmux stow zsh-syntax-highlighting lesspipe cbonsai tree git-lfs
 brew install --cask wezterm
 
 # Development tools
-brew install neovim stylua lua-language-server bash-language-server prettier terraform-ls tflint ruff fzf tree-sitter-cli podman gdb
+brew install neovim stylua lua-language-server bash-language-server prettier prettierd yamlfmt terraform-ls tflint ruff fzf ripgrep fd terragrunt tree-sitter-cli podman gdb
 
 # Node packages
 npm install --save-dev prettier prettier-plugin-go-template
@@ -205,7 +221,8 @@ stow zsh tmux git nvim curl wezterm wallpaper
 # Debian/Sway only
 stow sway waybar swaync wofi foot fontconfig rose-pine-moon
 
-# Optional: autostart Telegram Desktop
+# Optional: autostart Telegram Desktop (requires the flatpak installed first)
+flatpak install flathub org.telegram.desktop
 stow telegram
 
 # Debian/GNOME only, then enable the user service

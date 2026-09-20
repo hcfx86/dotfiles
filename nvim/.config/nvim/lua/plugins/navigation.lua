@@ -63,6 +63,8 @@ oil.setup({
 	float = {
 		max_width = math.floor(vim.o.columns * 0.66),
 		max_height = math.floor(vim.o.lines * 0.66),
+		-- Match fzf-lua's default winopts.border so floating pickers look consistent.
+		border = "rounded",
 	},
 	keymaps = {
 		["<Esc><Esc>"] = { "actions.close", mode = "n" },

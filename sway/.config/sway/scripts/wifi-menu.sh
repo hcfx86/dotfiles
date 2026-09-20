@@ -22,12 +22,11 @@ selection=$(nmcli -t -f active,ssid,security dev wifi list | awk -F: '
 [[ -z $selection ]] && exit 0
 [[ $selection == *" (connected)" ]] && exit 0
 
-ssid=${selection% (connected)}
-ssid=${ssid% (secured)}
+ssid=${selection% (secured)}
 
 if nmcli -t -f NAME connection show | grep -Fxq "$ssid"; then
     nmcli connection up "$ssid" >/dev/null 2>&1
-    exit $?
+    exit
 fi
 
 if [[ $selection == *" (secured)" ]]; then

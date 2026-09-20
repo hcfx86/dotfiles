@@ -45,19 +45,16 @@ workspace 7 output '$external_main'
 workspace 8 output '$external_main'
 
 workspace 9 output $laptop_screen
-workspace 10 output *
 
-# Move every workspace back onto the Dell monitor (e.g. after reconnecting it)
-bindsym $mod+Shift+d exec \
-    swaymsg "workspace number 1; move workspace to output '$external_main';" && \
-    swaymsg "workspace number 2; move workspace to output '$external_main';" && \
-    swaymsg "workspace number 3; move workspace to output '$external_main';" && \
-    swaymsg "workspace number 4; move workspace to output '$external_main';" && \
-    swaymsg "workspace number 5; move workspace to output '$external_main';" && \
-    swaymsg "workspace number 6; move workspace to output '$external_main';" && \
-    swaymsg "workspace number 7; move workspace to output '$external_main';" && \
-    swaymsg "workspace number 8; move workspace to output '$external_main';" && \
-    swaymsg "workspace number 9; move workspace to output $laptop_screen; workspace number 1"
+# Workspace 10 deliberately has no output preference here - "output *"
+# would match every output (including external_main/laptop) and do
+# nothing useful. It's placed explicitly, on demand, by $mod+Shift+d /
+# reset-workspaces.sh below.
+
+# Recompute every workspace's output for whatever's currently connected
+# (e.g. after reconnecting external_main, or plugging in a presentation
+# screen) - see reset-workspaces.sh for the scenarios it covers.
+bindsym $mod+Shift+d exec ~/.config/sway/scripts/reset-workspaces.sh
 
 ### Input
 #
@@ -103,8 +100,10 @@ smart_borders no_gaps
 # only one child (smart_borders alone doesn't affect the title bar).
 hide_edge_borders --i3 none
 smart_gaps inverse_outer
-gaps inner 6
-gaps outer 3
+set $gaps_inner 6
+set $gaps_outer 3
+gaps inner $gaps_inner
+gaps outer $gaps_outer
 
 # rose-pine-moon, matching waybar/swaync/wofi.
 #                       border   background text     indicator child_border
@@ -121,7 +120,7 @@ client.background        #232136
 #
     bindsym $mod+Shift+k input "type:keyboard" xkb_switch_layout next
     bindsym $mod+Shift+Return exec $term
-    bindsym $mod+Shift+q kill
+    bindsym $mod+q kill
     bindsym $mod+space exec $menu
     floating_modifier $mod normal
 
@@ -177,18 +176,25 @@ client.background        #232136
 #
 # Layout stuff:
 #
-    bindsym $mod+b splith
-    bindsym $mod+v splitv
+    # Stacking/tabbed drop gaps for the container (there's no room to show
+    # them anyway); leaving either restores the normal gaps.
+    set $restore_gaps gaps inner current set $gaps_inner, gaps outer current set $gaps_outer
+    set $no_gaps gaps inner current set 0, gaps outer current set 0
+    set $stacking_no_gaps layout stacking, $no_gaps
+    set $tabbed_no_gaps layout tabbed, $no_gaps
 
-    bindsym $mod+s layout stacking
-    bindsym $mod+w layout tabbed
-    bindsym $mod+e layout toggle split
+    bindsym $mod+b splith, $restore_gaps
+    bindsym $mod+v splitv, $restore_gaps
+
+    bindsym $mod+s $stacking_no_gaps
+    bindsym $mod+w $tabbed_no_gaps
+    bindsym $mod+e layout toggle split, $restore_gaps
 
 set $mode_layout Layout: [s]tacking, [t]abbed, [d]efault Tiling
 mode "$mode_layout" {
-    bindsym s layout stacking; mode "default"
-    bindsym t layout tabbed; mode "default"
-    bindsym d layout toggle split; mode "default"
+    bindsym s $stacking_no_gaps; mode "default"
+    bindsym t $tabbed_no_gaps; mode "default"
+    bindsym d layout toggle split, $restore_gaps; mode "default"
 
     bindsym Return mode "default"
     bindsym Escape mode "default"
@@ -225,6 +231,10 @@ bindsym $mod+r mode "resize"
 #
     bindsym Print exec grim
 
+    # Three-finger swipe up: wofi list of open windows (no exposé-style
+    # visual overview in sway/wlroots, so this is the closest equivalent).
+    bindgesture swipe:3:up exec ~/.config/sway/scripts/window-switcher.sh
+
 ### Status bar
 #
 bar {
@@ -238,11 +248,10 @@ bar {
 #
 # Firefox: always gapless and tabbed (also drops its border, via
 # smart_borders no_gaps above).
-set $tabbed_no_gaps_setup layout tabbed, gaps inner current set 0, gaps outer current set 0
 assign [app_id="firefox"] workspace number 2
 assign [class="firefox"] workspace number 2
-for_window [app_id="firefox"] $tabbed_no_gaps_setup
-for_window [class="firefox"]  $tabbed_no_gaps_setup
+for_window [app_id="firefox"] $tabbed_no_gaps
+for_window [class="firefox"]  $tabbed_no_gaps
 
 for_window [app_id="blueman-manager"] floating enable, resize set width 33 ppt height 33 ppt
 for_window [app_id="org.telegram.desktop"] floating enable, resize set width 33 ppt height 50 ppt
@@ -251,4 +260,4 @@ for_window [app_id="org.telegram.desktop"] floating enable, resize set width 33 
 # it's the anchor window that establishes the workspace's tabbed container
 # layout.
 assign [app_id="org.keepassxc.KeePassXC"] workspace number 9
-for_window [app_id="org.keepassxc.KeePassXC"] $tabbed_no_gaps_setup
+for_window [app_id="org.keepassxc.KeePassXC"] $tabbed_no_gaps

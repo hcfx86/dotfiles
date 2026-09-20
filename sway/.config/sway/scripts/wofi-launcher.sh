@@ -7,6 +7,6 @@ set -uo pipefail
 . ~/.config/sway/scripts/sway_common.sh
 
 monitor=$(resolve_output_name "$external_main")
-[[ -z $monitor ]] && monitor="$laptop_screen"
+monitor=${monitor:-$laptop_screen}
 
 exec wofi --monitor="$monitor" "$@"

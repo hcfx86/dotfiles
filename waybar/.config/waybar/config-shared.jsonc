@@ -92,7 +92,7 @@
         "format": " ",
         "format-muted": " ",
         "tooltip-format": "{node_name}: {volume}%",
-        "on-click": "~/.config/sway/scripts/audio-input-menu.sh"
+        "on-click": "~/.config/sway/scripts/audio-menu.sh input"
     },
     "wireplumber#sink": {
         "node-type": "Audio/Sink",
@@ -100,7 +100,7 @@
         "format-muted": " ",
         "format-icons": [" ", " ", " ", " "],
         "tooltip-format": "{node_name}: {volume}%",
-        "on-click": "~/.config/sway/scripts/audio-output-menu.sh"
+        "on-click": "~/.config/sway/scripts/audio-menu.sh output"
     },
     "bluetooth": {
         "format": "",

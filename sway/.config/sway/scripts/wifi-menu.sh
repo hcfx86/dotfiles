@@ -1,4 +1,5 @@
-#!/bin/sh
+#!/usr/bin/env bash
+set -uo pipefail
 . ~/.config/sway/scripts/sway_common.sh
 guard_single_wofi
 
@@ -18,26 +19,21 @@ selection=$(nmcli -t -f active,ssid,security dev wifi list | awk -F: '
         print line
     }
 ' | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width=704 --prompt "Wi-Fi")
-[ -z "$selection" ] && exit 0
+[[ -z $selection ]] && exit 0
+[[ $selection == *" (connected)" ]] && exit 0
 
-case "$selection" in
-    *" (connected)") exit 0 ;;
-esac
-
-ssid=$(printf '%s' "$selection" | sed -E 's/ \((connected|secured)\)$//')
+ssid=${selection% (connected)}
+ssid=${ssid% (secured)}
 
 if nmcli -t -f NAME connection show | grep -Fxq "$ssid"; then
     nmcli connection up "$ssid" >/dev/null 2>&1
     exit $?
 fi
 
-case "$selection" in
-    *" (secured)")
-        password=$(~/.config/sway/scripts/wofi-launcher.sh --dmenu --password --width=25% --height=1)
-        [ -z "$password" ] && exit 0
-        nmcli dev wifi connect "$ssid" password "$password" >/dev/null 2>&1
-        ;;
-    *)
-        nmcli dev wifi connect "$ssid" >/dev/null 2>&1
-        ;;
-esac
+if [[ $selection == *" (secured)" ]]; then
+    password=$(~/.config/sway/scripts/wofi-launcher.sh --dmenu --password --width=25% --height=1)
+    [[ -z $password ]] && exit 0
+    nmcli dev wifi connect "$ssid" password "$password" >/dev/null 2>&1
+else
+    nmcli dev wifi connect "$ssid" >/dev/null 2>&1
+fi

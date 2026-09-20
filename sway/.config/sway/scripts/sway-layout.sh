@@ -1,18 +1,19 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Waybar custom module: shows the tiling layout of the currently focused
 # container (split/stacked/tabbed/floating). Follows waybar's continuous
 # custom-module protocol: emit a JSON line now, then again on every
 # window/workspace change.
+#
+# Deliberately no `set -e`: this loop has to keep running for waybar's
+# lifetime, so a transient swaymsg/jq hiccup should skip an update rather
+# than kill the module until waybar is restarted.
 
-icon_for() {
-    case "$1" in
-        splith)   printf '⬌' ;;
-        splitv)   printf '⬍' ;;
-        stacked)  printf '☰' ;;
-        tabbed)   printf '⧉' ;;
-        floating) printf '⬚' ;;
-    esac
-}
+declare -A layout_icons=(
+    [split]='⊞'
+    [stacked]='☰'
+    [tabbed]='⧉'
+    [floating]='⬚'
+)
 
 emit() {
     # Walk the tree looking for the focused node. A container with children
@@ -38,9 +39,13 @@ emit() {
 
     case "$layout" in
         none|empty) return ;;
+        # autotiling picks splith vs splitv automatically based on
+        # container dimensions, so the indicator no longer differentiates
+        # them - both just mean "this container is split".
+        splith|splitv) layout=split ;;
     esac
 
-    printf '{"text":"%s","class":"%s","tooltip":"Layout: %s"}\n' "$(icon_for "$layout")" "$layout" "$layout"
+    printf '{"text":"%s","class":"%s","tooltip":"Layout: %s"}\n' "${layout_icons[$layout]}" "$layout" "$layout"
 }
 
 emit

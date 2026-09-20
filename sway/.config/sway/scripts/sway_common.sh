@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Sourced by the other scripts here, not run directly: shared values and
 # functions so there's one place to update them.
 
@@ -22,6 +22,42 @@ resolve_output_name() {
 
 # wofi takes a moment to appear and waybar/sway don't debounce clicks, so
 # a few impatient re-triggers would each spawn another instance to close.
+# The `if` (rather than `pgrep ... && exit 0`) matters under `set -e`: a
+# bare `cond && action` statement whose cond is false - the common case,
+# wofi not already running - itself exits non-zero and would abort the
+# caller right here instead of falling through.
 guard_single_wofi() {
-    pgrep -x wofi >/dev/null && exit 0
+    if pgrep -x wofi >/dev/null; then
+        exit 0
+    fi
+}
+
+# Scrapes a device block out of `wpctl status` into a wofi picker and sets
+# the chosen device as the default. $1/$2 are the block's start/stop
+# headers - status lists an Audio and a Video section, each with their own
+# Sinks:/Sources: headers, so a plain range can't just run to the next
+# occurrence of $1, it has to be told where to stop. $3 is the wofi width,
+# $4 the prompt - see call sites for how the width is measured.
+wpctl_menu() {
+    local start=$1 stop=$2 width=$3 prompt=$4
+    local -A id_for=()
+    local -a entries=()
+    local line id name selection
+
+    while IFS= read -r line; do
+        [[ $line =~ ^[^0-9]*([0-9]+)\.[[:space:]]*(.*)$ ]] || continue
+        id=${BASH_REMATCH[1]}
+        name=${BASH_REMATCH[2]%%\[vol:*}
+        read -r name <<<"$name"
+        [[ $line == *'*'* ]] && name+=" (current)"
+        id_for[$name]=$id
+        entries+=("$name")
+    done < <(wpctl status | awk -v start="${start}:" -v stop="${stop}:" '
+        $0 ~ start { started=1; next }
+        started && $0 ~ stop { exit }
+        started
+    ')
+
+    selection=$(printf '%s\n' "${entries[@]}" | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width="$width" --prompt "$prompt")
+    [[ -n $selection && -n ${id_for[$selection]+x} ]] && wpctl set-default "${id_for[$selection]}"
 }

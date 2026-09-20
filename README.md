@@ -10,7 +10,6 @@ dotfiles/
 ├── curl/          # curl configuration
 ├── fontconfig/    # Fontconfig aliases (monospace -> JetBrains Mono Nerd Font)
 ├── foot/          # foot terminal emulator config (Sway/Debian only)
-├── ghostty/       # Ghostty terminal emulator config
 ├── git/           # Git configuration
 ├── nvim/          # Neovim configuration
 ├── nvidia-power-tray/ # GPU power-state tray indicator (Debian/GNOME only)

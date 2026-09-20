@@ -53,16 +53,18 @@ dotfiles/
 - [sway-notification-center](https://github.com/ErikReider/SwayNotificationCenter)
   (`swaync`) — notification daemon + panel, shown as a waybar module
 - [wofi](https://hg.sr.ht/~scoopta/wofi) — app launcher and the menus used by
-  `sway/.config/sway/scripts/*.sh` (Wi-Fi, audio output, power)
+  `sway/.config/sway/scripts/*.sh` (Wi-Fi, audio input/output, power)
 - [foot](https://codeberg.org/dnkl/foot) terminal
 - mate-polkit — polkit authentication agent
 - grim — screenshots (`Print` key)
-- network-manager (`nmcli`) — Wi-Fi menu
-- wireplumber (`wpctl`) — audio output menu
-- pulseaudio-utils (`pactl`) — volume keys
-- playerctl — media keys
-- brightnessctl — brightness keys
-- jq — used by `reload-keep-layout.sh`
+- network-manager (`nmcli`) — Wi-Fi menu (`wifi-menu.sh`)
+- wireplumber (`wpctl`) — audio input/output menus (`audio-input-menu.sh`,
+  `audio-output-menu.sh`) and the swaync mic slider
+- bluez (`bluetoothctl`) — Bluetooth toggle in the swaync buttons-grid
+- blueman — Bluetooth manager GUI, opened from the waybar bluetooth module
+- keepassxc — password manager, autostarted and pinned to workspace 9
+- jq — used by `reload-keep-layout.sh`, `sway-layout.sh` and
+  `swaync-toggle.sh`
 - python3-gi, gir1.2-gtk-3.0, gir1.2-pango-1.0 — used by `wofi-width.py` to
   size wofi menus to their content
 
@@ -162,7 +164,7 @@ sudo apt update && sudo apt install terraform
 sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb
 
 # Sway window manager and related tools
-sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber pulseaudio-utils playerctl brightnessctl jq python3-gi gir1.2-gtk-3.0 gir1.2-pango-1.0 fonts-roboto-unhinted fonts-font-awesome
+sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq python3-gi gir1.2-gtk-3.0 gir1.2-pango-1.0 fonts-roboto-unhinted fonts-font-awesome
 
 # Homebrew packages
 brew install neovim stylua lua-language-server bash-language-server prettier terraform-ls tflint ruff markdownlint-cli2 fzf tree-sitter-cli

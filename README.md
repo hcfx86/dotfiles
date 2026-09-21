@@ -16,6 +16,7 @@ dotfiles/
 ├── scripts/       # Utility scripts
 ├── sway/          # Sway window manager config (Debian only)
 ├── swaync/        # Sway Notification Center config (Sway/Debian only)
+├── swayr/         # swayr LRU window switcher config (Sway/Debian only)
 ├── telegram/      # Telegram Desktop autostart entry
 ├── tmux/          # tmux configuration
 ├── vim-root/      # Plain-Vim config for the root user (Linux only)
@@ -67,8 +68,6 @@ This is a deliberate split, not an inconsistency to fix.
   `sway/.config/sway/scripts/*.sh` (Wi-Fi, audio input/output, power, window
   switcher)
 - [foot](https://codeberg.org/dnkl/foot) terminal
-- [autotiling](https://github.com/nwg-piotr/autotiling) — automatic
-  split-direction switching, started by `sway/.config/sway/config`
 - mate-polkit — polkit authentication agent
 - grim — screenshots (`Print` key)
 - network-manager (`nmcli`) — Wi-Fi menu (`wifi-menu.sh`)
@@ -79,11 +78,23 @@ This is a deliberate split, not an inconsistency to fix.
 - keepassxc — password manager, autostarted and pinned to workspace 9
 - jq — used by `reload-keep-layout.sh`, `sway-layout.sh`,
   `swaync-toggle.sh`, `window-switcher.sh` and `reset-workspaces.sh`
+- [swayr](https://git.sr.ht/~tsdh/swayr) + swayrd — LRU window switcher and
+  workspace re-layout ($mod+Tab/$mod+Shift+Tab, $mod+w/$mod+e); `swayrd` is
+  started by `sway/.config/sway/config` and also handles automatic
+  split-direction switching (`swayr/.config/swayr/config.toml`'s
+  `[layout] auto_tile`), replacing the standalone autotiling package.
+  Installed via `cargo install swayr` (see Development Tools for
+  cargo-update/cargo-deny)
 
 ### Development Tools
 
 - [Rust](https://www.rust-lang.org/) toolchain (including rust-analyzer and
   rust-gdb)
+- [cargo-update](https://github.com/nabijaczleweli/cargo-update) — upgrades
+  binaries installed via `cargo install` (e.g. swayr), via
+  `cargo install-update -a`
+- [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) — lints Cargo
+  dependency graphs for license/security/duplicate issues
 - [Go](https://go.dev/)
 - [Neovim](https://neovim.io/)
 - [tmux](https://github.com/tmux/tmux) +
@@ -136,6 +147,7 @@ This is a deliberate split, not an inconsistency to fix.
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 rustup component add rust-analyzer
+cargo install cargo-update cargo-deny
 ```
 
 1. **Install Homebrew**
@@ -182,7 +194,11 @@ sudo apt update && sudo apt install terraform
 sudo apt install zsh tmux stow zsh-syntax-highlighting less cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim
 
 # Sway window manager and related tools
-sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot autotiling mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
+sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
+
+# swayr (LRU window switcher, auto-tiling, workspace re-layout) - not packaged for apt, install via cargo
+# (requires cargo-update/cargo-deny from the Prerequisites step above)
+cargo install swayr
 
 # Homebrew packages
 brew install neovim stylua lua-language-server bash-language-server prettier prettierd yamlfmt terraform-ls tflint ruff markdownlint-cli2 fzf ripgrep fd terragrunt tree-sitter-cli
@@ -223,7 +239,7 @@ cd ~/dotfiles
 stow zsh tmux git nvim curl wezterm wallpaper
 
 # Debian/Sway only
-stow sway waybar swaync wofi foot fontconfig rose-pine-moon
+stow sway waybar swaync swayr wofi foot fontconfig rose-pine-moon
 
 # Optional: autostart Telegram Desktop (requires the flatpak installed first)
 flatpak install flathub org.telegram.desktop

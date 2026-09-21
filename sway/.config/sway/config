@@ -75,12 +75,13 @@ input "type:touchpad" {
 #
 exec /usr/libexec/polkit-mate-authentication-agent-1
 
-# Switches new splits between splith/splitv based on the focused
-# container's aspect ratio, instead of always following the last manual
-# splitv/splith toggle.
-exec autotiling
-
 exec swaync
+
+# Tracks focus history so the $mod+Tab window picker below is LRU-ordered.
+# Also switches new splits between splith/splitv based on the focused
+# container's aspect ratio (swayr/config.toml's [layout] auto_tile),
+# replacing the standalone autotiling package.
+exec swayrd
 
 exec keepassxc
 
@@ -139,9 +140,6 @@ client.background        #232136
     bindsym $mod+$up focus up
     bindsym $mod+$right focus right
 
-    bindsym Mod1+Tab focus next
-    bindsym Mod1+Shift+Tab focus prev
-
     bindsym $mod+Shift+$left move left
     bindsym $mod+Shift+$down move down
     bindsym $mod+Shift+$up move up
@@ -160,8 +158,11 @@ client.background        #232136
     bindsym $mod+9 workspace number 9
     bindsym $mod+0 workspace number 10
 
-    bindsym $mod+Tab workspace next
-    bindsym $mod+Shift+Tab workspace prev
+    # swayr's wofi-backed picker: windows listed most-recently-used first
+    # (current window last). Focus only changes on Enter, so browsing the
+    # list doesn't touch focus like swayr's next/prev-window would.
+    bindsym $mod+Tab exec ~/.config/sway/scripts/swayr-switch-window.sh
+    bindsym $mod+Shift+Tab exec ~/.config/sway/scripts/swayr-switch-window.sh
 
     bindsym $mod+Shift+1 move container to workspace number 1
     bindsym $mod+Shift+2 move container to workspace number 2
@@ -177,7 +178,9 @@ client.background        #232136
 # Layout stuff:
 #
     # Stacking/tabbed drop gaps for the container (there's no room to show
-    # them anyway); leaving either restores the normal gaps.
+    # them anyway); leaving either restores the normal gaps. Still used for
+    # $mod+s below (no swayr equivalent - see comment there) and by the
+    # for_window tabbed rules further down (those stay per-container).
     set $restore_gaps gaps inner current set $gaps_inner, gaps outer current set $gaps_outer
     set $no_gaps gaps inner current set 0, gaps outer current set 0
     set $stacking_no_gaps layout stacking, $no_gaps
@@ -186,15 +189,19 @@ client.background        #232136
     bindsym $mod+b splith, $restore_gaps
     bindsym $mod+v splitv, $restore_gaps
 
+    # $mod+w/$mod+e re-layout the whole workspace (all its containers,
+    # floating ones excluded) via swayr rather than just the focused
+    # container. swayr has no workspace-wide "stacking" command, so $mod+s
+    # stays on native sway and only affects the focused container.
     bindsym $mod+s $stacking_no_gaps
-    bindsym $mod+w $tabbed_no_gaps
-    bindsym $mod+e layout toggle split, $restore_gaps
+    bindsym $mod+w exec swayr tab-workspace exclude-floating
+    bindsym $mod+e exec swayr tile-workspace exclude-floating
 
 set $mode_layout Layout: [s]tacking, [t]abbed, [d]efault Tiling
 mode "$mode_layout" {
     bindsym s $stacking_no_gaps; mode "default"
-    bindsym t $tabbed_no_gaps; mode "default"
-    bindsym d layout toggle split, $restore_gaps; mode "default"
+    bindsym t exec swayr tab-workspace exclude-floating; mode "default"
+    bindsym d exec swayr tile-workspace exclude-floating; mode "default"
 
     bindsym Return mode "default"
     bindsym Escape mode "default"

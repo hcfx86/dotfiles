@@ -63,7 +63,7 @@ local gitsigns = require("gitsigns")
 
 gitsigns.setup({
 	signs = signs,
-	signs_staged = vim.deepcopy(signs),
+	signs_staged = signs,
 	current_line_blame = true,
 	current_line_blame_opts = {
 		virt_text = false, -- shown on the statusline instead
@@ -81,16 +81,11 @@ require("lualine").setup({
 	},
 	sections = {
 		lualine_c = {
-			{ "filename" },
+			"filename",
 			-- gitsigns populates this regardless of the virt_text setting above
-			{
-				function()
-					return vim.b.gitsigns_blame_line
-				end,
-				cond = function()
-					return vim.b.gitsigns_blame_line ~= nil
-				end,
-			},
+			function()
+				return vim.b.gitsigns_blame_line or ""
+			end,
 		},
 	},
 })

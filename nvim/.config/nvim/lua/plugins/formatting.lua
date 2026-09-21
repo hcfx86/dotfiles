@@ -20,9 +20,8 @@ require("nvim-treesitter").install({
 	"yaml",
 })
 
--- zsh resolves to a `zsh` language that has no parser, so these buffers fell
--- back to regex syntax with no folds. bash's grammar covers the shared subset;
--- zsh-only syntax (glob qualifiers, `${(f)...}`) is what it can't parse.
+-- No `zsh` parser exists; bash's grammar covers the shared subset. Glob
+-- qualifiers and `${(f)...}` are what it can't parse.
 vim.treesitter.language.register("bash", "zsh")
 
 -- pcall: no parser installed for this filetype is the normal case, not an error
@@ -125,7 +124,6 @@ conform.setup({
 	},
 	format_on_save = {
 		lsp_format = "fallback",
-		async = false,
 		timeout_ms = 3000,
 	},
 })
@@ -133,7 +131,6 @@ conform.setup({
 vim.keymap.set({ "n", "v" }, "<leader>mp", function()
 	conform.format({
 		lsp_format = "fallback",
-		async = false,
 		timeout_ms = 5000,
 	})
 end, { desc = "Format file or range (in visual mode)" })

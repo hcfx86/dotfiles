@@ -7,6 +7,23 @@ vim.pack.add({
 	{ src = "https://github.com/moyiz/blink-emoji.nvim" },
 })
 
+local agentic = require("agentic")
+local statusline = require("config.statusline")
+
+-- The windows agentic.nvim opens. Chat and input render their own winbar (see
+-- chat_header); the side panels get none. Reused by the lualine extensions at
+-- the bottom of this file.
+local AGENTIC_CHAT = "AgenticChat"
+local AGENTIC_INPUT = "AgenticInput"
+local AGENTIC_PANELS = { "AgenticCode", "AgenticFiles", "AgenticDiagnostics", "AgenticTodos" }
+
+local winbar = require("config.winbar")
+winbar.plugin_owned[AGENTIC_CHAT] = true
+winbar.plugin_owned[AGENTIC_INPUT] = true
+for _, filetype in ipairs(AGENTIC_PANELS) do
+	winbar.hidden[filetype] = true
+end
+
 -- Shared across workstations that sanction different agents, so pick whichever
 -- ACP bridge is actually on PATH. See the README for install and auth.
 local acp_bridges = {
@@ -24,12 +41,10 @@ local function detect_provider()
 	return acp_bridges[1].provider
 end
 
--- agentic.nvim has no built-in "position depends on window shape" option, and
--- ChatWidget only reads Config.windows.position once, at session-creation
--- time. So this both seeds Config for sessions created from now on and, if a
--- session is already on screen, forces its layout to match via the public
--- rotate_layout() (a same-value 2-element list so it doesn't warn about a
--- single-layout "rotation" and doesn't hit the `#layouts == 1` branch).
+-- agentic.nvim has no "position depends on window shape" option, and ChatWidget
+-- reads Config.windows.position only at session-creation time, so a session
+-- already on screen has to be rotated into place separately. rotate_layout takes
+-- a same-value 2-element list to avoid its single-layout warning.
 -- Terminal cells are roughly twice as tall as wide, so columns > lines * 2 is
 -- the point a window reads as wide rather than tall.
 local last_position = nil
@@ -47,14 +62,19 @@ local function sync_agentic_layout()
 
 	require("agentic.config").windows.position = desired
 
-	local ok, SessionRegistry = pcall(require, "agentic.session_registry")
-	local session = ok and SessionRegistry.visible_here()
+	local session = require("agentic.session_registry").visible_here()
 	if session then
 		session.widget:rotate_layout({ desired, desired })
 	end
 end
 
 sync_agentic_layout()
+
+vim.api.nvim_create_autocmd("VimResized", {
+	group = vim.api.nvim_create_augroup("AgenticLayout", { clear = true }),
+	callback = sync_agentic_layout,
+	desc = "Follow the terminal shape when it changes",
+})
 
 -- FocusLost/FocusGained need terminal focus reporting (wezterm and foot send it;
 -- tmux needs `focus-events on`). Without it nvim_focused stays true and no
@@ -84,8 +104,7 @@ local working = {}
 -- Hooks only carry session_key, so resolve the matching session_state through
 -- the registry once here rather than threading it through every hook site.
 local function session_state_for_key(session_key)
-	local ok, SessionRegistry = pcall(require, "agentic.session_registry")
-	local session = ok and SessionRegistry.get(session_key)
+	local session = require("agentic.session_registry").get(session_key)
 	return session and session.session_state
 end
 
@@ -101,10 +120,6 @@ local rate_limits = {}
 
 -- Token chunks stream constantly and don't change anything the winbar shows.
 local NOISY_UPDATES = { agent_message_chunk = true, agent_thought_chunk = true, user_message_chunk = true }
-
-local function escape_statusline(text)
-	return (text:gsub("%%", "%%%%"))
-end
 
 local LIMIT_ORDER = {
 	{ key = "five_hour", label = "5h" },
@@ -149,16 +164,12 @@ local function format_rate_limits()
 	return (warn and "%#AgenticUsageWarn#" or "%#AgenticUsage#") .. " " .. table.concat(out, "  ") .. " %#AgenticTitle#"
 end
 
--- Fed to agentic.nvim's own window_decoration renderer via the `headers.chat`
--- config hook below, rather than us writing `winbar` for the chat window
--- directly: window_decoration's "has a line plugin already claimed this
--- window?" check is a one-shot, plugin-lifetime cache keyed off whichever
--- window it happens to check first, so an independent writer racing against
--- it goes stale/flickers unpredictably (confirmed: this is what caused the
--- chat winbar to keep reverting to agentic.nvim's plain default title).
--- Riding on its own render pipeline instead means agentic.nvim's existing
--- `schedule_header_refresh()` calls (already wired to usage/mode/config
--- updates in session_manager.lua) keep this fresh, with no writer conflict.
+-- Fed to agentic.nvim's own renderer via the `headers.chat` hook rather than
+-- written to `winbar` directly: window_decoration caches its "has a line plugin
+-- claimed this window?" check once per plugin lifetime, so an independent writer
+-- races it and flickers. Riding its pipeline also keeps this fresh through the
+-- existing schedule_header_refresh() calls. config/winbar.lua leaves these two
+-- windows alone for the same reason.
 local function chat_header(_, session_state)
 	if session_state == nil then
 		return "starting…"
@@ -171,11 +182,11 @@ local function chat_header(_, session_state)
 	-- providers that don't expose modes or thought levels never report one
 	local thought = session_state:get_thought_level_name()
 	if thought then
-		table.insert(parts, "effort: " .. escape_statusline(thought))
+		table.insert(parts, "effort: " .. statusline.escape(thought))
 	end
 	local mode = session_state:get_mode_name()
 	if mode then
-		table.insert(parts, "mode: " .. escape_statusline(mode))
+		table.insert(parts, "mode: " .. statusline.escape(mode))
 	end
 
 	local context_chip = ""
@@ -195,7 +206,7 @@ local function chat_header(_, session_state)
 	return format_rate_limits() .. context_chip .. "%< " .. table.concat(parts, "  ")
 end
 
-require("agentic").setup({
+agentic.setup({
 	provider = detect_provider(),
 	-- only offer the bridges that are installed, not all thirteen
 	provider_switcher = { hide_unhealthy_providers = true },
@@ -241,56 +252,48 @@ require("agentic").setup({
 	},
 })
 
-vim.keymap.set({ "n", "v" }, "<leader>a", function()
-	require("agentic").toggle()
-end, { desc = "Toggle Agentic chat" })
+vim.keymap.set({ "n", "v" }, "<leader>a", agentic.toggle, { desc = "Toggle Agentic chat" })
+vim.keymap.set(
+	{ "n", "v" },
+	"<leader>ca",
+	agentic.add_selection_or_file_to_context,
+	{ desc = "Add selection or file to Agentic context" }
+)
 
-vim.keymap.set({ "n", "v" }, "<leader>ca", function()
-	require("agentic").add_selection_or_file_to_context()
-end, { desc = "Add selection or file to Agentic context" })
-
-vim.keymap.set("n", "<leader>cn", function()
-	require("agentic").new_session()
-end, { desc = "Start a new Agentic session" })
+vim.keymap.set("n", "<leader>cn", agentic.new_session, { desc = "Start a new Agentic session" })
 
 -- Reaches the sessions persisted for this cwd, unlike the plugin's own `\l`,
 -- which only lists sessions live in this instance. Needs ACP `session/list`; see
 -- the README for the kiro-cli workaround.
-vim.keymap.set("n", "<leader>cr", function()
-	require("agentic").restore_session()
-end, { desc = "Restore a previous Agentic session" })
+vim.keymap.set("n", "<leader>cr", agentic.restore_session, { desc = "Restore a previous Agentic session" })
 
-vim.keymap.set("n", "<leader>cx", function()
-	require("agentic").stop_generation()
-end, { desc = "Stop Agentic generation" })
-
-vim.keymap.set("n", "<leader>cp", function()
-	require("agentic").switch_provider()
-end, { desc = "Switch Agentic provider" })
-
-vim.keymap.set("n", "<leader>cs", function()
-	require("agentic").select_session()
-end, { desc = "Pick a live Agentic session" })
+vim.keymap.set("n", "<leader>cx", agentic.stop_generation, { desc = "Stop Agentic generation" })
+vim.keymap.set("n", "<leader>cp", agentic.switch_provider, { desc = "Switch Agentic provider" })
+vim.keymap.set("n", "<leader>cs", agentic.select_session, { desc = "Pick a live Agentic session" })
 
 -- <leader>cd/<leader>cl are taken by plugins/linting.lua
-vim.keymap.set("n", "<leader>ce", function()
-	require("agentic").add_current_line_diagnostics()
-end, { desc = "Add line diagnostics to Agentic context" })
-
-vim.keymap.set("n", "<leader>cE", function()
-	require("agentic").add_buffer_diagnostics()
-end, { desc = "Add buffer diagnostics to Agentic context" })
+vim.keymap.set(
+	"n",
+	"<leader>ce",
+	agentic.add_current_line_diagnostics,
+	{ desc = "Add line diagnostics to Agentic context" }
+)
+vim.keymap.set(
+	"n",
+	"<leader>cE",
+	agentic.add_buffer_diagnostics,
+	{ desc = "Add buffer diagnostics to Agentic context" }
+)
 
 -- Looked up by bufnr since lualine components only ever get a buffer to key
--- off, not a window; used below for the model/provider/working chips.
-local function agentic_widget(bufnr)
-	local ok, registry = pcall(require, "agentic.ui.widget_registry")
-	return ok and registry.get(bufnr) or nil
+-- off, not a window.
+local function current_session_state()
+	local widget = require("agentic.ui.widget_registry").get(vim.api.nvim_get_current_buf())
+	return widget and widget.session_state
 end
 
 local function model_component()
-	local widget = agentic_widget(vim.api.nvim_get_current_buf())
-	local state = widget and widget.session_state
+	local state = current_session_state()
 	if state == nil then
 		return ""
 	end
@@ -301,20 +304,14 @@ local function model_component()
 end
 
 local function provider_component()
-	local widget = agentic_widget(vim.api.nvim_get_current_buf())
-	local state = widget and widget.session_state
-	if state == nil then
-		return ""
-	end
-	return state:get_provider_name() or "unknown"
+	local state = current_session_state()
+	return state and (state:get_provider_name() or "unknown") or ""
 end
 
--- Chat shows this itself now, in its winbar via chat_header above. The other
--- Agentic* panels have no dynamic header of their own, so this is still where
--- theirs lives.
+-- Only for the panels without a header of their own; chat_header covers the
+-- chat window.
 local function working_component()
-	local widget = agentic_widget(vim.api.nvim_get_current_buf())
-	local state = widget and widget.session_state
+	local state = current_session_state()
 	return (state and working[state]) and "working…" or ""
 end
 
@@ -327,14 +324,10 @@ local function set_agentic_highlights()
 	vim.api.nvim_set_hl(0, "AgenticModel", { link = "lualine_a_command" })
 	vim.api.nvim_set_hl(0, "AgenticContextWarn", { link = "DiagnosticWarn" })
 
-	-- The chat winbar is agentic.nvim's own AgenticTitle background (set in its
-	-- theme.lua), not a neutral WinBar strip. A plain `link` to a Diagnostic*
-	-- group leaves bg unset, which does NOT fall through to whichever group was
-	-- active before it in the statusline string -- it falls back to WinBar's
-	-- own background, which is a different color. That showed up as a
-	-- mismatched patch rather than colored text on the same bar. Pulling
-	-- AgenticTitle's actual bg here (instead of hardcoding its hex) keeps this
-	-- in sync if agentic.nvim ever changes its theme.
+	-- The chat winbar sits on agentic.nvim's AgenticTitle background. A plain
+	-- `link` to a Diagnostic* group leaves bg unset, which falls back to WinBar's
+	-- own background rather than the surrounding chip -- a mismatched patch.
+	-- Read AgenticTitle's bg rather than hardcoding its hex so it tracks their theme.
 	local title_bg = vim.api.nvim_get_hl(0, { name = "AgenticTitle" }).bg
 	local function fg_on_title_bg(diagnostic_group)
 		return { fg = vim.api.nvim_get_hl(0, { name = diagnostic_group, link = false }).fg, bg = title_bg }
@@ -347,6 +340,7 @@ end
 set_agentic_highlights()
 vim.api.nvim_create_autocmd("ColorScheme", {
 	group = vim.api.nvim_create_augroup("AgenticHighlights", { clear = true }),
+	pattern = "rose-pine",
 	callback = set_agentic_highlights,
 })
 
@@ -373,11 +367,11 @@ local lualine = require("lualine")
 lualine.setup({
 	extensions = vim.list_extend(lualine.get_config().extensions, {
 		{
-			filetypes = { "AgenticChat" },
+			filetypes = { AGENTIC_CHAT },
 			sections = agentic_sections({ "encoding", "fileformat", "filetype" }),
 		},
 		{
-			filetypes = { "AgenticInput", "AgenticCode", "AgenticFiles", "AgenticDiagnostics", "AgenticTodos" },
+			filetypes = vim.list_extend({ AGENTIC_INPUT }, AGENTIC_PANELS),
 			sections = agentic_sections({
 				{ working_component, color = "AgenticContextWarn" },
 				"encoding",
@@ -398,7 +392,6 @@ require("blink.cmp").setup({
 		-- key while a snippet is being filled in.
 		["<C-y>"] = { "select_and_accept", "fallback" },
 	},
-	appearance = { nerd_font_variant = "mono" },
 	completion = {
 		menu = { border = "rounded" },
 		documentation = { auto_show = true, window = { border = "rounded" } },
@@ -462,7 +455,6 @@ require("blink.cmp").setup({
 			},
 		},
 	},
-	fuzzy = { implementation = "prefer_rust_with_warning" },
 })
 
 -- Reuses blink-emoji's data table rather than blink.cmp's completion, which only
@@ -491,6 +483,7 @@ end, { desc = "Insert emoji" })
 -- Keep the borders colored across light/dark toggles
 vim.api.nvim_create_autocmd("ColorScheme", {
 	group = vim.api.nvim_create_augroup("BlinkBorders", { clear = true }),
+	pattern = "rose-pine",
 	callback = function()
 		vim.api.nvim_set_hl(0, "BlinkCmpMenuBorder", { link = "Special" })
 		vim.api.nvim_set_hl(0, "BlinkCmpDocBorder", { link = "Special" })

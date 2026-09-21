@@ -22,7 +22,6 @@ vim.o.tabstop = 4
 vim.o.softtabstop = 4
 vim.o.expandtab = true
 vim.o.breakindent = true
-vim.o.smartindent = true
 vim.o.whichwrap = "bs<>[]hl" -- allow these keys to move across line boundaries
 
 vim.o.updatetime = 250
@@ -35,10 +34,9 @@ vim.o.timeoutlen = 300
 -- same way.
 vim.o.completeopt = "menuone,noinsert,popup,fuzzy"
 vim.o.wildmode = "longest:full,full"
-vim.opt.wildoptions = { "pum", "fuzzy" }
+vim.o.wildoptions = "pum,fuzzy"
 
 vim.o.cursorline = true
-vim.o.termguicolors = true
 
 vim.o.splitbelow = true
 vim.o.splitright = true
@@ -49,11 +47,8 @@ vim.opt.shortmess:append("c") -- suppress ins-completion-menu messages
 vim.opt.iskeyword:append("-") -- treat hyphenated words as one word in searches
 vim.opt.runtimepath:remove("/usr/share/vim/vimfiles") -- keep vim plugins separate in case vim is still used
 
-vim.o.foldenable = true
-vim.o.foldlevel = 99
+vim.o.foldlevel = 99 -- folds available but open on entry
 vim.opt.fillchars:append({ fold = ">" })
-
-vim.o.spell = false
 
 -- gotmpl for blueprint repos; *.ext.tmpl takes the filetype of ext, so
 -- foo.json.tmpl -> json
@@ -63,8 +58,7 @@ vim.filetype.add({
 	},
 	pattern = {
 		[".*/recipes/.*%.ya?ml"] = "gotmpl",
-		-- No trailing `$`: vim.filetype.add anchors patterns itself, and the extra
-		-- one made this never match, leaving every *.tmpl as filetype `template`.
+		-- No trailing `$`: vim.filetype.add anchors patterns itself
 		[".*%.tmpl"] = function(path)
 			local ext = path:match("%.(%w+)%.tmpl$")
 			return ext == "sh" and "bash" or ext

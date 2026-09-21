@@ -1,8 +1,18 @@
 local root = require("config.root")
+local statusline = require("config.statusline")
 
 -- The filename already lives on the tabline and statusline, so the winbar shows
 -- where the cursor is instead: the enclosing scopes in code, the directory in
 -- Oil, and the directory of the file when there is no scope to show.
+
+local M = {}
+
+--- Filetypes whose plugin renders its own winbar. Windows showing one are left
+--- untouched. Registered by that plugin's own config (see plugins/ai.lua).
+M.plugin_owned = {}
+
+--- Filetypes that should reserve no winbar row at all. Registered the same way.
+M.hidden = {}
 
 local SEP = " › "
 local MAX_CRUMBS = 4
@@ -30,27 +40,21 @@ local NOT_SCOPES =
 
 local HCL_FILETYPES = { terraform = true, hcl = true, ["terraform-vars"] = true }
 
+local function matches_any(text, needles)
+	for _, needle in ipairs(needles) do
+		if text:find(needle, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 local function is_scope(node_type, filetype)
 	-- too generic to match by substring: `block` is a loop body in most grammars
 	if node_type == "section" or (node_type == "block" and HCL_FILETYPES[filetype]) then
 		return true
 	end
-	local matches = false
-	for _, kind in ipairs(SCOPE_KINDS) do
-		if node_type:find(kind, 1, true) then
-			matches = true
-			break
-		end
-	end
-	if not matches then
-		return false
-	end
-	for _, bad in ipairs(NOT_SCOPES) do
-		if node_type:find(bad, 1, true) then
-			return false
-		end
-	end
-	return true
+	return matches_any(node_type, SCOPE_KINDS) and not matches_any(node_type, NOT_SCOPES)
 end
 
 local function node_text(node, bufnr)
@@ -149,11 +153,7 @@ local function scope_crumbs(winid, bufnr)
 end
 
 local function path_crumbs(path)
-	local crumbs = {}
-	for part in path:gmatch("[^/]+") do
-		table.insert(crumbs, part)
-	end
-	return crumbs
+	return vim.split(path, "/", { trimempty = true })
 end
 
 --- Directory of the file, relative to its git root (prefixed by the repo name),
@@ -166,9 +166,12 @@ local function directory_crumbs(bufnr)
 	local dir = vim.fs.dirname(name)
 	local git_root = root.git(name)
 	if git_root then
-		local relative = dir:sub(#git_root + 2)
 		local crumbs = { vim.fs.basename(git_root) }
-		vim.list_extend(crumbs, path_crumbs(relative))
+		-- relpath answers "." for the root itself, which is not a crumb
+		local relative = vim.fs.relpath(git_root, dir)
+		if relative and relative ~= "." then
+			vim.list_extend(crumbs, path_crumbs(relative))
+		end
 		return crumbs
 	end
 	return path_crumbs(vim.fn.fnamemodify(dir, ":~"))
@@ -191,71 +194,58 @@ local function render(crumbs)
 	if crumbs == nil or #crumbs == 0 then
 		return ""
 	end
-	-- `%` is a statusline item introducer; names come from files and directories
-	return " " .. table.concat(crumbs, SEP):gsub("%%", "%%%%") .. " "
+	return " " .. statusline.escape(table.concat(crumbs, SEP)) .. " "
+end
+
+--- Whether this buffer has anything to put on a winbar. Oil is `acwrite` and
+--- quickfix shows its title; the remaining special buftypes -- help, terminal,
+--- prompts, scratch -- have no file to derive crumbs from.
+local function has_crumbs(bufnr)
+	local filetype = vim.bo[bufnr].filetype
+	if M.hidden[filetype] then
+		return false
+	end
+	local buftype = vim.bo[bufnr].buftype
+	return filetype == "oil" or buftype == "" or buftype == "quickfix"
 end
 
 -- Evaluated per window, so it reads the window being drawn, not the current one.
 function _G.InkWinbar()
 	local winid = vim.g.statusline_winid
 	local bufnr = vim.api.nvim_win_get_buf(winid)
-	local filetype = vim.bo[bufnr].filetype
-	local buftype = vim.bo[bufnr].buftype
-
-	-- sync_winbar below never assigns this to an Agentic* window in the first
-	-- place; kept as a fallback in case some window ends up here unmanaged.
-	if vim.startswith(filetype, "Agentic") then
+	if not has_crumbs(bufnr) then
 		return ""
 	end
-	if filetype == "oil" then
+
+	if vim.bo[bufnr].filetype == "oil" then
 		return render(oil_crumbs(bufnr))
 	end
-	if buftype == "quickfix" then
+	if vim.bo[bufnr].buftype == "quickfix" then
 		return render({ quickfix_title(winid) })
 	end
-	-- help, terminal, prompts, scratch: no file to derive anything from
-	if buftype ~= "" then
-		return ""
-	end
-
 	return render(scope_crumbs(winid, bufnr) or directory_crumbs(bufnr))
 end
 
--- Granted per window rather than set as a single global default so that
--- plugins/ai.lua's blank Agentic panels can have no winbar row at all, not
--- just an empty one: per :h 'winbar' (a "global or local to window" option),
--- an empty *local* value silently defers to the *global* one, so as long as
--- the global default were non-empty, every window without its own override
--- -- including ones showing nothing -- would still reserve the row.
---
--- AgenticChat and AgenticInput are left alone entirely (never assigned
--- anything, not even ""): agentic.nvim's own window_decoration renders their
--- winbar itself (see the `headers.chat` config hook in plugins/ai.lua), and
--- it only does that when it finds a window with an empty *current* winbar
--- the first time it ever checks (a one-shot, plugin-lifetime cache -- see
--- has_line_plugin in window_decoration.lua). A previous version of this had
--- user write its own competing winbar to the chat window, which fought that
--- cache and made the chat winbar flicker back to agentic.nvim's plain
--- default unpredictably; leaving both windows fully untouched avoids that.
-local OWNED_BY_AGENTIC = { AgenticChat = true, AgenticInput = true }
-
+-- Granted per window rather than set as a single global default: 'winbar' is
+-- global-local, so an empty *local* value defers to the global one, and a
+-- non-empty global would reserve a row in every window that has nothing to
+-- show. An expression that renders empty costs a row just the same, which is
+-- why M.hidden and has_crumbs blank the option outright rather than returning
+-- "" from InkWinbar.
 local function sync_winbar()
 	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		local bufnr = vim.api.nvim_win_get_buf(win)
 		-- floats include Nvim's own cmdline/message windows (filetype msg/dialog/
 		-- cmd/pager), which are only 1-2 lines tall: forcing a winbar row onto one
 		-- of those leaves no room for its content and throws E36.
-		if vim.api.nvim_win_get_config(win).relative ~= "" then
-			goto continue
+		local skip = vim.api.nvim_win_get_config(win).relative ~= "" or M.plugin_owned[vim.bo[bufnr].filetype]
+		if not skip then
+			if not has_crumbs(bufnr) then
+				vim.wo[win].winbar = ""
+			elseif vim.wo[win].winbar == "" then
+				vim.wo[win].winbar = "%!v:lua.InkWinbar()"
+			end
 		end
-		local filetype = vim.bo[vim.api.nvim_win_get_buf(win)].filetype
-		if OWNED_BY_AGENTIC[filetype] then
-			-- intentionally untouched, see comment above
-		elseif vim.startswith(filetype, "Agentic") then
-			vim.wo[win].winbar = ""
-		elseif vim.wo[win].winbar == "" then
-			vim.wo[win].winbar = "%!v:lua.InkWinbar()"
-		end
-		::continue::
 	end
 end
 
@@ -264,7 +254,7 @@ vim.api.nvim_create_autocmd({ "BufWinEnter", "WinEnter", "TabEnter" }, {
 	callback = function()
 		vim.schedule(sync_winbar)
 	end,
-	desc = "Grant the scope-breadcrumb winbar to windows plugins/ai.lua doesn't own",
+	desc = "Grant the scope-breadcrumb winbar to the windows no plugin owns",
 })
 sync_winbar()
 
@@ -273,7 +263,9 @@ sync_winbar()
 vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 	group = vim.api.nvim_create_augroup("InkWinbar", { clear = true }),
 	callback = function()
-		vim.cmd("redrawstatus")
+		vim.cmd.redrawstatus()
 	end,
 	desc = "Refresh the scope breadcrumb after the cursor settles",
 })
+
+return M

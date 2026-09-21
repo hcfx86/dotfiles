@@ -5,7 +5,7 @@ Cross-platform dotfiles (Debian Trixie and macOS), managed with
 
 ## Directory Structure
 
-```
+```text
 dotfiles/
 ├── curl/          # curl configuration
 ├── fontconfig/    # Fontconfig aliases (monospace -> JetBrains Mono Nerd Font)
@@ -37,14 +37,9 @@ swaync and wofi (window-manager chrome) use the **Moon** variant via
 (terminal/editor) intentionally use the standard **Main** variant instead.
 This is a deliberate split, not an inconsistency to fix.
 
-The wallpaper is `wallpaper/.wallpapers/building.jpg`. sway shows a 1920x1280
-downscale of it (`building-1920.jpg`) immediately after login and swaps in the
-full-size original a few seconds later - see `sway/.config/sway/scripts/wallpaper.sh`.
-The downscale is regenerated with:
-
-```bash
-magick wallpaper/.wallpapers/building.jpg -resize 1920x1280 -quality 90 -strip wallpaper/.wallpapers/building-1920.jpg
-```
+The wallpaper is `wallpaper/.wallpapers/building.jpg`, shown directly via
+sway's `output * bg` and, for the SDDM greeter, `swaybg` in
+`sddm.conf.d/10-wayland.conf`.
 
 gtklock's background is a full-resolution blurred copy of the original
 (`building-blur.jpg`, referenced from `gtklock/.config/gtklock/style.css` -
@@ -79,17 +74,17 @@ magick wallpaper/.wallpapers/building.jpg -blur 0x50 -quality 85 -strip wallpape
 
 ### Window Manager (Debian only)
 
-- [Sway](https://swaywm.org/) + swayidle + swaybg (wallpaper, via `wallpaper.sh`)
+- [Sway](https://swaywm.org/) + swayidle + swaybg (wallpaper, set via
+  `output * bg` in `sway/.config/sway/config`)
 - [gtklock](https://github.com/jovanlanik/gtklock) — screen locker (`ext-session-lock`, styled by `gtklock/.config/gtklock/style.css`)
 - [SDDM](https://github.com/sddm/sddm) + kwin-wayland — Wayland-native display
   manager; kwin (`kwin_wayland`, no Plasma session) hosts the greeter so no X
   server is needed. `swaybg` (installed with sway) draws the wallpaper behind
-  the greeter, and kwin is kept alive after the greeter closes so that
-  wallpaper stays on screen while SDDM sets up the session.
-  `SessionCommand` is `sway/.config/sway/scripts/sddm-session.sh`: it tells
-  kwin to exit (via `/tmp/sddm-handoff`), waits for it to release the GPU
-  before sway starts, and puts `~/.cargo/bin` on `PATH` (`.zshenv` only does
-  that for interactive shells, and swayrd lives there)
+  the greeter; the screen goes black briefly once kwin exits, until sway
+  starts and draws its own wallpaper. `SessionCommand` is
+  `sway/.config/sway/scripts/sddm-session.sh`: it waits for kwin to release
+  the GPU before sway starts, and puts `~/.cargo/bin` on `PATH` (`.zshenv`
+  only does that for interactive shells, and swayrd lives there)
 - [waybar](https://github.com/Alexays/Waybar)
 - [sway-notification-center](https://github.com/ErikReider/SwayNotificationCenter)
   (`swaync`) — notification daemon + panel, shown as a waybar module
@@ -104,10 +99,8 @@ magick wallpaper/.wallpapers/building.jpg -blur 0x50 -quality 85 -strip wallpape
   swaync mic slider
 - bluez (`bluetoothctl`) — Bluetooth toggle in the swaync buttons-grid
 - blueman — Bluetooth manager GUI, opened from the waybar bluetooth module
-- ImageMagick (`magick`) — only to regenerate the derived wallpapers (see
-  Theming): the downscaled `building-1920.jpg`, whose ~40 ms decode versus
-  ~220 ms for the original shortens the blank gap after login, and the
-  blurred `building-blur.jpg` used by gtklock
+- ImageMagick (`magick`) — only to regenerate the derived wallpaper (see
+  Theming): the blurred `building-blur.jpg` used by gtklock
 - keepassxc — password manager, autostarted (via `start-keepassxc.sh`, which
   keeps focus on workspace 1) and pinned to workspace 9
 - jq — used by `reload-keep-layout.sh`, `sway-layout.sh`,
@@ -168,6 +161,9 @@ magick wallpaper/.wallpapers/building.jpg -blur 0x50 -quality 85 -strip wallpape
 - fzf
 - ripgrep (`rg`) — used by fzf-lua's live grep
 - fd — used by fzf-lua's file picker
+- notify-send (`libnotify-bin`, Debian only) — desktop notifications from
+  `nvim/.config/nvim/lua/plugins/ai.lua` when the agent needs approval or
+  finishes while Neovim is unfocused; skipped silently if absent
 - tree
 - tree-sitter-cli
 - lesspipe
@@ -226,7 +222,7 @@ sudo apt update && sudo apt install terraform
 ```bash
 # WezTerm isn't in the default apt repos — install it from https://wezterm.org/installation.html
 # System packages
-sudo apt install zsh tmux stow zsh-syntax-highlighting less cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim
+sudo apt install zsh tmux stow zsh-syntax-highlighting less cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim libnotify-bin
 
 # Sway window manager and related tools
 sudo apt install sway swayidle gtklock sddm kwin-wayland imagemagick qml6-module-qt5compat-graphicaleffects waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome

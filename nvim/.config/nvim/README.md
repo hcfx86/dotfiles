@@ -16,6 +16,14 @@ linting, formatting, and AI features. Leader key is `<Space>`. Local leader is `
 | `gl`         | Normal | Jump to last change                      |
 | `<C-up/down>`| Nor/Vis| Move screen up / down one line           |
 
+The winbar (`lua/ink/winbar.lua`) shows where the cursor is, since the filename is
+already on the tabline and statusline: the enclosing scopes from tree-sitter
+(`Foo › bar`; markdown headings and Terraform `resource.type.name` blocks too),
+the directory in Oil, and the file's directory (relative to the git root) when
+the buffer has no parser or the cursor is at the top level. Quickfix shows its
+title and count; help, terminal and other special buffers show nothing. It
+refreshes once the cursor has idled for `updatetime`.
+
 ## Buffer Management
 
 | Keybind      | Mode   | Description                              |
@@ -223,6 +231,15 @@ Install the bridges with `npm i -g @agentclientprotocol/claude-agent-acp` and
 | `<leader>ca` | Normal/Visual | Add selection or file to context  |
 | `<leader>cn` | Normal        | Start a new session               |
 | `<leader>cr` | Normal        | Restore a previous session        |
+| `<leader>cs` | Normal        | Pick a live session               |
+| `<leader>cp` | Normal        | Switch ACP provider               |
+| `<leader>cx` | Normal        | Stop the current generation       |
+| `<leader>ce` | Normal        | Add line diagnostics to context   |
+| `<leader>cE` | Normal        | Add buffer diagnostics to context |
+
+Diffs are previewed inline. When Neovim is unfocused, `notify-send`
+fires on an approval request and when a response finishes; edits the agent makes
+to open buffers are reloaded immediately.
 
 Inside the chat widget (local leader is `\`):
 
@@ -251,6 +268,10 @@ ACP, which kiro-cli does not support as of 2.22.1 (it does support loading a
 session by id) — there, get the id from `kiro-cli chat --list-sessions` and pass
 it to `require("agentic").restore_session_by_id()`.
 
-The model and agent mode in use are shown on the statusline of the chat panels
-(`\m` to change the model, `<S-Tab>` the mode). Run `:checkhealth agentic` if the
-provider misbehaves.
+The model is on the chat panels' statusline (`\m` to change it). The chat
+window's winbar starts with the Claude subscription limits (`5h 42% ↻1h20m`,
+styled like the statusline's VISUAL-mode chip, red from 80%; Claude only, absent
+for Kiro), then the provider (when both bridges are installed), effort (`\t`),
+agent mode (`<S-Tab>`) and context usage, with a "working…" marker on the right
+while the agent is busy. Other windows keep the global filename winbar. Run
+`:checkhealth agentic` if the provider misbehaves.

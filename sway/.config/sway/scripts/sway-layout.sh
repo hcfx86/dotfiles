@@ -40,9 +40,9 @@ emit() {
 
     case "$layout" in
         none|empty) return ;;
-        # autotiling picks splith vs splitv automatically based on
-        # container dimensions, so the indicator no longer differentiates
-        # them - both just mean "this container is split".
+        # swayr's auto_tile picks splith vs splitv from container dimensions, so
+        # the distinction isn't a user choice worth showing - both just mean
+        # "this container is split".
         splith|splitv) layout='split' ;;
     esac
 

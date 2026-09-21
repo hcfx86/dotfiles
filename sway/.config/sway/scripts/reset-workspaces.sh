@@ -29,9 +29,9 @@ else
     primary=$laptop
 fi
 
-# Workspace 9 (the keepassxc anchor, see its assign rule below) always
-# wants the laptop panel, falling back to primary if the panel is off
-# (e.g. lid closed).
+# Workspace 9 (the keepassxc anchor, per its assign rule in sway/config)
+# always wants the laptop panel, falling back to primary if the panel is
+# off (e.g. lid closed).
 anchor=${laptop:-$primary}
 
 for n in 1 2 3 4 5 6 7 8; do

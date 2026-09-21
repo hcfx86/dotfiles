@@ -26,9 +26,8 @@ export UNAME_STRING=$(uname -s)
 # Tmux uses non-login shell by default; this avoids slow .zprofile on every new window.
 # `-o interactive`, not `-t 0`: stdin isn't always a tty in interactive shells (e.g. tmux panes).
 if [[ -o interactive ]]; then
-    # Sourced here (inside the interactive guard) rather than at top level so
-    # non-interactive shells skip the extra work. Left as a `source` per request.
-    . "$HOME/.cargo/env"
+    # Inside the interactive guard so non-interactive shells skip the work.
+    [[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
     export PATH=~/.local/bin:$PATH
     export PATH=~/.dotnet:$PATH
     export PATH=$DOTFILES/scripts/infra/:$PATH
@@ -52,12 +51,18 @@ if [[ -o interactive ]]; then
             export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"
             ;;
     esac
-    if [[ -f "${HOME}/.cache/zsh/go-gopath" ]]; then
-        export PATH="$(cat "${HOME}/.cache/zsh/go-gopath")/bin:$PATH"
-    else
-        export PATH="$(go env GOPATH)/bin:$PATH"
-        mkdir -p "${HOME}/.cache/zsh" && go env GOPATH >"${HOME}/.cache/zsh/go-gopath" 2>/dev/null
+    # `go env GOPATH` forks the toolchain, so the answer is cached. Both the read
+    # (-s, not -f) and the write insist on a non-empty value: a shell started
+    # before go was installed would otherwise cache "" and prepend a bare "/bin"
+    # to PATH on every later shell, with no way to invalidate it.
+    _gopath_cache="${HOME}/.cache/zsh/go-gopath"
+    [[ -s $_gopath_cache ]] && _gopath=$(<"$_gopath_cache")
+    if [[ -z ${_gopath-} ]] && (($+commands[go])); then
+        _gopath=$(go env GOPATH)
+        [[ -n $_gopath ]] && mkdir -p "${_gopath_cache:h}" && print -r -- "$_gopath" >"$_gopath_cache"
     fi
+    [[ -n ${_gopath-} ]] && export PATH="$_gopath/bin:$PATH"
+    unset _gopath _gopath_cache
 fi
 
 typeset -U path

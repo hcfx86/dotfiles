@@ -7,7 +7,7 @@
 
 window {
     background-color: @base;
-    background-image: url("file:///home/user/.wallpapers/building-blur.jpg");
+    background-image: url("file:///usr/local/share/backgrounds/building-blur.jpg");
     background-size: cover;
     background-position: center;
     color: @text;

@@ -14,7 +14,7 @@
 window {
     font-family: "Roboto", sans-serif;
     font-size: 15px;
-    background-color: rgba(35, 33, 54, 0.94);
+    background-color: alpha(@base, 0.94);
     border: 1px solid @muted;
     border-radius: 10px;
 }
@@ -26,7 +26,7 @@ window {
 
 #input {
     border-radius: 6px;
-    background-color: rgba(57, 53, 82, 0.75);
+    background-color: alpha(@overlay, 0.75);
 }
 
 /* border-top doubles as the separator between the input and the list below
@@ -38,7 +38,7 @@ window {
 #scroll {
     background-color: transparent;
     margin-top: 8px;
-    border-top: 1px solid rgba(110, 106, 134, 0.4);
+    border-top: 1px solid alpha(@muted, 0.4);
     padding-top: 8px;
 }
 
@@ -51,12 +51,12 @@ window {
 
 #entry:selected {
     border-radius: 6px;
-    border: 1px solid #eb6f92;
-    background-color: rgba(68, 65, 90, 0.75);
-    color: #e0def4;
+    border: 1px solid @love;
+    background-color: alpha(@highlightMed, 0.75);
+    color: @text;
 }
 
 #entry:selected * {
     background-color: transparent;
-    color: #e0def4;
+    color: @text;
 }

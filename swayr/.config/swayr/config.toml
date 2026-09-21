@@ -1,7 +1,8 @@
 [menu]
-# Absolute path since swayr execs this directly (no shell), so ~ won't
-# expand. Wraps wofi to pin it to $external_main - see the script.
-executable = "/home/user/.config/sway/scripts/swayr-wofi.sh"
+# Absolute path since swayr execs this directly (no shell), so ~ won't expand.
+# Goes through the launcher rather than wofi itself so swayr's menu lands on the
+# same pinned output as every other wofi popup.
+executable = "/home/user/.config/sway/scripts/wofi-launcher.sh"
 args = [
     "--show=dmenu",
     "--define=layer=overlay",

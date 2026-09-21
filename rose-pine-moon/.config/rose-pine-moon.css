@@ -1,7 +1,6 @@
 /*
  * Rose Pine Moon palette - the single source of truth for GTK/CSS-based
- * theming across this repo (waybar, swaync; wofi imports its own
- * vendored theme's colors directly and doesn't need this). Values match
+ * theming across this repo (waybar, swaync, wofi). Values match
  * https://rosepinetheme.com/palette (Moon variant).
  *
  * sway's own config can't @import CSS, so its client.* colors under

@@ -29,9 +29,8 @@ set $external_secondary Dell Inc. DELL P2419HC MONITOR-SERIAL-2
 
 ### Outputs & workspaces
 #
-# Overrides the distro's default wallpaper (/etc/sway/config.d, included above);
-# wallpaper.sh draws the real one on top of this solid base colour.
-output * bg #232136 solid_color
+# Overrides the distro's default wallpaper (/etc/sway/config.d, included above).
+output * bg ~/.wallpapers/building.jpg fill
 
 output '$external_main' resolution 2560x1440@120.000Hz position 0 0
 output $laptop_screen resolution 1920x1200@144Hz position 2560 0
@@ -75,8 +74,6 @@ input "type:touchpad" {
 
 ### Autostart
 #
-exec ~/.config/sway/scripts/wallpaper.sh
-
 exec /usr/libexec/polkit-mate-authentication-agent-1
 
 exec swaync

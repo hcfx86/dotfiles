@@ -1,5 +1,7 @@
 [menu]
-executable = "wofi"
+# Absolute path since swayr execs this directly (no shell), so ~ won't
+# expand. Wraps wofi to pin it to $external_main - see the script.
+executable = "/home/user/.config/sway/scripts/swayr-wofi.sh"
 args = [
     "--show=dmenu",
     "--define=layer=overlay",

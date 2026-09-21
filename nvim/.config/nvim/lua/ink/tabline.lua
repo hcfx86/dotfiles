@@ -80,4 +80,3 @@ end
 
 vim.o.tabline = "%!v:lua.TabLine()"
 vim.o.showtabline = 2
-vim.o.winbar = " %t %m"

@@ -10,9 +10,8 @@ vim.keymap.set("n", "N", "Nzzzv", { desc = "Find previous occurrence of search" 
 
 vim.keymap.set("n", "<Tab>", "<cmd>bnext<cr>", { desc = "Switch to next buffer" })
 vim.keymap.set("n", "<S-Tab>", "<cmd>bprev<cr>", { desc = "Switch to previous buffer" })
--- `confirm`, not `!`: the bang discarded unsaved changes without a word. This
--- still closes in one keystroke when the buffer is clean, and prompts when it
--- isn't.
+-- `confirm`, not `!`: one keystroke while the buffer is clean, a prompt rather
+-- than a silent discard once it isn't.
 vim.keymap.set("n", "<leader>xb", "<cmd>confirm bdelete<cr>", { desc = "Close buffer" })
 vim.keymap.set("n", "<leader>b", "<cmd>enew<cr>", { desc = "Open new buffer" })
 

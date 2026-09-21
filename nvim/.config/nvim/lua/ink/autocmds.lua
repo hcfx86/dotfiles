@@ -29,10 +29,11 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 		if vim.bo[args.buf].filetype == "markdown" then
 			return
 		end
-		local save_cursor = vim.fn.getpos(".")
+		-- winsaveview rather than the cursor alone: :s can scroll the window too
+		local view = vim.fn.winsaveview()
 		-- keeppatterns: don't push the trailing-space pattern into the search history
-		pcall(vim.cmd, [[keeppatterns %s/\s\+$//e]])
-		vim.fn.setpos(".", save_cursor)
+		vim.cmd([[keeppatterns %s/\s\+$//e]])
+		vim.fn.winrestview(view)
 	end,
 	desc = "Remove trailing whitespace on save",
 })

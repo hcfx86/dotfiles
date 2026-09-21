@@ -101,20 +101,20 @@ end
 -- fd and rg only read the outer repo's ignore files, so submodules (vendored
 -- trees, usually large) would flood the pickers.
 local function submodule_excludes()
-	local fd_args, rg_args = "", ""
+	local fd, rg = {}, {}
 	for _, sub in ipairs(submodules()) do
-		fd_args = fd_args .. " --exclude " .. vim.fn.shellescape(sub)
-		rg_args = rg_args .. "-g " .. vim.fn.shellescape("!" .. sub) .. " "
+		table.insert(fd, "--exclude " .. vim.fn.shellescape(sub))
+		table.insert(rg, "-g " .. vim.fn.shellescape("!" .. sub))
 	end
-	return fd_args, rg_args
+	return table.concat(fd, " "), table.concat(rg, " ")
 end
 
 vim.keymap.set("n", "<leader>pf", function()
 	local fd_args, rg_args = submodule_excludes()
 	fzf.files({
 		cwd = root.project(vim.api.nvim_buf_get_name(0)),
-		fd_opts = fzf.defaults.files.fd_opts .. fd_args,
-		rg_opts = "--hidden --no-require-git " .. rg_args .. fzf.defaults.files.rg_opts,
+		fd_opts = table.concat({ fzf.defaults.files.fd_opts, fd_args }, " "),
+		rg_opts = table.concat({ "--hidden --no-require-git", rg_args, fzf.defaults.files.rg_opts }, " "),
 		git_icons = true,
 	})
 end, { desc = "Fuzzy find project files" })
@@ -123,7 +123,7 @@ vim.keymap.set("n", "<leader>ps", function()
 	local _, rg_args = submodule_excludes()
 	fzf.live_grep({
 		cwd = root.project(vim.api.nvim_buf_get_name(0)),
-		rg_opts = "--hidden --no-require-git " .. rg_args .. fzf.defaults.grep.rg_opts,
+		rg_opts = table.concat({ "--hidden --no-require-git", rg_args, fzf.defaults.grep.rg_opts }, " "),
 	})
 end, { desc = "Live grep project text" })
 

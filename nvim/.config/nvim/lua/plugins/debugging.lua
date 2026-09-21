@@ -5,17 +5,16 @@ vim.pack.add({
 local dap = require("dap")
 
 -- gdb 14.0+ speaks DAP natively; rust-gdb is the same with Rust pretty-printers
-dap.adapters.gdb = {
-	type = "executable",
-	command = "gdb",
-	args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
-}
+local function gdb_adapter(command)
+	return {
+		type = "executable",
+		command = command,
+		args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
+	}
+end
 
-dap.adapters["rust-gdb"] = {
-	type = "executable",
-	command = "rust-gdb",
-	args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
-}
+dap.adapters.gdb = gdb_adapter("gdb")
+dap.adapters["rust-gdb"] = gdb_adapter("rust-gdb")
 
 dap.adapters.delve = function(callback, config)
 	if config.mode == "remote" and config.request == "attach" then
@@ -31,7 +30,6 @@ dap.adapters.delve = function(callback, config)
 			executable = {
 				command = "dlv",
 				args = { "dap", "-l", "127.0.0.1:${port}", "--log", "--log-output=dap" },
-				detached = vim.fn.has("win32") == 0,
 			},
 		})
 	end

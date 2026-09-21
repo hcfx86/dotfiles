@@ -273,5 +273,6 @@ window's winbar starts with the Claude subscription limits (`5h 42% ↻1h20m`,
 styled like the statusline's VISUAL-mode chip, red from 80%; Claude only, absent
 for Kiro), then the provider (when both bridges are installed), effort (`\t`),
 agent mode (`<S-Tab>`) and context usage, with a "working…" marker on the right
-while the agent is busy. Other windows keep the global filename winbar. Run
+while the agent is busy. The other Agentic panels reserve no winbar row at all;
+ordinary windows keep the scope breadcrumbs described above. Run
 `:checkhealth agentic` if the provider misbehaves.

@@ -1,5 +1,11 @@
 root = true
 
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 [*.md]
 indent_style = space
 indent_size = 4
@@ -9,3 +15,8 @@ max_line_length = 80
 indent_style = tab
 indent_size = 4
 max_line_length = 120
+
+# Matches shfmt's -i 4 config in nvim/.config/nvim/lua/plugins/formatting.lua
+[*.sh]
+indent_style = space
+indent_size = 4

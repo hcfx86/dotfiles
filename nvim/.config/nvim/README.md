@@ -1,7 +1,5 @@
 # Neovim Configuration
 
-TODO: there is some extra background color that bleeds out of the rounded borders both for the pickers and for the oil float
-
 Keybinds reference for window management, file navigation, autocompletion, LSP,
 linting, formatting, and AI features. Leader key is `<Space>`. Local leader is `\`.
 

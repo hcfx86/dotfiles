@@ -12,19 +12,27 @@ dotfiles/
 ├── foot/          # foot terminal emulator config (Sway/Debian only)
 ├── git/           # Git configuration
 ├── nvim/          # Neovim configuration
-├── nvidia-power-tray/ # GPU power-state tray indicator (Debian/GNOME only)
 ├── rose-pine-moon/ # Shared color palette for waybar/swaync CSS (Sway/Debian only)
 ├── scripts/       # Utility scripts
 ├── sway/          # Sway window manager config (Debian only)
 ├── swaync/        # Sway Notification Center config (Sway/Debian only)
 ├── telegram/      # Telegram Desktop autostart entry
 ├── tmux/          # tmux configuration
+├── vim-root/      # Plain-Vim config for the root user (Linux only)
 ├── waybar/        # waybar status bar config (Sway/Debian only)
 ├── wallpaper/     # Desktop wallpapers
 ├── wezterm/       # WezTerm terminal emulator config
 ├── wofi/          # wofi launcher/menu config (Sway/Debian only)
 └── zsh/           # ZSH shell configuration
 ```
+
+## Theming
+
+Rose Pine is used throughout, but not in a single variant: sway, waybar,
+swaync and wofi (window-manager chrome) use the **Moon** variant via
+`rose-pine-moon/.config/rose-pine-moon.css`; wezterm, foot, tmux and nvim
+(terminal/editor) intentionally use the standard **Main** variant instead.
+This is a deliberate split, not an inconsistency to fix.
 
 ## Dependencies
 
@@ -45,6 +53,9 @@ dotfiles/
       (submodule)
 - **Package Manager**: [Homebrew/Linuxbrew](https://brew.sh/)
 - **Dotfile Management**: [GNU Stow](https://www.gnu.org/software/stow/)
+- vim (Debian only) — the system package, used by `vim-root/.vimrc` for a
+  plugin-free root editing experience; not installed via Homebrew since
+  root won't reliably have Homebrew on `PATH`
 
 ### Window Manager (Debian only)
 
@@ -118,10 +129,6 @@ dotfiles/
 - tree-sitter-cli
 - lesspipe
 - cbonsai
-- `nvidia-power-tray` (Debian/GNOME only): `python3-gi`,
-  `gir1.2-gtk-3.0`, `gir1.2-ayatanaappindicator3-0.1` and the
-  [AppIndicator support](https://extensions.gnome.org/extension/615/appindicator-support/)
-  GNOME extension. See `nvidia-power-tray/README.md`.
 
 ## Installation
 
@@ -175,7 +182,7 @@ sudo apt update && sudo apt install terraform
 ```bash
 # WezTerm isn't in the default apt repos — install it from https://wezterm.org/installation.html
 # System packages
-sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak
+sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim
 
 # Sway window manager and related tools
 sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot autotiling mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
@@ -224,11 +231,6 @@ stow sway waybar swaync wofi foot fontconfig rose-pine-moon
 # Optional: autostart Telegram Desktop (requires the flatpak installed first)
 flatpak install flathub org.telegram.desktop
 stow telegram
-
-# Debian/GNOME only, then enable the user service
-stow nvidia-power-tray
-systemctl --user daemon-reload
-systemctl --user enable --now nvidia-power-tray.service
 ```
 
 1. Change the default shell
@@ -245,6 +247,19 @@ chsh -s /bin/zsh
 2. **Git configuration**:
     - Create a `~/.gitconfig.local` file with personal config
     - See `~/.gitconfig.local.example` for reference
+
+3. **Root vimrc (Linux only)**: gives the root user a similar plain-Vim
+   editing experience for `sudo vim`/`su -`, without installing Neovim, a
+   plugin manager, or any plugin onto that account. `-d` points stow at this
+   clone (owned by your regular user) while `-t` overrides the target to
+   `/root`:
+
+    ```bash
+    sudo stow -d ~/dotfiles -t /root vim-root
+    ```
+
+    Requires the system `vim` package (see Dependencies); this is unrelated
+    to Neovim and doesn't need `nvim/` stowed at all.
 
 ## Updating
 

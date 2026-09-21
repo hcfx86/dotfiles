@@ -1,0 +1,88 @@
+@import url("file:///home/user/.config/rose-pine-moon.css");
+
+* {
+    font-family: "Roboto", sans-serif;
+    font-size: 15px;
+}
+
+window {
+    background-color: @base;
+    background-image: url("file:///home/user/.wallpapers/building-blur.jpg");
+    background-size: cover;
+    background-position: center;
+    color: @text;
+}
+
+#window-box {
+    padding: 40px 56px;
+    background-color: alpha(@base, 0.55);
+    background-image: linear-gradient(to bottom right, alpha(@overlay, 0.45), alpha(@base, 0.25));
+    border: 1px solid alpha(@text, 0.15);
+    border-radius: 20px;
+    box-shadow: 0 12px 40px alpha(black, 0.4);
+}
+
+#clock-label {
+    font-size: 64px;
+    font-weight: 300;
+}
+
+#date-label {
+    font-size: 17px;
+    color: @subtle;
+}
+
+#input-label {
+    color: @subtle;
+}
+
+entry {
+    background-color: alpha(@surface, 0.8);
+    color: @text;
+    border: 2px solid @highlightMed;
+    border-radius: 6px;
+    caret-color: @gold;
+}
+
+entry:focus {
+    border-color: @gold;
+}
+
+/* background-image: none - Adwaita's button/suggested-action styles set a
+   gradient there, which background-color alone can't override. */
+button {
+    background-image: none;
+    background-color: @overlay;
+    color: @text;
+    border: none;
+    border-radius: 6px;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+button:hover {
+    background-color: @highlightHigh;
+}
+
+#unlock-button {
+    background-color: @gold;
+    color: @base;
+    padding: 6px 22px;
+}
+
+#unlock-button:hover {
+    background-color: shade(@gold, 1.1);
+}
+
+#unlock-button:active {
+    background-color: shade(@gold, 0.9);
+}
+
+#warning-label {
+    color: @gold;
+}
+
+label.error,
+#error-label {
+    color: @love;
+}

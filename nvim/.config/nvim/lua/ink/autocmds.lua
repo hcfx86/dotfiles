@@ -37,26 +37,6 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 	desc = "Remove trailing whitespace on save",
 })
 
-vim.api.nvim_create_autocmd({ "VimEnter", "VimLeave" }, {
-	group = vim.api.nvim_create_augroup("TmuxWindowName", { clear = true }),
-	callback = function()
-		if not vim.env.TMUX_PLUGIN_MANAGER_PATH then
-			return
-		end
-		local script = vim.env.TMUX_PLUGIN_MANAGER_PATH .. "/tmux-window-name/scripts/rename_session_windows.py"
-		if not vim.uv.fs_stat(script) then
-			return
-		end
-		-- on_exit closes the handle; without it the process stays a zombie for the
-		-- rest of the session.
-		local handle
-		handle = vim.uv.spawn(script, {}, function()
-			handle:close()
-		end)
-	end,
-	desc = "Refresh tmux window names when Neovim starts and exits",
-})
-
 -- The global width is 4, but these formats are 2-space by convention and their
 -- formatters rewrite them that way on save, so typing at 4 only to have the file
 -- snap back is noise. An .editorconfig still wins: it applies on BufRead, which

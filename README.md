@@ -89,9 +89,6 @@ This is a deliberate split, not an inconsistency to fix.
 - [tmux](https://github.com/tmux/tmux) +
   [tmux-plugin-manager](https://github.com/tmux-plugins/tpm)
 - [Terraform](https://www.terraform.io/)
-- python3-libtmux
-  - Installed via `apt` in Debian. Remember to run `brew unlink python3` to
-      prevent conflicting Python environments.
 - gdb
 - delve (`dlv`) — Go debugger, used by nvim-dap
 - git-lfs — required by `git/.gitconfig`'s `[filter "lfs"]`
@@ -182,7 +179,7 @@ sudo apt update && sudo apt install terraform
 ```bash
 # WezTerm isn't in the default apt repos — install it from https://wezterm.org/installation.html
 # System packages
-sudo apt install zsh tmux stow zsh-syntax-highlighting less python3-libtmux cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim
+sudo apt install zsh tmux stow zsh-syntax-highlighting less cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim
 
 # Sway window manager and related tools
 sudo apt install sway swaylock swayidle waybar sway-notification-center wofi foot autotiling mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome

@@ -24,7 +24,8 @@ export UNAME_STRING=$(uname -s)
 
 # Interactive shells (e.g. new tmux windows): set PATH so we don't need a login shell.
 # Tmux uses non-login shell by default; this avoids slow .zprofile on every new window.
-if [[ -t 0 ]]; then
+# `-o interactive`, not `-t 0`: stdin isn't always a tty in interactive shells (e.g. tmux panes).
+if [[ -o interactive ]]; then
     # Sourced here (inside the interactive guard) rather than at top level so
     # non-interactive shells skip the extra work. Left as a `source` per request.
     . "$HOME/.cargo/env"
@@ -57,8 +58,6 @@ if [[ -t 0 ]]; then
         export PATH="$(go env GOPATH)/bin:$PATH"
         mkdir -p "${HOME}/.cache/zsh" && go env GOPATH >"${HOME}/.cache/zsh/go-gopath" 2>/dev/null
     fi
-    # Tell tmux our cwd early so tmux-window-name plugin can show the directory (not "-")
-    [[ -n "$TMUX" ]] && printf '\e]7;file://%s\a' "$PWD"
 fi
 
 typeset -U path

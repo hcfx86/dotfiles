@@ -63,6 +63,18 @@ zstyle ':vcs_info:git:*' unstagedstr '!'
 zstyle ':vcs_info:git*:*' use-simple true
 zstyle ':vcs_info:git*:*' cache-ttl 30
 
+# Name the tmux window "<label>: <path>", path cut to its last 3 segments
+# (e.g. "zsh: nvim/.config/nvim"). Driven by preexec/precmd; automatic-rename is
+# off in .tmux.conf.
+typeset -g _wn_last
+_wn_set() {
+    # Skips the tmux fork when nothing changed (e.g. Enter on an empty prompt).
+    [[ $1 == $_wn_last ]] && return
+    _wn_last=$1
+    tmux rename-window "$1"
+}
+_wn_rename() { _wn_set "$1: ${(%):-%3~}" }
+
 function preexec() {
     timer=${timer:-$SECONDS}
 
@@ -70,6 +82,17 @@ function preexec() {
         __GIT_COMMAND_EXECUTED=1
     else
         __GIT_COMMAND_EXECUTED=0
+    fi
+
+    if [[ -n "$TMUX" ]]; then
+        # Named array: subscripting the scalar "${${(z)1}[1]}" yields the first character.
+        local -a _wn_words=(${(z)1})
+        # ssh: show the typed host (last word, user@ stripped); the local path is meaningless.
+        if [[ ${_wn_words[1]:t} == ssh && ${#_wn_words} -gt 1 ]]; then
+            _wn_set "ssh: ${_wn_words[-1]##*@}"
+        else
+            _wn_rename "${_wn_words[1]:t}"
+        fi
     fi
 }
 
@@ -141,8 +164,10 @@ _prompt_pathseg() {
 }
 
 precmd() {
-    # Report cwd to tmux (pane_current_path) for the tmux-window-name plugin.
-    [[ -n "$TMUX" ]] && printf '\e]7;file://%s\a' "$PWD"
+    if [[ -n "$TMUX" ]]; then
+        printf '\e]7;file://%s\a' "$PWD"
+        _wn_rename zsh
+    fi
 
     PS1=$'%B%(?.%F{240}--.%F{red}!%?)%f '
     PS1+='$(_prompt_pathseg)'

@@ -5,8 +5,7 @@ vim.pack.add({
 local fzf = require("fzf-lua")
 local lint = require("lint")
 
--- None of these are installed by this config. brew: luacheck, shellcheck, tflint,
--- markdownlint-cli2. go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest.
+-- Not installed by this config; see the repo README's Dependencies section.
 lint.linters_by_ft = {
 	lua = { "luacheck" },
 	bash = { "shellcheck" },

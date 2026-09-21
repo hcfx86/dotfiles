@@ -60,10 +60,9 @@ refreshes once the cursor has idled for `updatetime`.
 | `<leader>gc`     | Normal | Fuzzy find changed Git files (status)|
 
 `<leader>pf`/`<leader>ps` need `fd` and `ripgrep` on `$PATH` to respect
-`.gitignore` (e.g. a Rust project's `target/`); without them fzf-lua falls
-back to plain `find`, which ignores `.gitignore` entirely. On Debian:
-`sudo apt install ripgrep fd-find` (fd's binary installs as `fdfind`, which
-fzf-lua checks for first).
+`.gitignore` (e.g. a Rust project's `target/`); without them fzf-lua falls back
+to plain `find`, which ignores `.gitignore` entirely. Debian's `fd-find` package
+installs the binary as `fdfind`, which fzf-lua checks for first.
 
 `<F1>` in any picker lists its bindings, grouped by `builtin` (Neovim-side),
 `fzf` (query editing) and `action` (what a selection does). Pickers also show
@@ -170,10 +169,8 @@ Linting runs on `FileType` and `BufWritePost` — not `BufEnter` (fires on every
 window switch) or `InsertLeave` (these linters read the on-disk file, so they
 would re-report a stale copy). `<leader>l` re-runs on demand.
 
-Linters and formatters are not installed by this config. On macOS,
-`brew install stylua markdownlint-cli2 prettierd yamlfmt shfmt ruff luacheck
-shellcheck tflint`; `gofumpt` and `golangci-lint` come from `go install`, while
-`rustfmt` and `terraform fmt` ship with their own toolchains.
+Linters and formatters are not installed by this config — see the repo
+[README](../../../README.md)'s Dependencies section for the install commands.
 
 ## Formatting
 

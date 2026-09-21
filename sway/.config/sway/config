@@ -29,8 +29,8 @@ set $external_secondary Dell Inc. DELL P2419HC 8JRLJQ2
 
 ### Outputs & workspaces
 #
-# Overrides the distro's default wallpaper (/etc/sway/config.d, included above).
-output * bg ~/.wallpapers/building.jpg fill
+# The wallpaper comes from /etc/sway/config.d/45-wallpaper.conf (included
+# above), shared with the SDDM greeter's compositor - see system/README.md.
 
 output '$external_main' resolution 2560x1440@120.000Hz position 0 0
 output $laptop_screen resolution 1920x1200@144Hz position 2560 0
@@ -59,24 +59,19 @@ bindsym $mod+Shift+d exec ~/.config/sway/scripts/reset-workspaces.sh
 
 ### Input
 #
+# Keyboard layout and touchpad behaviour live in
+# /etc/sway/config.d/60-input.conf (included above), shared with the SDDM
+# greeter's compositor so the login screen matches - see system/README.md.
 focus_follows_mouse no
-
-input "type:keyboard" {
-    xkb_layout es,us
-}
-
-input "type:touchpad" {
-    tap enabled
-    # Explicitly maps 1-finger: Left, 2-finger: Right, 3-finger: Middle
-    tap_button_map lrm
-    natural_scroll enabled
-}
 
 ### Autostart
 #
 exec /usr/libexec/polkit-mate-authentication-agent-1
 
-exec swaync
+# swaync is deliberately not exec'd here: it ships a D-Bus-activated
+# swaync.service, and waybar's module starts it on demand. Starting a second
+# copy from sway makes the unit's instance abort with "already running",
+# which Restart=on-failure retries until it hits the start limit.
 
 # Tracks focus history so the $mod+Tab window picker below is LRU-ordered.
 # Also switches new splits between splith/splitv based on the focused
@@ -239,9 +234,9 @@ bindsym $mod+r mode "resize"
 #
     bindsym Print exec grim
 
-    # Three-finger swipe up: wofi list of open windows (no exposé-style
-    # visual overview in sway/wlroots, so this is the closest equivalent).
-    bindgesture swipe:3:up exec ~/.config/sway/scripts/window-switcher.sh
+    # Three-finger swipe up: the same picker as $mod+Tab. sway/wlroots has no
+    # exposé-style visual overview, so a window list is the closest equivalent.
+    bindgesture swipe:3:up exec ~/.config/sway/scripts/swayr-switch-window.sh
 
 ### Status bar
 #

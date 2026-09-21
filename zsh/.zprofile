@@ -1,2 +1,2 @@
-# PATH/brew/go are set in .zshenv for interactive shells (including login).
-# .zprofile is only for login; .zshenv already runs first and sets PATH when -t 0.
+# Intentionally empty. PATH, brew and Go live in .zshenv, which runs for every
+# shell: putting them here would leave tmux's non-login panes without them.

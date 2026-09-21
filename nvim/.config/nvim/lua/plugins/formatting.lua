@@ -91,9 +91,7 @@ vim.o.foldtext = "v:lua.FoldText()"
 local conform = require("conform")
 
 conform.setup({
-	-- None of these are installed by this config. brew: stylua, markdownlint-cli2,
-	-- prettierd, yamlfmt, shfmt, ruff. go install mvdan.cc/gofumpt@latest.
-	-- rustfmt and terraform fmt ship with their own toolchains.
+	-- Not installed by this config; see the repo README's Dependencies section.
 	formatters_by_ft = {
 		lua = { "stylua" },
 		rust = { "rustfmt" },

@@ -24,17 +24,20 @@ DISABLE_AUTO_TITLE="true"
 
 case "$UNAME_STRING" in
     Linux*) {
-        source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-        local lesspipe_bin_location
+        _syntax_highlighting=/usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
         (($+commands[lesspipe])) && eval "$(lesspipe)"
     } ;;
     Darwin*) {
         # HOMEBREW_PREFIX (set in .zshenv) avoids a slow `brew --prefix` fork per shell
-        source "${HOMEBREW_PREFIX}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+        _syntax_highlighting="${HOMEBREW_PREFIX}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
         export LESSOPEN="|${HOMEBREW_PREFIX}/bin/lesspipe.sh %s"
     } ;;
     *) ;;
 esac
+
+# Guarded: a machine that hasn't installed it yet shouldn't error on every shell.
+[[ -r ${_syntax_highlighting-} ]] && source "$_syntax_highlighting"
+unset _syntax_highlighting
 
 # Default is fg=black,bold, which renders as unreadable dim gray. Must follow the source above.
 ZSH_HIGHLIGHT_STYLES[comment]='fg=245'
@@ -51,9 +54,6 @@ autoload -Uz vcs_info
 setopt prompt_subst
 
 zstyle ':vcs_info:*' enable git
-zstyle ':vcs_info:*' max-exports 3
-
-zstyle ':vcs_info:*+*:*' debug false
 
 zstyle ':vcs_info:git:*' check-for-changes true
 zstyle ':vcs_info:git:*' get-revision false
@@ -61,7 +61,10 @@ zstyle ':vcs_info:git:*' stagedstr '+'
 zstyle ':vcs_info:git:*' unstagedstr '!'
 
 zstyle ':vcs_info:git*:*' use-simple true
-zstyle ':vcs_info:git*:*' cache-ttl 30
+
+# How long a scan stays fresh. Applied by the async worker below, which is the
+# only thing that ever calls vcs_info.
+typeset -g _vcs_info_cache_ttl=30
 
 # Name the tmux window "<label>: <path>", path cut to its last 3 segments
 # (e.g. "zsh: nvim/.config/nvim"). Driven by preexec/precmd; automatic-rename is
@@ -137,7 +140,7 @@ _vcs_info_async_start() {
         _vcs_info_async_fd=''
     fi
 
-    local ttl=30
+    local ttl=$_vcs_info_cache_ttl
     # A git command just ran, so bypass the cache for one fresh scan.
     if [[ $__GIT_COMMAND_EXECUTED -eq 1 ]]; then
         ttl=0

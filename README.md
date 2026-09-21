@@ -17,13 +17,15 @@ dotfiles/
 ├── scripts/       # Utility scripts
 ├── sddm/          # SDDM Wayland greeter config, stowed into /etc (Debian only)
 ├── sway/          # Sway window manager config (Debian only)
+├── system/        # Greeter compositor config + the sway snippets it shares
+│                  #   with the session; installed into /etc, NOT stowed
 ├── swaync/        # Sway Notification Center config (Sway/Debian only)
 ├── swayr/         # swayr LRU window switcher config (Sway/Debian only)
 ├── telegram/      # Telegram Desktop autostart entry
 ├── tmux/          # tmux configuration
 ├── vim-root/      # Plain-Vim config for the root user (Linux only)
 ├── waybar/        # waybar status bar config (Sway/Debian only)
-├── wallpaper/     # Desktop wallpapers
+├── wallpaper/     # Wallpaper masters; installed into /usr/local, NOT stowed
 ├── wezterm/       # WezTerm terminal emulator config
 ├── wofi/          # wofi launcher/menu config (Sway/Debian only)
 └── zsh/           # ZSH shell configuration
@@ -37,16 +39,18 @@ swaync and wofi (window-manager chrome) use the **Moon** variant via
 (terminal/editor) intentionally use the standard **Main** variant instead.
 This is a deliberate split, not an inconsistency to fix.
 
-The wallpaper is `wallpaper/.wallpapers/building.jpg`, shown directly via
-sway's `output * bg` and, for the SDDM greeter, `swaybg` in
-`sddm.conf.d/10-wayland.conf`.
+`wallpaper/building.jpg` is the git master, installed to
+`/usr/local/share/backgrounds/` rather than stowed into `$HOME`: the SDDM
+greeter runs as the `sddm` user and can't read a `0700` home. That one file
+backs the session, the greeter and the greeter's theme — see
+[`system/README.md`](system/README.md#the-wallpaper).
 
 gtklock's background is a full-resolution blurred copy of the original
 (`building-blur.jpg`, referenced from `gtklock/.config/gtklock/style.css` -
 GTK3 CSS can't blur, so it's baked into the image):
 
 ```bash
-magick wallpaper/.wallpapers/building.jpg -blur 0x50 -quality 85 -strip wallpaper/.wallpapers/building-blur.jpg
+magick wallpaper/building.jpg -blur 0x50 -quality 85 -strip wallpaper/building-blur.jpg
 ```
 
 ## Dependencies
@@ -74,23 +78,31 @@ magick wallpaper/.wallpapers/building.jpg -blur 0x50 -quality 85 -strip wallpape
 
 ### Window Manager (Debian only)
 
-- [Sway](https://swaywm.org/) + swayidle + swaybg (wallpaper, set via
-  `output * bg` in `sway/.config/sway/config`)
+- [Sway](https://swaywm.org/) + swayidle + swaybg. `output * bg` is not drawn
+  by sway itself: sway spawns the separate `swaybg` binary (installed with
+  sway) to do it
 - [gtklock](https://github.com/jovanlanik/gtklock) — screen locker (`ext-session-lock`, styled by `gtklock/.config/gtklock/style.css`)
-- [SDDM](https://github.com/sddm/sddm) + kwin-wayland — Wayland-native display
-  manager; kwin (`kwin_wayland`, no Plasma session) hosts the greeter so no X
-  server is needed. `swaybg` (installed with sway) draws the wallpaper behind
-  the greeter; the screen goes black briefly once kwin exits, until sway
-  starts and draws its own wallpaper. `SessionCommand` is
-  `sway/.config/sway/scripts/sddm-session.sh`: it waits for kwin to release
-  the GPU before sway starts, and puts `~/.cargo/bin` on `PATH` (`.zshenv`
-  only does that for interactive shells, and swayrd lives there)
+- [SDDM](https://github.com/sddm/sddm) — Wayland-native display manager; no X
+  server is needed. A second sway instance hosts the greeter
+  (`CompositorCommand`), configured by `system/sway-greeter.conf`, which also
+  gives the login screen the same tap-to-click and keyboard layout as the
+  session. The screen still goes black between the two compositors for ~470ms,
+  measured from the journal: only one process at a time can be DRM master, so
+  nothing can paint across the handover. Roughly a third of that is SDDM's own
+  greeter teardown, a third is sway starting, and a third is `swaybg` decoding
+  the wallpaper. `SessionCommand` is
+  `sway/.config/sway/scripts/sddm-session.sh`: it waits for the greeter's
+  compositor to release the GPU before the session's sway starts, and puts
+  `~/.cargo/bin` on `PATH` (`.zshenv` only does that for interactive shells,
+  and swayrd lives there)
 - [waybar](https://github.com/Alexays/Waybar)
 - [sway-notification-center](https://github.com/ErikReider/SwayNotificationCenter)
-  (`swaync`) — notification daemon + panel, shown as a waybar module
+  (`swaync`) — notification daemon + panel, shown as a waybar module. Started
+  by its packaged D-Bus-activated `swaync.service`, not from the sway config
 - [wofi](https://hg.sr.ht/~scoopta/wofi) — app launcher and the menus used by
-  `sway/.config/sway/scripts/*.sh` (Wi-Fi, audio input/output, power, window
-  switcher)
+  `sway/.config/sway/scripts/*.sh` (Wi-Fi, audio input/output, power) and by
+  swayr's window picker. Every call site goes through `wofi-launcher.sh`, which
+  pins the popup to one output
 - [foot](https://codeberg.org/dnkl/foot) terminal
 - mate-polkit — polkit authentication agent
 - grim — screenshots (`Print` key)
@@ -103,16 +115,15 @@ magick wallpaper/.wallpapers/building.jpg -blur 0x50 -quality 85 -strip wallpape
   Theming): the blurred `building-blur.jpg` used by gtklock
 - keepassxc — password manager, autostarted (via `start-keepassxc.sh`, which
   keeps focus on workspace 1) and pinned to workspace 9
-- jq — used by `reload-keep-layout.sh`, `sway-layout.sh`,
-  `swaync-toggle.sh`, `window-switcher.sh`, `reset-workspaces.sh` and
-  `start-keepassxc.sh`
-- [swayr](https://git.sr.ht/~tsdh/swayr) + swayrd — LRU window switcher and
-  workspace re-layout ($mod+Tab/$mod+Shift+Tab, $mod+w/$mod+e); `swayrd` is
-  started by `sway/.config/sway/config` and also handles automatic
-  split-direction switching (`swayr/.config/swayr/config.toml`'s
-  `[layout] auto_tile`), replacing the standalone autotiling package.
-  Installed via `cargo install swayr` (see Development Tools for
-  cargo-update/cargo-deny)
+- jq — used by `reload-keep-layout.sh`, `sway-layout.sh`, `swaync-toggle.sh`,
+  `reset-workspaces.sh` and `start-keepassxc.sh`
+- [swayr](https://git.sr.ht/~tsdh/swayr) + swayrd — the window picker
+  ($mod+Tab, also the three-finger swipe-up gesture), workspace re-layout
+  ($mod+w/$mod+e) and automatic split-direction switching
+  (`swayr/.config/swayr/config.toml`'s `[layout] auto_tile`, so no separate
+  autotiling package is needed). `swayrd` is started by
+  `sway/.config/sway/config`. Installed via `cargo install swayr` (see
+  Development Tools for cargo-update/cargo-deny)
 
 ### Development Tools
 
@@ -143,7 +154,10 @@ magick wallpaper/.wallpapers/building.jpg -blur 0x50 -quality 85 -strip wallpape
 - Terraform: terraform-ls, tflint
 - YAML: yamlfmt
 - Python: ruff
-- Go: gopls, golangci-lint (v1.64), gofumpt
+- Go: gopls, gofumpt, golangci-lint (v1.64) — the last two are not in the brew
+  list below; install with
+  `go install mvdan.cc/gofumpt@latest` and
+  `go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8`
 - Markdown: markdownlint-cli2
 
 ### Extras
@@ -225,7 +239,7 @@ sudo apt update && sudo apt install terraform
 sudo apt install zsh tmux stow zsh-syntax-highlighting less cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim libnotify-bin
 
 # Sway window manager and related tools
-sudo apt install sway swayidle gtklock sddm kwin-wayland imagemagick qml6-module-qt5compat-graphicaleffects waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
+sudo apt install sway swayidle gtklock sddm imagemagick qml6-module-qt5compat-graphicaleffects waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
 
 # swayr (LRU window switcher, auto-tiling, workspace re-layout) - not packaged for apt, install via cargo
 # (requires cargo-update/cargo-deny from the Prerequisites step above)
@@ -267,7 +281,7 @@ cd ~/dotfiles
 1. **Deploy configurations using Stow**:
 
 ```bash
-stow zsh tmux git nvim curl wezterm wallpaper
+stow zsh tmux git nvim curl wezterm
 
 # Debian/Sway only
 stow sway waybar swaync swayr wofi foot fontconfig rose-pine-moon gtklock
@@ -277,9 +291,9 @@ flatpak install flathub org.telegram.desktop
 stow telegram
 ```
 
-1. **Display manager (Debian/Sway only)**: `-t /` so the package's `etc/`
-   lands in the system `/etc`; then swap greetd for SDDM (the sway package already ships
-   the `sway.desktop` Wayland session SDDM lists):
+1. **Display manager (Debian/Sway only)**: `-t /` so the package's `etc/` lands
+   in the system `/etc`; then swap greetd for SDDM (the sway package already
+   ships the `sway.desktop` Wayland session SDDM lists):
 
 ```bash
 sudo stow -d ~/dotfiles -t / sddm
@@ -287,51 +301,14 @@ sudo systemctl disable greetd
 sudo systemctl enable sddm   # takes effect on next boot
 ```
 
-    The greeter theme,
-    [sddm-rose-pine](https://github.com/lwndhrst/sddm-rose-pine), isn't packaged for apt and was installed by hand. The stowed
-    `10-wayland.conf` already selects it under `[Theme]`, so it only needs
-    to be present in SDDM's theme directory:
+   The greeter's compositor config, the sway snippets it shares with the
+   session, and the wallpaper are **installed rather than stowed** — the
+   greeter runs as the `sddm` user, which can't read a `0700` home. Run the
+   `install` commands in [`system/README.md`](system/README.md); the `wallpaper`
+   package is deployed from there too, not with `stow`.
 
-    ```bash
-    git clone https://github.com/lwndhrst/sddm-rose-pine.git
-    sudo mv sddm-rose-pine /usr/share/sddm/themes
-    ```
-
-    Debian's SDDM is Qt6-only, but the theme is written for Qt5. Without
-    `QtVersion=6` SDDM looks for the missing `/usr/bin/sddm-greeter` and
-    silently falls back to the default theme; `QtGraphicalEffects` no longer
-    exists in Qt6; and Qt6 passes empty `theme.conf` values (`FontSize=`,
-    `HeaderText=`) to QML as `undefined` instead of `""`, so the theme's
-    `!== ""` checks zero out the font size and collapse the login form
-    layout. Qt6's per-state palettes also leave the disabled user-icon
-    button with an opaque black background, and the hidden user `ComboBox`
-    leaks the first letter of the username next to the icon; and the default
-    placeholder text colour is unreadable on the dark fields. Patch the theme
-    after moving it (needs `qml6-module-qt5compat-graphicaleffects`):
-
-    ```bash
-    cd /usr/share/sddm/themes/sddm-rose-pine
-    sudo sed -i 's/^import QtGraphicalEffects 1.0$/import Qt5Compat.GraphicalEffects/' Main.qml Components/*.qml
-    sudo sed -i '/^MainScript=/i QtVersion=6' metadata.desktop
-    sudo sed -i 's/config\.FontSize !== ""/config.FontSize/' Main.qml
-    sudo sed -i 's/config\.HeaderText !==""/config.HeaderText/' Components/Clock.qml
-    sudo sed -i 's|^\( *\)icon.source: Qt.resolvedUrl("../Assets/User.svgz")$|&\n\1background: Item { }|' Components/Input.qml
-    sudo sed -i 's|^\( *\)textRole: "name"$|&\n\1contentItem: Item { }|' Components/Input.qml
-    sudo sed -i 's#^\( *\)placeholderText: config\.Translate\(Username\|Password\)Placeholder.*$#&\n\1placeholderTextColor: root.palette.text#' Components/Input.qml
-    ```
-
-    The greeter runs as the `sddm` user and can't read `$HOME`, so the
-    wallpaper is copied into the theme directory and selected through the
-    theme's `theme.conf.user` override, which leaves the upstream
-    `theme.conf` untouched. Repeat the copy whenever the wallpaper changes
-    (and update the image path in `CompositorCommand` in `10-wayland.conf`,
-    which draws it behind the greeter):
-
-    ```bash
-    cd /usr/share/sddm/themes/sddm-rose-pine
-    sudo cp ~/.wallpapers/building.jpg .
-    printf '[General]\nBackground="building.jpg"\n' | sudo tee theme.conf.user
-    ```
+   The greeter theme is installed and patched by hand — see
+   [`sddm/README.md`](sddm/README.md).
 
 1. Change the default shell
 

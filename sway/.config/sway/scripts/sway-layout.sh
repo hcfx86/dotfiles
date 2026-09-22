@@ -7,49 +7,31 @@
 # Deliberately no `set -e`: this loop has to keep running for waybar's
 # lifetime, so a transient swaymsg/jq hiccup should skip an update rather
 # than kill the module until waybar is restarted.
+. ~/.config/sway/scripts/sway_common.sh
 
 declare -A layout_icons=(
-    [split]='⊞'
-    [stacked]='☰'
-    [tabbed]='⧉'
-    [floating]='⬚'
+    [split]=' [spl] '
+    [stacked]=' [stk] '
+    [tabbed]=' [tab] '
+    [floating]=' [flt] '
 )
 
 emit() {
     local layout
-    # Walk the tree looking for the focused node. A container with children
-    # reports its own layout; a focused leaf (a window) has no layout of its
-    # own, so its immediate parent's layout is what applies to it - that
-    # "leaf" marker gets swapped for $node.layout one level up.
-    layout=$(swaymsg -t get_tree -r | jq -r '
-        def resolve_focus:
-            . as $node
-            | if $node.focused == true then
-                if (($node.nodes // []) | length) > 0 then $node.layout
-                elif $node.type == "floating_con" then "floating"
-                elif $node.type == "workspace" then "empty"
-                else "leaf"
-                end
-              else
-                (($node.nodes // []) + ($node.floating_nodes // []))
-                | map(resolve_focus) | map(select(. != null)) | first
-                | if . == "leaf" then $node.layout else . end
-              end;
-        resolve_focus // "none"
-    ')
+    layout=$(current_layout)
 
+    # Nothing meaningful to show for an empty workspace, and the icon lookup
+    # below would fail on it.
     case "$layout" in
-        none|empty) return ;;
-        # swayr's auto_tile picks splith vs splitv from container dimensions, so
-        # the distinction isn't a user choice worth showing - both just mean
-        # "this container is split".
-        splith|splitv) layout='split' ;;
+        none | empty) return ;;
     esac
 
     printf '{"text":"%s","class":"%s","tooltip":"Layout: %s"}\n' "${layout_icons[$layout]}" "$layout" "$layout"
 }
 
 emit
-swaymsg -t subscribe -m '["window","workspace"]' | while read -r _; do
+# tick: sway has no layout-change event, so sway-layout-apply.sh sends one
+# after changing the layout (see there).
+swaymsg -t subscribe -m '["window","workspace","tick"]' | while read -r _; do
     emit
 done

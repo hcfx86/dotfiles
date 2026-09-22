@@ -34,16 +34,21 @@ fi
 # off (e.g. lid closed).
 anchor=${laptop:-$primary}
 
+# One swaymsg call rather than one per workspace: sway arranges once per
+# invocation, so separate calls visibly flash through every workspace on
+# the way. The names interpolated here are resolved connectors (eDP-1,
+# DP-2), never the space-containing descriptors, so they need no quoting.
+cmd=""
 for n in 1 2 3 4 5 6 7 8; do
-    swaymsg "workspace number $n; move workspace to output $primary"
+    cmd+="workspace number $n; move workspace to output $primary; "
 done
-swaymsg "workspace number 9; move workspace to output $anchor"
+cmd+="workspace number 9; move workspace to output $anchor; "
 
 # A genuinely extra output beyond primary/laptop (main + one more
 # monitor) gets workspace 10 - e.g. presenting/a movie alongside the
 # usual desk setup.
 if [[ ${#others[@]} -gt 0 ]]; then
-    swaymsg "workspace number 10; move workspace to output ${others[0]}"
+    cmd+="workspace number 10; move workspace to output ${others[0]}; "
 fi
 
-swaymsg "workspace number 1"
+swaymsg "${cmd}workspace number 1"

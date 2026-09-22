@@ -10,6 +10,50 @@ laptop_screen="eDP-1"
 external_main="Dell Inc. DELL U2724DE MONITOR-SERIAL-1"
 external_secondary="Dell Inc. DELL P2419HC MONITOR-SERIAL-2"
 
+# One wofi menu at a time: taken by wofi-launcher.sh, held while a menu is
+# up. A lock rather than looking for a running wofi process, because a tap
+# spends 100ms+ in swayr startup before wofi exists - far longer than the
+# ~33ms key-repeat interval, so several taps would each look, see nothing,
+# and all open a menu.
+wofi_lock="${XDG_RUNTIME_DIR:-/tmp}/wofi-launcher.lock"
+
+# True when no menu is up, for callers reaching wofi through swayr - which
+# the lock alone can't cover. swayrd serves one command at a time, so a tap
+# arriving while a menu is open waits there and opens a fresh menu the
+# moment that one closes, by which point the lock is genuinely free.
+# Testing here drops the tap before it ever reaches swayrd. Takes and
+# releases the lock, leaving wofi-launcher.sh to take it for real.
+wofi_menu_idle() {
+    flock -n "$wofi_lock" -c true 2>/dev/null
+}
+
+# Keep in sync with sway/config's $gaps_inner/$gaps_outer. Hardcoded rather
+# than read back: sway's IPC doesn't report gaps, and the gaps command takes
+# only literal amounts.
+gaps_inner=6
+gaps_outer=3
+
+# The layout applying to the focused node: split, stacked, tabbed, floating,
+# empty or none. A container with children reports its own layout; a focused
+# leaf has none of its own, so what applies is its parent's - found as the
+# node holding the focused one as a child. splith/splitv collapse to "split"
+# since auto_tile picks between them by aspect ratio, making the distinction
+# not a user choice. `// null` because first() over no matches yields
+# nothing at all rather than null.
+current_layout() {
+    swaymsg -t get_tree -r | jq -r '
+        def desc: recurse(.nodes[]?, .floating_nodes[]?);
+        (first(desc | select(.focused)) // null) as $f
+        | if $f == null then "none"
+          elif $f.type == "workspace" then "empty"
+          elif $f.type == "floating_con" then "floating"
+          elif ($f.nodes | length) > 0 then $f.layout
+          else first(desc | select([.nodes[]?, .floating_nodes[]?] | any(.focused))).layout
+          end
+        | if . == "splith" or . == "splitv" then "split" else . end
+    '
+}
+
 # Resolves a connector name (eDP-1) or "make model serial" descriptor down
 # to the connector name currently in use, or nothing if no *active* output
 # matches - get_outputs lists connected outputs even when disabled (e.g.
@@ -18,14 +62,6 @@ resolve_output_name() {
     swaymsg -t get_outputs -r | jq -r --arg target "$1" '
         .[] | select((.name == $target or "\(.make) \(.model) \(.serial)" == $target) and .active) | .name
     ' | head -n1
-}
-
-# wofi takes a moment to appear and waybar/sway don't debounce clicks, so
-# a few impatient re-triggers would each spawn another instance to close.
-# `cond && exit 0` is falsy (and would abort under `set -e`) whenever wofi
-# isn't already running - the common case - so callers must not add -e.
-guard_single_wofi() {
-    pgrep -x wofi >/dev/null && exit 0
 }
 
 # Scrapes a device block out of `wpctl status` into a wofi picker and sets

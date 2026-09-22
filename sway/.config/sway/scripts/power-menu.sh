@@ -7,7 +7,7 @@ options=(Suspend Hibernate Reboot Shutdown)
 # 220px fits the longest option ("Hibernate") in wofi's Roboto 15 font
 # (wofi/style.css) with room for the window chrome. Remeasure and update
 # if you change that font or the options grow a longer entry.
-choice=$(printf '%s\n' "${options[@]}" | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width=220 --lines=4 --prompt "Power")
+choice=$(printf '%s\n' "${options[@]}" | ~/.config/sway/scripts/wofi-launcher.sh --dmenu --width=250 --height=250 --prompt "Power")
 
 case "$choice" in
     Suspend) systemctl suspend ;;

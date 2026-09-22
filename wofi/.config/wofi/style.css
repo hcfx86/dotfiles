@@ -11,15 +11,27 @@
  * paints #outer-box/#inner-box/#scroll as opaque fills on top of
  * `window`, which would otherwise hide the transparency below, so those
  * get reset to transparent here too. */
+
 window {
     font-family: "Roboto", sans-serif;
     font-size: 15px;
+
+    /* STRIPPED FOR SHADOW: Make the main layer surface completely transparent */
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+}
+
+/* Hacky way to get a outer shadow on the wofi menus */
+#outer-box {
     background-color: alpha(@base, 0.94);
     border: 1px solid @muted;
     border-radius: 10px;
+    padding: 10px;
+    margin: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
 }
 
-#outer-box,
 #inner-box {
     background-color: transparent;
 }

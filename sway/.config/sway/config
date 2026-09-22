@@ -248,7 +248,8 @@ bindsym $mod+r mode "resize"
 #
 # Utilities:
 #
-    bindsym Print exec grim
+    bindsym $mod+s exec ~/.config/sway/scripts/sway-screenshot.sh
+    bindsym Print exec sh -c 'grim -o $(swaymsg -t get_outputs | jq -r ".[] | select(.focused) | .name") - | swappy -f -'
 
 ### Status bar
 #

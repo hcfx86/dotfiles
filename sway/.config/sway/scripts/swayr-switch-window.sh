@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
-# swayr shells out to wofi itself (see swayr/config.toml [menu]), so
-# without this guard holding $mod and repeatedly tapping Tab launches a
-# new swayr/wofi instance per tap instead of reusing the open one.
+# Drops the tap before swayr is started when a menu is already up - see
+# wofi_menu_idle for why guarding inside wofi-launcher.sh isn't enough.
 . ~/.config/sway/scripts/sway_common.sh
-guard_single_wofi
+wofi_menu_idle || exit 0
 
 exec swayr switch-window

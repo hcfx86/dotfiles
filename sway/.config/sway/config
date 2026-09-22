@@ -13,7 +13,7 @@ font pango:Roboto 13
 #
 set $left Left
 set $down Down
-set $up up
+set $up Up
 set $right Right
 set $term env LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 foot
 set $menu ~/.config/sway/scripts/wofi-launcher.sh --show drun -I
@@ -64,6 +64,18 @@ bindsym $mod+Shift+d exec ~/.config/sway/scripts/reset-workspaces.sh
 # greeter's compositor so the login screen matches - see system/README.md.
 focus_follows_mouse no
 
+# The default (yes) wraps only within a split container; at the workspace
+# edge focus still hops to the next physical output, which is jarring with
+# these outputs laid out edge-to-edge. "workspace" wraps at the workspace
+# boundary instead, so $mod+<direction> below never changes output.
+focus_wrapping workspace
+
+# Tiling-drag drops a window according to which edge of the target
+# container the cursor is over - splitting there, or tabbing in the centre -
+# rather than inserting it into the existing layout. $mod+Shift+<n> below
+# moves windows between workspaces without that edge-guessing.
+tiling_drag disable
+
 ### Autostart
 #
 exec /usr/libexec/polkit-mate-authentication-agent-1
@@ -75,8 +87,8 @@ exec /usr/libexec/polkit-mate-authentication-agent-1
 
 # Tracks focus history so the $mod+Tab window picker below is LRU-ordered.
 # Also switches new splits between splith/splitv based on the focused
-# container's aspect ratio (swayr/config.toml's [layout] auto_tile),
-# replacing the standalone autotiling package.
+# container's aspect ratio (swayr/config.toml's [layout] auto_tile), so no
+# separate autotiling package is needed.
 exec swayrd
 
 exec ~/.config/sway/scripts/start-keepassxc.sh
@@ -136,10 +148,12 @@ client.background        #232136
     bindsym $mod+$up focus up
     bindsym $mod+$right focus right
 
-    bindsym $mod+Shift+$left move left
-    bindsym $mod+Shift+$down move down
-    bindsym $mod+Shift+$up move up
-    bindsym $mod+Shift+$right move right
+    # Scripted because `move` has no focus_wrapping equivalent to keep it
+    # inside the workspace - see sway-move-in-workspace.sh.
+    bindsym $mod+Shift+$left exec ~/.config/sway/scripts/sway-move-in-workspace.sh left
+    bindsym $mod+Shift+$down exec ~/.config/sway/scripts/sway-move-in-workspace.sh down
+    bindsym $mod+Shift+$up exec ~/.config/sway/scripts/sway-move-in-workspace.sh up
+    bindsym $mod+Shift+$right exec ~/.config/sway/scripts/sway-move-in-workspace.sh right
 #
 # Workspaces:
 #
@@ -154,11 +168,25 @@ client.background        #232136
     bindsym $mod+9 workspace number 9
     bindsym $mod+0 workspace number 10
 
+    # Cycle through all workspaces, across every output.
+    bindsym $mod+Ctrl+$left workspace prev
+    bindsym $mod+Ctrl+$right workspace next
+
+    # Steals the focused window into the prev/next workspace and follows it
+    # there: "move to workspace" alone doesn't switch view, and the
+    # `workspace` command after it lands on the same target because the
+    # moved container becomes that workspace's last-focused entry.
+    bindsym $mod+Ctrl+$up move container to workspace prev; workspace prev
+    bindsym $mod+Ctrl+$down move container to workspace next; workspace next
+
     # swayr's wofi-backed picker: windows listed most-recently-used first
     # (current window last). Focus only changes on Enter, so browsing the
     # list doesn't touch focus like swayr's next/prev-window would.
     bindsym $mod+Tab exec ~/.config/sway/scripts/swayr-switch-window.sh
     bindsym $mod+Shift+Tab exec ~/.config/sway/scripts/swayr-switch-window.sh
+    # Three-finger swipe up: the same picker as $mod+Tab. sway/wlroots has no
+    # exposé-style visual overview, so a window list is the closest equivalent.
+    bindgesture swipe:3:up exec ~/.config/sway/scripts/swayr-switch-window.sh
 
     bindsym $mod+Shift+1 move container to workspace number 1
     bindsym $mod+Shift+2 move container to workspace number 2
@@ -173,31 +201,21 @@ client.background        #232136
 #
 # Layout stuff:
 #
-    # Stacking/tabbed drop gaps for the container (there's no room to show
-    # them anyway); leaving either restores the normal gaps. Still used for
-    # $mod+s below (no swayr equivalent - see comment there) and by the
-    # for_window tabbed rules further down (those stay per-container).
-    set $restore_gaps gaps inner current set $gaps_inner, gaps outer current set $gaps_outer
-    set $no_gaps gaps inner current set 0, gaps outer current set 0
-    set $stacking_no_gaps layout stacking, $no_gaps
-    set $tabbed_no_gaps layout tabbed, $no_gaps
+    # Tabbed has no room to show gaps, so the for_window rules further down
+    # drop them per-container. Workspace-wide layout changes go through
+    # sway-layout-apply.sh instead, which owns the gaps for all three.
+    #
+    # No splith/splitv bindings: swayrd's auto_tile (see the exec above)
+    # already picks split direction from the container's aspect ratio.
+    set $tabbed_no_gaps layout tabbed, gaps inner current set 0, gaps outer current set 0
 
-    bindsym $mod+b splith, $restore_gaps
-    bindsym $mod+v splitv, $restore_gaps
-
-    # $mod+w/$mod+e re-layout the whole workspace (all its containers,
-    # floating ones excluded) via swayr rather than just the focused
-    # container. swayr has no workspace-wide "stacking" command, so $mod+s
-    # stays on native sway and only affects the focused container.
-    bindsym $mod+s $stacking_no_gaps
-    bindsym $mod+w exec swayr tab-workspace exclude-floating
-    bindsym $mod+e exec swayr tile-workspace exclude-floating
-
-set $mode_layout Layout: [s]tacking, [t]abbed, [d]efault Tiling
+set $mode_layout Layout: [s]tacking, [t]abbed, [d]efault
 mode "$mode_layout" {
-    bindsym s $stacking_no_gaps; mode "default"
-    bindsym t exec swayr tab-workspace exclude-floating; mode "default"
-    bindsym d exec swayr tile-workspace exclude-floating; mode "default"
+    # Shared with waybar's layout module click, so both paths apply the same
+    # gaps and refresh the indicator alike - see sway-layout-apply.sh.
+    bindsym s exec ~/.config/sway/scripts/sway-layout-apply.sh stacking; mode "default"
+    bindsym t exec ~/.config/sway/scripts/sway-layout-apply.sh tabbed; mode "default"
+    bindsym d exec ~/.config/sway/scripts/sway-layout-apply.sh default; mode "default"
 
     bindsym Return mode "default"
     bindsym Escape mode "default"
@@ -206,8 +224,6 @@ bindsym $mod+Shift+l mode "$mode_layout"
 
     bindsym $mod+f fullscreen
     bindsym $mod+Shift+m floating toggle
-    bindsym $mod+m focus mode_toggle
-    bindsym $mod+a focus parent
 #
 # Scratchpad:
 #
@@ -233,10 +249,6 @@ bindsym $mod+r mode "resize"
 # Utilities:
 #
     bindsym Print exec grim
-
-    # Three-finger swipe up: the same picker as $mod+Tab. sway/wlroots has no
-    # exposé-style visual overview, so a window list is the closest equivalent.
-    bindgesture swipe:3:up exec ~/.config/sway/scripts/swayr-switch-window.sh
 
 ### Status bar
 #

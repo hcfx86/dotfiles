@@ -115,11 +115,15 @@ magick wallpaper/building.jpg -blur 0x50 -quality 85 -strip wallpaper/building-b
   Theming): the blurred `building-blur.jpg` used by gtklock
 - keepassxc — password manager, autostarted (via `start-keepassxc.sh`, which
   keeps focus on workspace 1) and pinned to workspace 9
-- jq — used by `reload-keep-layout.sh`, `sway-layout.sh`, `swaync-toggle.sh`,
-  `reset-workspaces.sh` and `start-keepassxc.sh`
+- jq — used by `reload-keep-layout.sh`, `swaync-toggle.sh`,
+  `reset-workspaces.sh`, `start-keepassxc.sh`, `sway-move-in-workspace.sh`
+  and `sway_common.sh`'s shared helpers
+- util-linux (`flock`) — `wofi-launcher.sh`'s single-menu lock. Normally
+  already present as an essential package
 - [swayr](https://git.sr.ht/~tsdh/swayr) + swayrd — the window picker
   ($mod+Tab, also the three-finger swipe-up gesture), workspace re-layout
-  ($mod+w/$mod+e) and automatic split-direction switching
+  (the $mod+Shift+l layout picker and waybar's layout module click) and
+  automatic split-direction switching
   (`swayr/.config/swayr/config.toml`'s `[layout] auto_tile`, so no separate
   autotiling package is needed). `swayrd` is started by
   `sway/.config/sway/config`. Installed via `cargo install swayr` (see
@@ -239,7 +243,7 @@ sudo apt update && sudo apt install terraform
 sudo apt install zsh tmux stow zsh-syntax-highlighting less cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim libnotify-bin
 
 # Sway window manager and related tools
-sudo apt install sway swayidle gtklock sddm imagemagick qml6-module-qt5compat-graphicaleffects waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq fonts-roboto-unhinted fonts-font-awesome
+sudo apt install sway swayidle gtklock sddm imagemagick qml6-module-qt5compat-graphicaleffects waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq util-linux fonts-roboto-unhinted fonts-font-awesome
 
 # swayr (LRU window switcher, auto-tiling, workspace re-layout) - not packaged for apt, install via cargo
 # (requires cargo-update/cargo-deny from the Prerequisites step above)

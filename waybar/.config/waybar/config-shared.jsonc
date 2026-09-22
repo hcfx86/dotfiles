@@ -19,6 +19,9 @@
     "sway/window": {
         "all-outputs": true
     },
+    "sway/workspaces": {
+        "all-outputs": true
+    },
     "modules-right": [
         "tray",
         "idle_inhibitor",
@@ -36,7 +39,7 @@
         "exec": "~/.config/sway/scripts/sway-layout.sh",
         "return-type": "json",
         "tooltip": true,
-        "on-click": "swaymsg layout toggle all"
+        "on-click": "~/.config/sway/scripts/sway-layout-cycle.sh"
     },
     "sway/mode": {
         "format": "mode: {}"

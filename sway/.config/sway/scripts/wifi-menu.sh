@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 set -uo pipefail
-. ~/.config/sway/scripts/sway_common.sh
-guard_single_wofi
 
 # nmcli has no built-in picker, so scrape `dev wifi list` into a wofi dmenu.
 # A cold scan can take a few seconds, so width is a fixed worst-case bound
@@ -30,7 +28,10 @@ if nmcli -t -f NAME connection show | grep -Fxq "$ssid"; then
 fi
 
 if [[ $selection == *" (secured)" ]]; then
-    password=$(~/.config/sway/scripts/wofi-launcher.sh --dmenu --password --width=25% --height=1)
+    # Second prompt of this same flow, so it opts out of the single-menu
+    # lock (see wofi-launcher.sh): the picker above still holding it is
+    # expected here, and would otherwise swallow this prompt silently.
+    password=$(WOFI_ALLOW_CONCURRENT=1 ~/.config/sway/scripts/wofi-launcher.sh --dmenu --password --width=25% --height=1)
     [[ -z $password ]] && exit 0
     nmcli dev wifi connect "$ssid" password "$password" >/dev/null 2>&1
 else

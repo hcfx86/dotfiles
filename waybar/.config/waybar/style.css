@@ -95,6 +95,35 @@ button:hover {
     color: @base;
 }
 
+/* Workspaces 9/10 get a subtly different idle background so they read as
+   the "other machine" ones at a glance. Sway's per-button IDs
+   (#sway-workspace-N) outrank the state classes above on specificity, so
+   hover/focused/active/urgent need restating here to keep matching them
+   instead of being shadowed by the id selector. */
+#workspaces button#sway-workspace-9,
+#workspaces button#sway-workspace-10 {
+    background-color: @highlightLow;
+}
+
+#workspaces button#sway-workspace-9:hover,
+#workspaces button#sway-workspace-10:hover {
+    background-color: @highlightMed;
+}
+
+#workspaces button#sway-workspace-9.focused,
+#workspaces button#sway-workspace-10.focused,
+#workspaces button#sway-workspace-9.active,
+#workspaces button#sway-workspace-10.active {
+    background-color: @iris;
+    color: @base;
+}
+
+#workspaces button#sway-workspace-9.urgent,
+#workspaces button#sway-workspace-10.urgent {
+    background-color: @love;
+    color: @base;
+}
+
 #mode {
     background-color: @gold;
     color: @base;

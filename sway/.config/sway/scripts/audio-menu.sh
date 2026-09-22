@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
 . ~/.config/sway/scripts/sway_common.sh
-guard_single_wofi
 
 # wpctl_menu's start/stop headers, wofi width and prompt for each
 # direction. Widths fit the longest current device name in wofi's Roboto

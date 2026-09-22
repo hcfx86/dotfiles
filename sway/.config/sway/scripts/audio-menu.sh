@@ -7,7 +7,10 @@ set -uo pipefail
 # 15 font (wofi/style.css) with room for the window chrome - bump if a
 # future device has a longer name, or if you change that font.
 case "${1:-}" in
-    input)  wpctl_menu Sources Filters 559 "Audio Input" ;;
-    output) wpctl_menu Sinks Sources 465 "Audio Output" ;;
-    *) echo "usage: audio-menu.sh {input|output}" >&2; exit 1 ;;
+    input) wpctl_menu Sources Filters 500 "Audio Input" ;;
+    output) wpctl_menu Sinks Sources 600 "Audio Output" ;;
+    *)
+        echo "usage: audio-menu.sh {input|output}" >&2
+        exit 1
+        ;;
 esac

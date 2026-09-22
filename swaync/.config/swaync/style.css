@@ -16,6 +16,7 @@
    so an active wifi/bluetooth/mic/speaker state still reads unambiguously. */
 .control-center {
     background-color: alpha(@base, 0.94);
+    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
 }
 
 /* Top half of the unified box (Volume) */

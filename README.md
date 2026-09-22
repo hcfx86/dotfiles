@@ -105,7 +105,7 @@ magick wallpaper/building.jpg -blur 0x50 -quality 85 -strip wallpaper/building-b
   pins the popup to one output
 - [foot](https://codeberg.org/dnkl/foot) terminal
 - mate-polkit — polkit authentication agent
-- grim — screenshots (`Print` key)
+- grim,slurp,swappy — screenshots (`Print` key)
 - network-manager (`nmcli`) — Wi-Fi menu (`wifi-menu.sh`)
 - wireplumber (`wpctl`) — audio input/output menus (`audio-menu.sh`) and the
   swaync mic slider
@@ -243,7 +243,7 @@ sudo apt update && sudo apt install terraform
 sudo apt install zsh tmux stow zsh-syntax-highlighting less cbonsai shfmt shellcheck lua-check libsecret-tools wl-clipboard xclip podman qemu-system-x86 qemu-utils virtiofsd gvproxy gdb git-lfs tree flatpak vim libnotify-bin
 
 # Sway window manager and related tools
-sudo apt install sway swayidle gtklock sddm imagemagick qml6-module-qt5compat-graphicaleffects waybar sway-notification-center wofi foot mate-polkit grim network-manager wireplumber bluez blueman keepassxc jq util-linux fonts-roboto-unhinted fonts-font-awesome
+sudo apt install sway swayidle gtklock sddm imagemagick qml6-module-qt5compat-graphicaleffects waybar sway-notification-center wofi foot mate-polkit grim slurp swappy network-manager wireplumber bluez blueman keepassxc jq util-linux fonts-roboto-unhinted fonts-font-awesome
 
 # swayr (LRU window switcher, auto-tiling, workspace re-layout) - not packaged for apt, install via cargo
 # (requires cargo-update/cargo-deny from the Prerequisites step above)

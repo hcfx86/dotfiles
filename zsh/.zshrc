@@ -36,7 +36,12 @@ case "$UNAME_STRING" in
 esac
 
 # Guarded: a machine that hasn't installed it yet shouldn't error on every shell.
-[[ -r ${_syntax_highlighting-} ]] && source "$_syntax_highlighting"
+# Second guard (_zsh_hl_loaded): re-sourcing .zshrc would otherwise re-wrap
+# already-wrapped ZLE widgets. The plugin doesn't support being loaded twice.
+if [[ -z ${_zsh_hl_loaded-} && -r ${_syntax_highlighting-} ]]; then
+    source "$_syntax_highlighting"
+    typeset -g _zsh_hl_loaded=1
+fi
 unset _syntax_highlighting
 
 # Default is fg=black,bold, which renders as unreadable dim gray. Must follow the source above.
@@ -46,12 +51,23 @@ if [ -f ~/.zsh_aliases ]; then
     . ~/.zsh_aliases
 fi
 
+# -U dedupes so re-sourcing this file doesn't stack the same dir (mirrors
+# `typeset -U path` in .zshenv). Must precede the fpath assignment below.
+typeset -U fpath
 fpath=("$DOTFILES/zsh/zsh-completions/src" $fpath)
 source "$DOTFILES/zsh/completion.zsh"
-source "$DOTFILES/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh"
+# Guard (see syntax-highlighting above): autosuggestions also wraps ZLE widgets,
+# so re-sourcing .zshrc must not load it a second time.
+if [[ -z ${_zsh_autosuggest_loaded-} ]]; then
+    source "$DOTFILES/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh"
+    typeset -g _zsh_autosuggest_loaded=1
+fi
 
 autoload -Uz vcs_info
 setopt prompt_subst
+
+# strftime -r (used by _prompt_awsume to parse AWSUME_EXPIRATION) and $EPOCHSECONDS.
+zmodload zsh/datetime
 
 zstyle ':vcs_info:*' enable git
 
@@ -76,7 +92,7 @@ _wn_set() {
     _wn_last=$1
     tmux rename-window "$1"
 }
-_wn_rename() { _wn_set "$1: ${(%):-%3~}" }
+_wn_rename() { _wn_set "$1: ${(%):-%3~}"; }
 
 function preexec() {
     timer=${timer:-$SECONDS}
@@ -166,6 +182,58 @@ _prompt_pathseg() {
     fi
 }
 
+# awsume sets AWSUME_PROFILE and AWSUME_EXPIRATION (local time,
+# "YYYY-mm-ddTHH:MM:SS") in this shell via `source awsume`. Both are plain env
+# vars, so this segment needs no subprocess. It's referenced from PS1 via $(...)
+# under prompt_subst, so the countdown refreshes on each prompt draw (Enter);
+# it doesn't tick live. strftime -r (zsh/datetime, loaded above) parses the
+# timestamp identically on macOS and Linux, avoiding the GNU/BSD `date` split.
+_prompt_awsume() {
+    [[ -z ${AWSUME_PROFILE} ]] && return
+
+    # Nerd Font AWS glyph (nf-dev-aws, U+E7AD) via codepoint escape so the source
+    # stays plain ASCII. The plain-Unicode cloud ☁ (U+2601) rendered undersized.
+    local g=$'\ue7ad'
+
+    if [[ -z ${AWSUME_EXPIRATION} ]]; then
+        # A profile with no expiration (e.g. plain credentials, no assumed role).
+        print -r -- "%F{green}${g} ${AWSUME_PROFILE}%f "
+        return
+    fi
+
+    local exp
+    if ! strftime -r -s exp "%Y-%m-%dT%H:%M:%S" "${AWSUME_EXPIRATION}" 2>/dev/null; then
+        # Unparseable timestamp: show the profile without a misleading countdown.
+        print -r -- "%F{green}${g} ${AWSUME_PROFILE}%f "
+        return
+    fi
+
+    local left=$((exp - EPOCHSECONDS))
+    # Expired: drop the segment entirely.
+    ((left <= 0)) && return
+
+    # Compact "1h23m" / "45m" / "30s".
+    local human
+    if ((left >= 3600)); then
+        human="$((left / 3600))h$(((left % 3600) / 60))m"
+    elif ((left >= 60)); then
+        human="$((left / 60))m"
+    else
+        human="${left}s"
+    fi
+
+    local body="${g} ${AWSUME_PROFILE} ${human}"
+    if ((left <= 600)); then
+        # <=10 min: red background, dark text — the loudest warning.
+        print -r -- "%K{red}%F{black}${body}%f%k "
+    elif ((left <= 1200)); then
+        # <=20 min: yellow text, normal background.
+        print -r -- "%F{yellow}${body}%f "
+    else
+        print -r -- "%F{green}${body}%f "
+    fi
+}
+
 precmd() {
     if [[ -n "$TMUX" ]]; then
         printf '\e]7;file://%s\a' "$PWD"
@@ -174,6 +242,7 @@ precmd() {
 
     PS1=$'%B%(?.%F{240}--.%F{red}!%?)%f '
     PS1+='$(_prompt_pathseg)'
+    PS1+='$(_prompt_awsume)'
 
     if [ $timer ]; then
         timer_show=$(($SECONDS - $timer))

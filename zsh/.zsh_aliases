@@ -136,11 +136,6 @@ tfi() { _ensure_awsume && terraform init "$@"; }
 tfp() { _ensure_awsume && terraform plan -lock=false "$@"; }
 tfa() { _ensure_awsume && terraform apply "$@"; }
 tfu() { _ensure_awsume && terraform get -update "$@"; }
-tg()  { _ensure_awsume && terragrunt "$@"; }
-tgi() { _ensure_awsume && terragrunt init "$@"; }
-tgp() { _ensure_awsume && terragrunt plan -lock=false "$@"; }
-tga() { _ensure_awsume && terragrunt apply "$@"; }
-tgu() { _ensure_awsume && terragrunt get -update "$@"; }
 
 alias curltime="curl -w \"@$HOME/.curl-format.txt\" -o /dev/null -s "
 

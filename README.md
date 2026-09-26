@@ -168,7 +168,6 @@ magick wallpaper/building.jpg -blur 0x50 -quality 85 -strip wallpaper/building-b
 
 - pipx
 - awsume
-- terragrunt
 - podman
 - wl-clipboard (Debian only)
 - secret-tool (Debian only)
@@ -250,7 +249,7 @@ sudo apt install sway swayidle gtklock sddm imagemagick qml6-module-qt5compat-gr
 cargo install swayr
 
 # Homebrew packages
-brew install neovim stylua lua-language-server bash-language-server prettier prettierd yamlfmt terraform-ls tflint ruff markdownlint-cli2 fzf ripgrep fd terragrunt tree-sitter-cli
+brew install neovim stylua lua-language-server bash-language-server prettier prettierd yamlfmt terraform-ls tflint ruff markdownlint-cli2 fzf ripgrep fd tree-sitter-cli
 
 # Node packages
 npm install --save-dev prettier prettier-plugin-go-template
@@ -267,7 +266,7 @@ brew install curl git zsh tmux stow zsh-syntax-highlighting lesspipe cbonsai tre
 brew install --cask wezterm
 
 # Development tools
-brew install neovim stylua lua-language-server bash-language-server prettier prettierd yamlfmt terraform-ls tflint ruff fzf ripgrep fd terragrunt tree-sitter-cli podman gdb
+brew install neovim stylua lua-language-server bash-language-server prettier prettierd yamlfmt terraform-ls tflint ruff fzf ripgrep fd tree-sitter-cli podman gdb
 
 # Node packages
 npm install --save-dev prettier prettier-plugin-go-template

@@ -64,6 +64,11 @@ bindsym $mod+Shift+d exec ~/.config/sway/scripts/reset-workspaces.sh
 # greeter's compositor so the login screen matches - see system/README.md.
 focus_follows_mouse no
 
+input "1133:49295:Logitech_G403_HERO_Gaming_Mouse" {
+    accel_profile "flat"      # Use "flat" to disable acceleration or "adaptive" for default
+    pointer_accel -0.2         # Adjust speed from -1.0 (slowest) to 1.0 (fastest)
+}
+
 # The default (yes) wraps only within a split container; at the workspace
 # edge focus still hops to the next physical output, which is jarring with
 # these outputs laid out edge-to-edge. "workspace" wraps at the workspace

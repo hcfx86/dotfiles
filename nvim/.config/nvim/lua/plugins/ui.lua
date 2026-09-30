@@ -1,6 +1,4 @@
--- Neovim 0.12's experimental cmdline/message UI, still behind a private module.
--- pcall so a rename on upgrade doesn't take the rest of this file (colorscheme,
--- cursor, gitsigns, lualine) down with it.
+-- Private module in 0.12; pcall so a rename doesn't break the rest of this file
 pcall(function()
 	require("vim._core.ui2").enable({ enable = true })
 end)
@@ -19,8 +17,7 @@ vim.o.background = "dark"
 
 vim.cmd.colorscheme("rose-pine")
 
--- Without a highlight group per mode the cursor inherits the terminal's colour
--- and the thin insert bar gets lost between characters.
+-- Per-mode groups: otherwise the thin insert bar gets lost between characters
 vim.opt.guicursor = {
 	"n-v-c-sm:block-Cursor",
 	"i-ci-ve:ver25-CursorInsert-blinkwait300-blinkon500-blinkoff400",
@@ -34,7 +31,7 @@ local function set_cursor_highlights()
 	vim.api.nvim_set_hl(0, "CursorReplace", { fg = palette.base, bg = palette.love })
 end
 
--- On ColorScheme so the colours follow the light/dark toggle below.
+-- On ColorScheme so the colours follow the light/dark toggle
 vim.api.nvim_create_autocmd("ColorScheme", {
 	group = vim.api.nvim_create_augroup("CursorHighlights", { clear = true }),
 	pattern = "rose-pine",
@@ -82,7 +79,7 @@ require("lualine").setup({
 	sections = {
 		lualine_c = {
 			"filename",
-			-- gitsigns populates this regardless of the virt_text setting above
+			-- populated even with virt_text off
 			function()
 				return vim.b.gitsigns_blame_line or ""
 			end,

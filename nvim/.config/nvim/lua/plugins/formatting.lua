@@ -20,11 +20,10 @@ require("nvim-treesitter").install({
 	"yaml",
 })
 
--- No `zsh` parser exists; bash's grammar covers the shared subset. Glob
--- qualifiers and `${(f)...}` are what it can't parse.
+-- No `zsh` parser exists; bash's covers most of it
 vim.treesitter.language.register("bash", "zsh")
 
--- pcall: no parser installed for this filetype is the normal case, not an error
+-- pcall: most filetypes have no parser
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("TreesitterStart", { clear = true }),
 	callback = function()
@@ -35,20 +34,12 @@ vim.api.nvim_create_autocmd("FileType", {
 vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 vim.o.foldmethod = "expr"
 local function expand_tabs(text, width)
-	-- Extra parens: gsub also returns a count, and these go straight into a
-	-- chunk table. Virtual text has no tab stops to align against.
+	-- Virtual text has no tab stops
 	return (text:gsub("\t", string.rep(" ", width)))
 end
 
--- Returning a list draws the fold line as overlay virtual text (0.10+), which is
--- the only way to get highlighting and a line count at once: `foldtext = ""`
--- renders the real line but can't append anything, and the builtin foldtext()
--- counts the lines but flattens everything to `Folded` and drops indentation.
---
--- vim.lsp.foldtext() hands back the server's collapsedText where there is one
--- and getline() where there isn't, so comparing it against the buffer line is
--- what distinguishes a real summary from that fallback. Calling it with no
--- server attached is safe -- it takes the same getline path.
+-- A chunk list is the only foldtext with both highlighting and a line count.
+-- vim.lsp.foldtext() returns the line itself when the server has no summary.
 local function foldtext()
 	local buf = vim.api.nvim_get_current_buf()
 	local first = vim.v.foldstart
@@ -60,9 +51,7 @@ local function foldtext()
 		return { { summary, "Folded" }, tally }
 	end
 
-	-- One capture lookup per byte, merging the runs that share one. Only folds
-	-- currently closed and on screen are ever evaluated, so the cost is per
-	-- redraw of a handful of lines.
+	-- Per-byte capture lookup is fine: only closed folds on screen are evaluated
 	local chunks = {}
 	local group, text
 	for col = 1, #line do
@@ -126,7 +115,7 @@ conform.setup({
 	},
 })
 
-vim.keymap.set({ "n", "v" }, "<leader>mp", function()
+vim.keymap.set({ "n", "x" }, "<leader>mp", function()
 	conform.format({
 		lsp_format = "fallback",
 		timeout_ms = 5000,

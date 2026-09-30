@@ -27,11 +27,7 @@ vim.o.whichwrap = "bs<>[]hl" -- allow these keys to move across line boundaries
 vim.o.updatetime = 250
 vim.o.timeoutlen = 300
 
--- Fallbacks only: blink.cmp draws its own menu and never reads 'completeopt'
--- (it just saves and restores it), and owns the cmdline. These shape the native
--- ins-completion modes (<C-x><C-f> and friends) and the native wildmenu, so that
--- anything blink doesn't handle -- or everything, if it's disabled -- behaves the
--- same way.
+-- Fallbacks for native completion and the wildmenu; blink ignores these.
 vim.o.completeopt = "menuone,noinsert,popup,fuzzy"
 vim.o.wildmode = "longest:full,full"
 vim.o.wildoptions = "pum,fuzzy"
@@ -43,15 +39,17 @@ vim.o.splitright = true
 
 vim.o.pumheight = 10
 
-vim.opt.shortmess:append("c") -- suppress ins-completion-menu messages
-vim.opt.iskeyword:append("-") -- treat hyphenated words as one word in searches
-vim.opt.runtimepath:remove("/usr/share/vim/vimfiles") -- keep vim plugins separate in case vim is still used
+-- Matches fzf-lua's default, so every float looks the same
+vim.o.winborder = "rounded"
+
+vim.opt.shortmess:append("c")
+vim.opt.iskeyword:append("-")
+vim.opt.runtimepath:remove("/usr/share/vim/vimfiles") -- keep Vim's plugins out
 
 vim.o.foldlevel = 99 -- folds available but open on entry
 vim.opt.fillchars:append({ fold = ">" })
 
--- gotmpl for blueprint repos; *.ext.tmpl takes the filetype of ext, so
--- foo.json.tmpl -> json
+-- gotmpl for blueprint repos; foo.json.tmpl takes json's filetype
 vim.filetype.add({
 	extension = {
 		gotmpl = "gotmpl",

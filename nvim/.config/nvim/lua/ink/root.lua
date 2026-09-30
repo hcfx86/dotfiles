@@ -1,6 +1,4 @@
--- Every lookup here walks the filesystem upward or shells out, and the callers
--- sit on hot paths (BufEnter, tabline redraws, every picker), so results are
--- memoised per directory and dropped when the cwd moves.
+-- Memoised per directory: callers sit on hot paths (BufEnter, tabline, pickers).
 local M = {}
 
 local git_cache = {}
@@ -11,7 +9,7 @@ local function dir_of(path)
 	return vim.fn.fnamemodify(path, ":p:h")
 end
 
---- Returns the git root containing `path` (file or directory), or nil.
+--- Git root containing `path`, or nil.
 function M.git(path)
 	local dir = dir_of(path)
 	if git_cache[dir] == nil then
@@ -20,9 +18,8 @@ function M.git(path)
 	return git_cache[dir] or nil
 end
 
--- Terraform and this config come first: their markers sit below the git root and
--- staying inside the module is the point. The language markers only get reached
--- outside a repo, where there is no better guess.
+-- Terraform and this config first: their markers sit below the git root.
+-- Language markers only matter outside a repo.
 local function find_project(dir, path)
 	return vim.fs.root(dir, { ".terraform", ".terraform.lock.hcl" })
 		or vim.fs.root(dir, { "nvim-pack-lock.json" })
@@ -39,7 +36,7 @@ local function find_project(dir, path)
 		or vim.fn.getcwd()
 end
 
---- Returns the project root containing `path`, falling back to the cwd.
+--- Project root containing `path`, falling back to the cwd.
 function M.project(path)
 	local dir = dir_of(path)
 	if project_cache[dir] == nil then
@@ -48,16 +45,14 @@ function M.project(path)
 	return project_cache[dir]
 end
 
---- Returns the submodule paths of the repo containing `path`, relative to its
---- root. Empty outside a repo.
+--- Submodule paths relative to the repo root; empty outside a repo.
 function M.submodules(path)
 	local root = M.git(path)
 	if not root then
 		return {}
 	end
 	if submodule_cache[root] == nil then
-		-- Blocking and spawns a shell per submodule, so it must not run on
-		-- every picker invocation - cache per repo root instead.
+		-- Blocking, one shell per submodule: hence the cache
 		local paths = vim.fn.systemlist({ "git", "-C", root, "submodule", "--quiet", "foreach", "echo $sm_path" })
 		submodule_cache[root] = vim.v.shell_error == 0 and paths or {}
 	end

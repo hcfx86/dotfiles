@@ -15,9 +15,7 @@ lint.linters_by_ft = {
 	go = { "golangcilint" },
 }
 
--- try_lint() raises if a linter's binary is missing, and these are installed per
--- machine. Filtering beats pcall: it keeps real errors visible, and inside a
--- FileType autocmd an uncaught one aborts the rest of filetype detection.
+-- Only installed linters: a missing binary would warn on every buffer.
 local function lint_installed()
 	local installed = vim.tbl_filter(function(name)
 		local cmd = (lint.linters[name] or {}).cmd
@@ -29,9 +27,7 @@ local function lint_installed()
 	end
 end
 
--- FileType is the point the linter list becomes resolvable, and it fires once
--- per buffer rather than per window switch. Not InsertLeave either -- nvim-lint
--- hands these linters a path, so before a write they re-report the on-disk copy.
+-- Not BufEnter (every window switch) or InsertLeave (linters read the on-disk file)
 vim.api.nvim_create_autocmd({ "FileType", "BufWritePost" }, {
 	group = vim.api.nvim_create_augroup("Lint", { clear = true }),
 	callback = lint_installed,
@@ -40,8 +36,7 @@ vim.api.nvim_create_autocmd({ "FileType", "BufWritePost" }, {
 
 vim.keymap.set("n", "<leader>l", lint_installed, { desc = "Trigger linting for current file" })
 
--- Wrapped by hand: virtual_lines puts the whole message on one line, which runs
--- off-screen for the long ones (tflint, golangci-lint).
+-- virtual_lines doesn't wrap, and tflint/golangci-lint messages run off-screen
 local function wrap(message, max_width)
 	local lines, current = {}, ""
 	for word in message:gmatch("%S+") do
@@ -86,7 +81,6 @@ vim.keymap.set("n", "<leader>cd", function()
 	vim.notify("Copied diagnostic(s) to clipboard", vim.log.levels.INFO)
 end, { desc = "Copy diagnostic to clipboard" })
 
--- Here rather than in the LspAttach block: nvim-lint is a diagnostic producer
--- too, so these work in buffers no language server ever attaches to.
+-- Global, not in LspAttach: nvim-lint produces diagnostics without a server
 vim.keymap.set("n", "<leader>cl", fzf.diagnostics_document, { desc = "List diagnostics in file" })
 vim.keymap.set("n", "<leader>cL", fzf.diagnostics_workspace, { desc = "List diagnostics in workspace" })

@@ -10,8 +10,7 @@ vim.keymap.set("n", "N", "Nzzzv", { desc = "Find previous occurrence of search" 
 
 vim.keymap.set("n", "<Tab>", "<cmd>bnext<cr>", { desc = "Switch to next buffer" })
 vim.keymap.set("n", "<S-Tab>", "<cmd>bprev<cr>", { desc = "Switch to previous buffer" })
--- `confirm`, not `!`: one keystroke while the buffer is clean, a prompt rather
--- than a silent discard once it isn't.
+-- confirm, not !: prompt rather than silently discard changes
 vim.keymap.set("n", "<leader>xb", "<cmd>confirm bdelete<cr>", { desc = "Close buffer" })
 vim.keymap.set("n", "<leader>b", "<cmd>enew<cr>", { desc = "Open new buffer" })
 
@@ -20,20 +19,20 @@ vim.keymap.set("n", "<leader>h", "<C-w>s", { desc = "Split horizontal" })
 vim.keymap.set("n", "<leader>se", "<C-w>=", { desc = "Reset split sizes" })
 vim.keymap.set("n", "<leader>xs", "<cmd>close<cr>", { desc = "Close split" })
 
-vim.keymap.set("v", "<", "<gv", { desc = "Indent left" })
-vim.keymap.set("v", ">", ">gv", { desc = "Indent right" })
-vim.keymap.set("v", "p", '"_dP', { desc = "Paste without yanking underlying text" })
+-- "x", not "v": "v" includes Select mode, where snippet placeholders are typed over
+vim.keymap.set("x", "<", "<gv", { desc = "Indent left" })
+vim.keymap.set("x", ">", ">gv", { desc = "Indent right" })
+vim.keymap.set("x", "p", "P", { desc = "Paste without yanking underlying text" })
 
 vim.keymap.set("n", "gl", "`.", { desc = "Jump to the last change in the file" })
 
--- Recentre when paging so the cursor doesn't end up at a screen edge
 vim.keymap.set("n", "<C-d>", "<C-d>zz", { desc = "Half page down" })
 vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "Half page up" })
 vim.keymap.set("n", "<C-f>", "<C-f>zz", { desc = "Page down" })
 vim.keymap.set("n", "<C-b>", "<C-b>zz", { desc = "Page up" })
 
-vim.keymap.set({ "n", "v" }, "<C-up>", "<C-y>", { desc = "Move screen up one line" })
-vim.keymap.set({ "n", "v" }, "<C-down>", "<C-e>", { desc = "Move screen down one line" })
+vim.keymap.set({ "n", "x" }, "<C-up>", "<C-y>", { desc = "Move screen up one line" })
+vim.keymap.set({ "n", "x" }, "<C-down>", "<C-e>", { desc = "Move screen down one line" })
 
 vim.keymap.set("n", "<leader>w", function()
 	vim.o.wrap = not vim.o.wrap

@@ -15,6 +15,15 @@ linting, formatting, and AI features. Leader key is `<Space>`. Local leader is `
 | `<` / `>`    | Visual | Indent left / right                      |
 | `gl`         | Normal | Jump to last change                      |
 | `<C-up/down>`| Nor/Vis| Move screen up / down one line           |
+| `<leader>tm` | Normal | Toggle markdown rendering (conceal)      |
+| `gx`         | Normal | Markdown: follow link under cursor       |
+
+Markdown "rendering" is Neovim's own tree-sitter conceal (`conceallevel=2`, on
+by default); no plugin. In markdown `gx` opens URLs in the browser and relative
+file or directory links in a buffer (resolved from the file's directory). A
+`#anchor` jumps to the heading with that GitHub-style slug, in the linked file or
+the current one (`[x](#section)`); `<C-o>` jumps back. Elsewhere it is the stock
+`gx`.
 
 The winbar (`lua/ink/winbar.lua`) shows where the cursor is, since the filename is
 already on the tabline and statusline: the enclosing scopes from tree-sitter
@@ -135,7 +144,7 @@ inline only while the menu is closed, so the two never show the same text.
 | `K`          | Normal | Hover documentation                      |
 | `gd`         | Normal | Go to definition (Fzf-Lua)               |
 | `gD`         | Normal | Go to declaration                        |
-| `gr`         | Normal | Go to references (Fzf-Lua)               |
+| `grr`        | Normal | Go to references (Fzf-Lua)               |
 | `gI`         | Normal | Go to implementation (Fzf-Lua)           |
 | `<leader>ss` | Normal | Find symbol in file (Fzf-Lua)            |
 | `<leader>sS` | Normal | Find symbol in project (Fzf-Lua)         |

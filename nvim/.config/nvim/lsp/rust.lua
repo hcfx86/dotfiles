@@ -17,7 +17,7 @@ return {
 			},
 			diagnostics = {
 				enable = true,
-				experimental = { enable = true },
+				experimental = { enable = false },
 			},
 			workspace = {
 				symbol = {

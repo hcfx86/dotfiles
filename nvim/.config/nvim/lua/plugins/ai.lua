@@ -41,15 +41,12 @@ local function detect_provider()
 	return acp_bridges[1].provider
 end
 
--- agentic.nvim has no "position depends on window shape" option, and ChatWidget
--- reads Config.windows.position only at session-creation time, so a session
--- already on screen has to be rotated into place separately. rotate_layout takes
--- a same-value 2-element list to avoid its single-layout warning.
--- Terminal cells are roughly twice as tall as wide, so columns > lines * 2 is
--- the point a window reads as wide rather than tall.
+-- No shape-aware position option upstream, so track it ourselves; an on-screen
+-- session needs an explicit rotate_layout (same-value pair dodges its warning).
 local last_position = nil
 
 local function preferred_position()
+	-- Cells are ~2x taller than wide, so columns > lines*2 means a wide window
 	return (vim.o.columns > vim.o.lines * 2) and "right" or "bottom"
 end
 
@@ -95,10 +92,8 @@ local function notify_unfocused(title, body)
 	vim.system({ "notify-send", "--app-name=agentic", title, body })
 end
 
--- Keyed by session_state object identity rather than session_key, so both
--- chat_header (only ever gets a session_state) and the lualine component
--- (goes through widget.session_state) can check it without extra lookups.
--- The hooks are the only public signal for "agent is busy".
+-- Keyed by session_state identity so both chat_header and the lualine component
+-- can check it; the busy hooks are the only public "agent is working" signal.
 local working = {}
 
 -- Hooks only carry session_key, so resolve the matching session_state through
@@ -128,9 +123,8 @@ local LIMIT_ORDER = {
 	{ key = "seven_day_sonnet", label = "7d sonnet" },
 }
 
--- Unspecified upstream: utilization is treated as a fraction when <= 1, and
--- resetsAt as unix seconds unless it is large enough to be milliseconds.
--- Returns the winbar chip, or "" when nothing is known.
+-- Upstream leaves units unspecified: treat utilization as a fraction when <= 1,
+-- and resetsAt as unix seconds unless large enough to be milliseconds.
 local function format_rate_limits()
 	local out = {}
 	local warn = false
@@ -148,9 +142,8 @@ local function format_rate_limits()
 				warn = warn or info.status ~= "allowed" or pct >= 80
 				local text = ("%s %d%%%%"):format(limit.label, math.floor(pct + 0.5))
 				if resets_in then
-					-- ↻ is an ambiguous-width glyph: some terminals draw it a cell
-					-- wider than Neovim's column model expects, which without a
-					-- gap here runs the digit that follows into it.
+					-- ↻ is ambiguous-width; some terminals draw it a cell wider than
+					-- Neovim expects, so the space keeps the next digit off it.
 					text = text
 						.. (" ↻ %dh%02dm"):format(math.floor(resets_in / 3600), math.floor(resets_in % 3600 / 60))
 				end
@@ -164,12 +157,9 @@ local function format_rate_limits()
 	return (warn and "%#AgenticUsageWarn#" or "%#AgenticUsage#") .. " " .. table.concat(out, "  ") .. " %#AgenticTitle#"
 end
 
--- Fed to agentic.nvim's own renderer via the `headers.chat` hook rather than
--- written to `winbar` directly: window_decoration caches its "has a line plugin
--- claimed this window?" check once per plugin lifetime, so an independent writer
--- races it and flickers. Riding its pipeline also keeps this fresh through the
--- existing schedule_header_refresh() calls. ink/winbar.lua leaves these two
--- windows alone for the same reason.
+-- Fed through agentic's `headers.chat` hook, not written to `winbar` directly:
+-- window_decoration caches its ownership check, so an independent writer races
+-- it and flickers. ink/winbar.lua leaves these two windows alone for this reason.
 local function chat_header(_, session_state)
 	if session_state == nil then
 		return "starting…"
@@ -199,10 +189,8 @@ local function chat_header(_, session_state)
 			.. " %#AgenticTitle#"
 	end
 
-	-- `%<` marks rate limits + context as never-truncate: without it, Vim's
-	-- default truncate-from-the-start (see :h 'statusline') cuts into whichever
-	-- of the two chips happens to be widest that redraw, making them appear to
-	-- alternate in the chat window's narrow winbar.
+	-- `%<` marks the rate-limit and context chips never-truncate; without it
+	-- Vim's truncate-from-the-start cuts into whichever chip is widest.
 	return format_rate_limits() .. context_chip .. "%< " .. table.concat(parts, "  ")
 end
 
@@ -252,9 +240,9 @@ agentic.setup({
 	},
 })
 
-vim.keymap.set({ "n", "v" }, "<leader>a", agentic.toggle, { desc = "Toggle Agentic chat" })
+vim.keymap.set({ "n", "x" }, "<leader>a", agentic.toggle, { desc = "Toggle Agentic chat" })
 vim.keymap.set(
-	{ "n", "v" },
+	{ "n", "x" },
 	"<leader>ca",
 	agentic.add_selection_or_file_to_context,
 	{ desc = "Add selection or file to Agentic context" }
@@ -315,19 +303,16 @@ local function working_component()
 	return (state and working[state]) and "working…" or ""
 end
 
--- Indirection needed because lualine creates component highlights before the
--- per-mode section ones, and `:hi link` to a group that doesn't exist yet fails
--- silently. nvim_set_hl does allow a forward link. Re-applied on ColorScheme
--- because a colorscheme load clears user highlights.
+-- Forward-linking via nvim_set_hl: lualine builds component highlights before the
+-- per-mode ones, so `:hi link` to a not-yet-defined group fails silently. Redone
+-- on ColorScheme since loading a scheme clears user highlights.
 local function set_agentic_highlights()
 	-- Fixed to command mode's colors (not the current mode's) as a permanent AI badge
 	vim.api.nvim_set_hl(0, "AgenticModel", { link = "lualine_a_command" })
 	vim.api.nvim_set_hl(0, "AgenticContextWarn", { link = "DiagnosticWarn" })
 
-	-- The chat winbar sits on agentic.nvim's AgenticTitle background. A plain
-	-- `link` to a Diagnostic* group leaves bg unset, which falls back to WinBar's
-	-- own background rather than the surrounding chip -- a mismatched patch.
-	-- Read AgenticTitle's bg rather than hardcoding its hex so it tracks their theme.
+	-- These chips sit on AgenticTitle's bg; a plain link leaves bg unset and falls
+	-- back to WinBar's, a mismatched patch. Read the bg so it tracks their theme.
 	local title_bg = vim.api.nvim_get_hl(0, { name = "AgenticTitle" }).bg
 	local function fg_on_title_bg(diagnostic_group)
 		return { fg = vim.api.nvim_get_hl(0, { name = diagnostic_group, link = false }).fg, bg = title_bg }
@@ -344,13 +329,10 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 	callback = set_agentic_highlights,
 })
 
--- Spelled out in full because an extension's `sections` replaces the
--- statusline wholesale. Branch and blame are dropped on purpose: these
--- buffers aren't files under version control. The provider takes filename's
--- usual lualine_c slot (and its plain, no-color styling) since it's the
--- closest thing these buffers have to one. `lualine_x` varies per caller:
--- AgenticChat leaves the working chip out, since chat_header already shows
--- it in that window's winbar.
+-- Spelled out in full because an extension's `sections` replaces the statusline
+-- wholesale. Branch and blame are dropped: these buffers aren't versioned files.
+-- The provider takes filename's plain lualine_c slot. `lualine_x` varies per
+-- caller: AgenticChat omits the working chip, since chat_header already shows it.
 local function agentic_sections(lualine_x)
 	return {
 		lualine_a = { { model_component, color = "AgenticModel" }, "mode" },
@@ -383,30 +365,26 @@ lualine.setup({
 })
 
 require("blink.cmp").setup({
-	-- <Tab> accepts the selected item, falling through to snippet_forward when a
-	-- snippet is active and to a literal Tab when no menu is open. Selection is
-	-- preselected, so the top item is accepted without arrowing to it first.
+	-- <Tab> accepts the top item (preselected, so no arrowing), else jumps a
+	-- snippet stop, else a literal Tab.
 	keymap = {
 		preset = "super-tab",
 		-- super-tab drops <C-y>; re-add it since it still works as an accept
 		-- key while a snippet is being filled in.
 		["<C-y>"] = { "select_and_accept", "fallback" },
 	},
+	-- Borders come from 'winborder'
 	completion = {
-		menu = { border = "rounded" },
-		documentation = { auto_show = true, window = { border = "rounded" } },
+		documentation = { auto_show = true },
 		-- Without show_with_menu the inline preview and the menu's selected row
 		-- render the same text at once, two lines apart.
 		ghost_text = { enabled = true, show_with_menu = false },
 	},
 
-	-- Off by default. Unlike Neovim's native insert-mode <C-S>, which is a
-	-- one-shot popup, this tracks the active parameter as the cursor moves
-	-- through the argument list. show_on_insert covers returning to a call that
-	-- is already half-typed; the built-in trigger only fires right after a `(`.
+	-- Off by default. Unlike native <C-S>, this tracks the active parameter as the
+	-- cursor moves; show_on_insert re-shows it on returning to a half-typed call.
 	signature = {
 		enabled = true,
-		window = { border = "rounded" },
 		trigger = { show_on_insert = true },
 	},
 
@@ -419,13 +397,12 @@ require("blink.cmp").setup({
 	sources = {
 		default = { "lsp", "path", "snippets", "buffer", "emoji" },
 		providers = {
-			-- Bodies live in ../../snippets/<filetype>.json, keyed by filename.
-			-- friendly-snippets isn't installed, so that directory is the only place
-			-- they come from.
+			-- Bodies live in ../../snippets/<filetype>.json; friendly-snippets
+			-- isn't installed, so that directory is the only source.
 			snippets = {
 				opts = {
-					-- Most of sh.json is valid zsh. Nothing maps to `bash`: both a
-					-- `.bash` extension and a bash shebang resolve to filetype `sh`.
+					-- sh.json is valid zsh. Nothing maps to `bash`: a `.bash`
+					-- extension and a bash shebang both resolve to filetype `sh`.
 					extended_filetypes = { zsh = { "sh" } },
 				},
 			},
@@ -437,8 +414,8 @@ require("blink.cmp").setup({
 					return 0
 				end,
 			},
-			-- Restricted to prose filetypes because most languages use `:` for method
-			-- calls and type annotations; <leader>e covers everywhere else.
+			-- Prose filetypes only, since most languages use `:` for calls and type
+			-- annotations; <leader>e covers everywhere else.
 			emoji = {
 				module = "blink-emoji",
 				name = "Emoji",

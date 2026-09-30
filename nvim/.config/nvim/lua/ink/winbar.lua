@@ -1,26 +1,22 @@
 local root = require("ink.root")
 local statusline = require("ink.statusline")
 
--- The filename already lives on the tabline and statusline, so the winbar shows
--- where the cursor is instead: the enclosing scopes in code, the directory in
--- Oil, and the directory of the file when there is no scope to show.
+-- The filename is already on the tabline and statusline, so this shows scope.
 
 local M = {}
 
---- Filetypes whose plugin renders its own winbar. Windows showing one are left
---- untouched. Registered by that plugin's own config (see plugins/ai.lua).
+--- Filetypes whose plugin draws its own winbar (registered in plugins/ai.lua).
 M.plugin_owned = {}
 
---- Filetypes that should reserve no winbar row at all. Registered the same way.
+--- Filetypes that get no winbar row at all.
 M.hidden = {}
 
 local SEP = " › "
 local MAX_CRUMBS = 4
 local MAX_NAME = 40
 
--- Node types are grammar-specific, so match by substring instead of listing
--- every language's names. An unnamed hit (anonymous function, python's root
--- `module`) is dropped later, when no name can be resolved.
+-- Substrings, since node types are grammar-specific. Unnamed hits are dropped
+-- later, when no name resolves.
 local SCOPE_KINDS = {
 	"function",
 	"method",
@@ -50,7 +46,7 @@ local function matches_any(text, needles)
 end
 
 local function is_scope(node_type, filetype)
-	-- too generic to match by substring: `block` is a loop body in most grammars
+	-- `block` alone is a loop body in most grammars
 	if node_type == "section" or (node_type == "block" and HCL_FILETYPES[filetype]) then
 		return true
 	end
@@ -117,8 +113,7 @@ local function truncate(text)
 	return vim.fn.strcharpart(text, 0, MAX_NAME - 1) .. "…"
 end
 
---- Enclosing scopes of the window's cursor, outermost first; nil when there is no
---- parser or the cursor sits at the top level.
+--- Enclosing scopes, outermost first; nil without a parser or at top level.
 local function scope_crumbs(winid, bufnr)
 	if not vim.treesitter.highlighter.active[bufnr] then
 		return nil
@@ -145,7 +140,7 @@ local function scope_crumbs(winid, bufnr)
 		return nil
 	end
 
-	-- keep the innermost scopes; the outer ones are the first to go when narrow
+	-- when narrow, the outer scopes go first
 	if #crumbs > MAX_CRUMBS then
 		crumbs = { "…", unpack(crumbs, #crumbs - MAX_CRUMBS + 1) }
 	end
@@ -156,8 +151,7 @@ local function path_crumbs(path)
 	return vim.split(path, "/", { trimempty = true })
 end
 
---- Directory of the file, relative to its git root (prefixed by the repo name),
---- or `~`-shortened outside a repo.
+--- Relative to the git root (prefixed by the repo name), else `~`-shortened.
 local function directory_crumbs(bufnr)
 	local name = vim.api.nvim_buf_get_name(bufnr)
 	if name == "" then
@@ -197,9 +191,7 @@ local function render(crumbs)
 	return " " .. statusline.escape(table.concat(crumbs, SEP)) .. " "
 end
 
---- Whether this buffer has anything to put on a winbar. Oil is `acwrite` and
---- quickfix shows its title; the remaining special buftypes -- help, terminal,
---- prompts, scratch -- have no file to derive crumbs from.
+--- Special buftypes other than Oil (acwrite) and quickfix have no crumbs.
 local function has_crumbs(bufnr)
 	local filetype = vim.bo[bufnr].filetype
 	if M.hidden[filetype] then
@@ -209,7 +201,7 @@ local function has_crumbs(bufnr)
 	return filetype == "oil" or buftype == "" or buftype == "quickfix"
 end
 
--- Evaluated per window, so it reads the window being drawn, not the current one.
+-- Uses statusline_winid: evaluated per window, not for the current one.
 function _G.InkWinbar()
 	local winid = vim.g.statusline_winid
 	local bufnr = vim.api.nvim_win_get_buf(winid)
@@ -226,18 +218,12 @@ function _G.InkWinbar()
 	return render(scope_crumbs(winid, bufnr) or directory_crumbs(bufnr))
 end
 
--- Granted per window rather than set as a single global default: 'winbar' is
--- global-local, so an empty *local* value defers to the global one, and a
--- non-empty global would reserve a row in every window that has nothing to
--- show. An expression that renders empty costs a row just the same, which is
--- why M.hidden and has_crumbs blank the option outright rather than returning
--- "" from InkWinbar.
+-- Per window, not global: an empty local 'winbar' defers to the global one, and
+-- even an empty-rendering expression reserves a row.
 local function sync_winbar()
 	for _, win in ipairs(vim.api.nvim_list_wins()) do
 		local bufnr = vim.api.nvim_win_get_buf(win)
-		-- floats include Nvim's own cmdline/message windows (filetype msg/dialog/
-		-- cmd/pager), which are only 1-2 lines tall: forcing a winbar row onto one
-		-- of those leaves no room for its content and throws E36.
+		-- Skip floats: ui2's 1-2 line cmdline/message windows throw E36 with a winbar
 		local skip = vim.api.nvim_win_get_config(win).relative ~= "" or M.plugin_owned[vim.bo[bufnr].filetype]
 		if not skip then
 			if not has_crumbs(bufnr) then
@@ -258,8 +244,7 @@ vim.api.nvim_create_autocmd({ "BufWinEnter", "WinEnter", "TabEnter" }, {
 })
 sync_winbar()
 
--- The winbar isn't redrawn on cursor movement by itself, so a scope change
--- would show up late. CursorHold fires after 'updatetime' of idling.
+-- The winbar doesn't redraw on cursor movement by itself
 vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 	group = vim.api.nvim_create_augroup("InkWinbar", { clear = true }),
 	callback = function()

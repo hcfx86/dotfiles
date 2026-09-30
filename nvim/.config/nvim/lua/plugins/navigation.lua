@@ -10,10 +10,8 @@ local fzf = require("fzf-lua")
 local oil = require("oil")
 local root = require("ink.root")
 
--- Stands in for nvim-web-devicons, which lualine, fzf-lua, which-key and blink
--- all reach for by name. Must run before they load. Bonus over the real thing:
--- mini.icons derives its highlights from the colorscheme, so icons follow
--- rose-pine through the light/dark toggle.
+-- Stands in for nvim-web-devicons, and its highlights follow the colorscheme.
+-- Must run before lualine, fzf-lua, which-key and blink load.
 local icons = require("mini.icons")
 icons.setup()
 icons.mock_nvim_web_devicons()
@@ -24,10 +22,8 @@ require("which-key").setup({
 
 fzf.setup({
 	files = {
-		-- Git icons are matched against paths relative to the picker's cwd, so the
-		-- default repo-root-relative output draws none from a subdirectory. Must
-		-- live here, not in a per-call opt: the child process that does entry
-		-- processing reads this from the config, not from the call.
+		-- Relative paths, or git icons don't match from a subdirectory. Must be in
+		-- setup: the entry-processing child reads the config, not per-call opts.
 		git_status_cmd = {
 			"git",
 			"-c",
@@ -41,14 +37,13 @@ fzf.setup({
 	},
 })
 
--- Also upgrades other plugins' prompts, e.g. agentic.nvim's `\m` model selector.
+-- Also covers other plugins' prompts, e.g. agentic.nvim's `\m`
 fzf.register_ui_select()
 
 oil.setup({
 	default_file_explorer = true,
 	win_options = {
-		-- oil-git-status.nvim draws the index in the left column, the working tree
-		-- in the right one.
+		-- left column: index, right: working tree (oil-git-status)
 		signcolumn = "yes:2",
 	},
 	view_options = {
@@ -63,8 +58,6 @@ oil.setup({
 	float = {
 		max_width = math.floor(vim.o.columns * 0.66),
 		max_height = math.floor(vim.o.lines * 0.66),
-		-- Match fzf-lua's default winopts.border so floating pickers look consistent.
-		border = "rounded",
 	},
 	keymaps = {
 		["<Esc><Esc>"] = { "actions.close", mode = "n" },
@@ -73,8 +66,7 @@ oil.setup({
 
 require("oil-git-status").setup()
 
--- Scheduled and guarded because OilEnter also fires for buffers that aren't the
--- current one yet.
+-- Guarded: OilEnter also fires for buffers that aren't current yet
 vim.api.nvim_create_autocmd("User", {
 	group = vim.api.nvim_create_augroup("OilPreview", { clear = true }),
 	pattern = "OilEnter",
@@ -98,8 +90,7 @@ local function submodules()
 	return root.submodules(vim.api.nvim_buf_get_name(0))
 end
 
--- fd and rg only read the outer repo's ignore files, so submodules (vendored
--- trees, usually large) would flood the pickers.
+-- fd and rg only read the outer repo's ignore files, so exclude submodules
 local function submodule_excludes()
 	local fd, rg = {}, {}
 	for _, sub in ipairs(submodules()) do
@@ -132,8 +123,7 @@ vim.keymap.set("n", "<leader><space>", fzf.buffers, { desc = "Fuzzy find open bu
 vim.keymap.set("n", "<leader>gf", function()
 	local pathspecs = {}
 	for _, sub in ipairs(submodules()) do
-		-- Quoted because fzf-lua hands `cmd` to `sh`, where the parens in
-		-- `:(exclude)` are a syntax error.
+		-- Quoted: fzf-lua runs `cmd` through sh, which chokes on `:(exclude)`
 		table.insert(pathspecs, vim.fn.shellescape(":(exclude)" .. sub))
 	end
 	fzf.git_files({ cmd = "git ls-files --exclude-standard -- . " .. table.concat(pathspecs, " ") })

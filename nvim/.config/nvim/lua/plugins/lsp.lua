@@ -1,28 +1,13 @@
 local fzf = require("fzf-lua")
 
--- Blink owns the completion capabilities, so start from its set and add ours on
--- top. vim.lsp.completion.enable() stays off for the same reason.
-vim.lsp.config("*", {
-	capabilities = vim.tbl_deep_extend("force", require("blink.cmp").get_lsp_capabilities(nil, true), {
-		textDocument = {
-			semanticTokens = {
-				multilineTokenSupport = true,
-			},
-		},
-	}),
-})
+-- Capabilities come from blink.cmp's plugin/ file; blink owns completion.
 
--- Each name resolves to the matching lsp/<name>.lua
 vim.lsp.enable({
 	"luals",
 	"rust",
 	"gopls",
 	"bashls",
 	"terraform",
-})
-
-vim.diagnostic.config({
-	float = { border = "rounded" },
 })
 
 vim.api.nvim_create_autocmd("LspAttach", {
@@ -42,13 +27,10 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		end
 
 		if client:supports_method("textDocument/foldingRange") then
-			-- setlocal-scoped so the expression doesn't follow this window into
-			-- the next buffer opened in it
+			-- Window-local so it doesn't follow the window into the next buffer
 			vim.wo[0][0].foldexpr = "v:lua.vim.lsp.foldexpr()"
 			vim.wo[0][0].foldmethod = "expr"
-			-- foldtext stays global: vim.lsp.foldtext() returns a bare string, so
-			-- setting it here would drop highlighting and the line count. The
-			-- global one in plugins/formatting calls it and keeps both.
+			-- foldtext stays global: vim.lsp.foldtext() alone drops highlighting
 		end
 
 		if client:supports_method("textDocument/documentSymbol") then
@@ -56,13 +38,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		end
 
 		if client:supports_method("workspace/symbol") then
-			-- The live variant re-queries the server on every keystroke instead of
-			-- fuzzy-filtering one up-front dump, which is what servers that cap their
-			-- result count (gopls, rust-analyzer) actually expect.
-			--
-			-- cwd_only drops hits from outside the project: servers happily answer
-			-- with symbols from their dependency caches (~/.cargo, ~/.rustup,
-			-- GOPATH/pkg/mod), which bury the ones we came for.
+			-- Live: gopls and rust-analyzer cap results, so re-query per keystroke.
+			-- cwd_only keeps out ~/.cargo, ~/.rustup and GOPATH/pkg/mod.
 			local root = client.root_dir
 
 			vim.keymap.set("n", "<leader>sS", function()
@@ -71,15 +48,16 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		end
 
 		vim.keymap.set("n", "gd", fzf.lsp_definitions, { buffer = bufnr, desc = "Go to definition" })
-		vim.keymap.set("n", "gr", fzf.lsp_references, { buffer = bufnr, desc = "Find references" })
+		-- grr, not gr: gr would make Neovim's gr* maps wait out 'timeoutlen'
+		vim.keymap.set("n", "grr", fzf.lsp_references, { buffer = bufnr, desc = "Find references" })
 		vim.keymap.set("n", "gI", fzf.lsp_implementations, { buffer = bufnr, desc = "Go to implementation" })
 		vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { buffer = bufnr, desc = "Go to declaration" })
 
+		-- Only for max_width; Neovim maps K to hover already
 		vim.keymap.set("n", "K", function()
-			vim.lsp.buf.hover({ border = "rounded", max_width = 120 })
+			vim.lsp.buf.hover({ max_width = 120 })
 		end, { buffer = bufnr, desc = "Show documentation" })
 
-		-- No code action mapping: Neovim 0.11+ maps 'gra' natively.
 		vim.keymap.set("n", "<leader>cf", function()
 			vim.lsp.buf.code_action({
 				context = { only = { "quickfix" } },

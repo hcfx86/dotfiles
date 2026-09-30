@@ -1,11 +1,9 @@
 local root = require("ink.root")
 local statusline = require("ink.statusline")
 
--- The marker borrows Error's foreground, but needs the background of whichever
--- segment it sits on or it renders as a mismatched patch.
+-- The marker needs its segment's background, or it renders as a mismatched patch
 local function set_tabline_highlights()
-	-- link = false resolves WildMenu -> IncSearch -> CurSearch to real colors
-	-- rather than returning an unresolved { link = ... } table.
+	-- link = false resolves links to real colors
 	local tabline_bg = vim.api.nvim_get_hl(0, { name = "TabLine", link = false }).bg
 	local wildmenu_bg = vim.api.nvim_get_hl(0, { name = "WildMenu", link = false }).bg
 	local error_fg = vim.api.nvim_get_hl(0, { name = "Error", link = false }).fg
@@ -38,12 +36,12 @@ function _G.InkTabLine()
 
 	local valid_bufs = {}
 
-	-- Current buffer first so it is never the one the width cap below drops
+	-- Current buffer first, so the width cap never drops it
 	if vim.bo[current_buf].buflisted then
 		table.insert(valid_bufs, current_buf)
 	end
 
-	-- the rest in native ID order, which is the order :bnext walks
+	-- the rest in :bnext order
 	for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
 		if bufnr ~= current_buf and vim.bo[bufnr].buflisted then
 			table.insert(valid_bufs, bufnr)
@@ -66,7 +64,7 @@ function _G.InkTabLine()
 			break
 		end
 
-		-- Escaped only here, so the width above is measured on what's displayed
+		-- Escaped after measuring, so the width is of what's displayed
 		local escaped = statusline.escape(name)
 		tabline = tabline .. string.format("%s %s %s", hl, escaped, marker_segment)
 		used_width = used_width + display_width

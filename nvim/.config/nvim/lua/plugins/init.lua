@@ -6,6 +6,5 @@ require("plugins.linting")
 require("plugins.debugging")
 require("plugins.ai")
 
--- Last: LSP capabilities come from blink (plugins.ai) and the keymaps from
--- fzf-lua (plugins.navigation), so both have to be loaded by now.
+-- After plugins.navigation: the LSP keymaps come from fzf-lua.
 require("plugins.lsp")

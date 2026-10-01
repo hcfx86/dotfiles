@@ -65,9 +65,16 @@ sudo install -Dm644 wallpaper/building.jpg /usr/local/share/backgrounds/building
 sudo install -Dm644 wallpaper/building-blur.jpg /usr/local/share/backgrounds/building-blur.jpg
 ```
 
-The greeter theme wants its background inside the theme directory, so point it
-there with a **symlink** rather than a second copy — a copy can silently drift
-when the wallpaper changes, a symlink cannot:
+The greeter theme ships this same image as its default `background.jpg` (see
+[`sddm/README.md`](../sddm/README.md#wallpaper)), so a fresh clone of the theme
+needs no extra step.
+
+`wallpaper/` in the repo is the git master and is not stowed. To change
+the wallpaper, replace the file there, regenerate the blurred copy (see the
+Theming section of the root README), and re-run the two `install` commands.
+Then override the theme's bundled default with a `theme.conf.user`, pointing it
+at the installed image through a **symlink** rather than a copy, so it follows
+any later change too:
 
 ```bash
 sudo ln -sfn /usr/local/share/backgrounds/building.jpg \
@@ -76,12 +83,8 @@ printf '[General]\nBackground="building.jpg"\n' | \
     sudo tee /usr/share/sddm/themes/sddm-rose-pine/theme.conf.user
 ```
 
-After that, one image file backs all four consumers:
-
-- the sway session and the greeter, via `45-wallpaper.conf`
-- the greeter theme, via the symlink above
-- gtklock, via `building-blur.jpg` in `gtklock/.config/gtklock/style.css`
-
-`wallpaper/` in the repo is the git master and is not stowed. To change
-the wallpaper, replace the file there, regenerate the blurred copy (see the
-Theming section of the root README), and re-run the two `install` commands.
+Both files are untracked by the theme's repo, so they survive a `git pull` of
+the theme. Once the override is in place, one image file backs all four
+consumers: the sway session and the greeter compositor via `45-wallpaper.conf`,
+the greeter theme via the symlink, and gtklock via `building-blur.jpg` in
+`gtklock/.config/gtklock/style.css`.

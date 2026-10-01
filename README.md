@@ -42,7 +42,7 @@ This is a deliberate split, not an inconsistency to fix.
 `wallpaper/building.jpg` is the git master, installed to
 `/usr/local/share/backgrounds/` rather than stowed into `$HOME`: the SDDM
 greeter runs as the `sddm` user and can't read a `0700` home. That one file
-backs the session, the greeter and the greeter's theme — see
+backs the session and the greeter; the greeter theme bundles a copy as its default — see
 [`system/README.md`](system/README.md#the-wallpaper).
 
 gtklock's background is a full-resolution blurred copy of the original
@@ -310,7 +310,7 @@ sudo systemctl enable sddm   # takes effect on next boot
    `install` commands in [`system/README.md`](system/README.md); the `wallpaper`
    package is deployed from there too, not with `stow`.
 
-   The greeter theme is installed and patched by hand — see
+   The greeter theme is cloned from its own repo — see
    [`sddm/README.md`](sddm/README.md).
 
 1. Change the default shell

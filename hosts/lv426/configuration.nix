@@ -8,6 +8,14 @@
     "flakes"
   ];
 
+  # Old generations keep their packages in the store indefinitely otherwise.
+  # Rollbacks only reach back 30 days. Same window as home/darwin.nix.
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 30d";
+  };
+
   # ---- Power management: TLP (replaces GNOME's power-profiles-daemon) ----
   services.power-profiles-daemon.enable = false;
   services.tlp = {
@@ -44,6 +52,9 @@
   };
 
   boot.loader.systemd-boot.enable = true;
+  # The ESP is 1 GB and linuxPackages_latest adds a kernel to it on most
+  # updates; uncapped, old entries eventually fill it and switches fail.
+  boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelPackages = pkgs.linuxPackages_latest;
 

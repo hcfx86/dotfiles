@@ -77,15 +77,17 @@ Not managed by Nix:
 
 ### workstation (NixOS)
 
-1. **Switch to the flake**. The first time, flakes aren't enabled yet and the
-   hostname isn't `workstation` yet, so both are spelled out:
+1. **Switch to the flake**. The first time, the hostname isn't `workstation` yet,
+   so the config is named explicitly:
 
     ```bash
-    sudo nixos-rebuild switch --flake ~/dotfiles#workstation \
-        --option experimental-features 'nix-command flakes'
+    nixos-rebuild switch --flake ~/dotfiles#workstation --sudo
     ```
 
-    From then on: `sudo nixos-rebuild switch --flake ~/dotfiles`.
+    From then on: `nixos-rebuild switch --flake ~/dotfiles --sudo`. Run it as
+    yourself, not under `sudo`: `--sudo` evaluates and builds as you and only
+    activates as root, so root never touches this repo (no git ownership
+    errors, no root-owned `flake.lock`).
 
 1. **Log out and back in** so zsh becomes the login shell.
 
@@ -148,8 +150,8 @@ setup, follow [`docs/macos-migration.md`](docs/macos-migration.md) instead.
   to this checkout, so an edit applies as soon as the program reloads: `exec
   zsh`, `C-b r` in tmux, `Ctrl+Shift+,` in Ghostty (`Cmd+Shift+,` on the Mac),
   `:restart` in nvim.
-- **`.nix` files** need a rebuild: `sudo nixos-rebuild switch --flake
-  ~/dotfiles` on workstation, `home-manager switch --flake ~/dotfiles` on the Mac.
+- **`.nix` files** need a rebuild: `nixos-rebuild switch --flake ~/dotfiles
+  --sudo` on workstation, `home-manager switch --flake ~/dotfiles` on the Mac.
 - **New files** must be `git add`ed before rebuilding: flakes only see files
   git tracks.
 
@@ -164,7 +166,7 @@ so update on workstation and let the Mac follow the committed lock:
 # workstation
 cd ~/dotfiles
 nix flake update                               # or one input: nix flake update nixpkgs
-sudo nixos-rebuild switch --flake ~/dotfiles   # system + home in one go
+nixos-rebuild switch --flake ~/dotfiles --sudo # system + home in one go
 git commit -m "chore: flake update" flake.lock && git push
 
 # Mac
@@ -181,7 +183,7 @@ nixos-rebuild build --flake ~/dotfiles && nix store diff-closures /run/current-s
 
 ### Rolling back
 
-- **workstation**: `sudo nixos-rebuild switch --rollback`, or pick an older entry in
+- **workstation**: `nixos-rebuild switch --rollback --sudo`, or pick an older entry in
   the boot menu. Home Manager rolls back with the system.
 - **Mac**: `home-manager generations` lists them; run the `activate` script of
   the one to go back to. Or `git revert` the `flake.lock` commit and switch.

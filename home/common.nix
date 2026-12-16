@@ -22,9 +22,9 @@ let
   # stays out of the repo.
   linkEach =
     dir:
-    lib.mapAttrs' (
-      name: _: lib.nameValuePair "${dir}/${name}" { source = link "ai/${dir}/${name}"; }
-    ) (builtins.readDir (../ai + "/${dir}"));
+    lib.mapAttrs' (name: _: lib.nameValuePair "${dir}/${name}" { source = link "ai/${dir}/${name}"; }) (
+      builtins.readDir (../ai + "/${dir}")
+    );
 in
 {
   home.stateVersion = "26.11";
@@ -64,6 +64,8 @@ in
     terraform
     terraform-ls
     tflint
+    nixd
+    nixfmt
 
     # Go
     go

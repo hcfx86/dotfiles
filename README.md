@@ -153,19 +153,93 @@ regenerate it with
 1. **Claude Code login** (also used by agentic.nvim's ACP bridge; no API key
    needed): `claude /login`
 
+## Day to day
+
+- **Plain config files** (zsh, tmux, nvim, Ghostty, ...) are linked straight
+  to this checkout, so an edit applies as soon as the program reloads: `exec
+  zsh`, `C-b r` in tmux, `Ctrl+Shift+,` in Ghostty (`Cmd+Shift+,` on the Mac),
+  `:restart` in nvim.
+- **`.nix` files** need a rebuild: `sudo nixos-rebuild switch --flake
+  ~/dotfiles` on workstation, `home-manager switch --flake ~/dotfiles` on the Mac.
+- **New files** must be `git add`ed before rebuilding: flakes only see files
+  git tracks.
+
 ## Updating
 
+### Packages
+
+`flake.lock` pins nixpkgs, Home Manager and nixos-hardware for both machines,
+so update on workstation and let the Mac follow the committed lock:
+
 ```bash
+# workstation
 cd ~/dotfiles
-git pull
-git submodule update --init --recursive
-nix flake update                                  # bump nixpkgs, Home Manager, nixos-hardware
-sudo nixos-rebuild switch --flake ~/dotfiles      # workstation
-home-manager switch --flake ~/dotfiles            # Mac
+nix flake update                               # or one input: nix flake update nixpkgs
+sudo nixos-rebuild switch --flake ~/dotfiles   # system + home in one go
+git commit -m "chore: flake update" flake.lock && git push
+
+# Mac
+cd ~/dotfiles && git pull
+home-manager switch --flake ~/dotfiles
 ```
 
-Commit `flake.lock` after `nix flake update` so both machines stay on the same
-package set.
+Security fixes are backported to the release branch, so running this weekly
+or so is enough. To see what an update changes before switching:
 
-Flakes only see files git tracks: `git add` a new file before rebuilding, or
-Nix won't find it.
+```bash
+nixos-rebuild build --flake ~/dotfiles && nix store diff-closures /run/current-system ./result
+```
+
+### Rolling back
+
+- **workstation**: `sudo nixos-rebuild switch --rollback`, or pick an older entry in
+  the boot menu. Home Manager rolls back with the system.
+- **Mac**: `home-manager generations` lists them; run the `activate` script of
+  the one to go back to. Or `git revert` the `flake.lock` commit and switch.
+
+Old generations are kept for 30 days (see Cleanup).
+
+### Release upgrades
+
+NixOS releases every May and November, and each release gets fixes until about
+a month after the next one. To move to a new release:
+
+1. In `flake.nix`, change both branches together: `nixos-26.11` and
+   `release-26.11` become e.g. `nixos-27.05` and `release-27.05` (Home Manager's
+   release must match nixpkgs').
+1. Read the NixOS and Home Manager release notes.
+1. `nix flake update`, rebuild, commit, switch the Mac.
+
+Don't change `system.stateVersion` or `home.stateVersion`: they record what
+the machine was first installed with, not what it runs.
+
+### Outside Nix
+
+These update on their own schedule, with their own commands:
+
+- **Neovim plugins**: `:lua vim.pack.update()`, review and confirm, then
+  commit `nvim/.config/nvim/nvim-pack-lock.json`. On the other machine, after
+  pulling: `:restart`, then `:lua vim.pack.update(nil, { target = 'lockfile' })`
+- **Treesitter parsers**: `:TSUpdate`
+- **tmux plugins**: `C-b U` (TPM)
+- **Rust toolchains**: `rustup update`
+- **Mac Homebrew casks and podman**: `brew upgrade`
+- **Framework firmware/BIOS** (workstation): `fwupdmgr refresh && fwupdmgr update`,
+  or GNOME Software
+- **Submodules**: `git submodule update --init --recursive` after a pull
+
+Claude Code is the one that may surprise: nixpkgs turns off its self-updater,
+so it only moves when `nix flake update` brings a newer package.
+
+### Cleanup
+
+Nothing to run by hand:
+
+- **workstation**: `nix.gc` runs weekly and deletes generations older than 30 days
+  plus whatever they kept alive; the boot menu keeps the 10 newest entries so
+  the 1 GB `/boot` can't fill up.
+- **Mac**: a launchd job does the same every Sunday at 12:00, logging to
+  `~/Library/Logs/nix-gc.log`.
+
+To free space right away: `sudo nix-collect-garbage --delete-older-than 30d`
+on workstation, the same without `sudo` on the Mac.

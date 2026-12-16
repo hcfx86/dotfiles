@@ -18,11 +18,11 @@
       "src": "https://github.com/stevearc/conform.nvim"
     },
     "fzf-lua": {
-      "rev": "95fc5ce26f6be47d54817574589f91c3306dbbe2",
+      "rev": "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
       "src": "https://github.com/ibhagwan/fzf-lua"
     },
     "gitsigns.nvim": {
-      "rev": "18afa45c4ca6dc8aaf6dacaca7559fc5c290cb48",
+      "rev": "af9d944f1975414b5642cc189fb80af65f04d547",
       "src": "https://github.com/lewis6991/gitsigns.nvim"
     },
     "indent-blankline.nvim": {

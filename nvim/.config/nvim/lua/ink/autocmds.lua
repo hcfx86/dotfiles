@@ -7,17 +7,6 @@ vim.api.nvim_create_autocmd("FileType", {
 	desc = "Don't auto-insert the comment leader when wrapping, on <Enter> or on o/O",
 })
 
-vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
-	group = vim.api.nvim_create_augroup("Checktime", { clear = true }),
-	callback = function(args)
-		-- One buffer only: bare :checktime stats every buffer, on every CursorHold
-		if vim.fn.getcmdwintype() == "" then
-			vim.cmd.checktime({ args = { tostring(args.buf) } })
-		end
-	end,
-	desc = "Reload the buffer if it changed on disk",
-})
-
 vim.api.nvim_create_autocmd("BufWritePre", {
 	group = vim.api.nvim_create_augroup("TrimWhitespace", { clear = true }),
 	callback = function(args)
@@ -108,7 +97,7 @@ vim.api.nvim_create_autocmd("FileType", {
 					vim.ui.open(url)
 				else
 					local path, anchor = url:match("^([^#]*)#?(.*)$")
-					path = vim.uri_decode(path)
+					path = vim.uri.decode(path)
 					if path ~= "" then -- empty: a #section in this same file
 						path = vim.fs.normalize(path)
 						if not vim.startswith(path, "/") then
@@ -121,7 +110,7 @@ vim.api.nvim_create_autocmd("FileType", {
 						vim.cmd.edit(vim.fn.fnameescape(path)) -- directories open in Oil
 					end
 					if anchor ~= "" and vim.bo.filetype == "markdown" then
-						anchor = vim.fn.tolower(vim.uri_decode(anchor))
+						anchor = vim.fn.tolower(vim.uri.decode(anchor))
 						if not goto_markdown_anchor(anchor) then
 							vim.notify("No heading for #" .. anchor, vim.log.levels.WARN)
 						end

@@ -1,18 +1,21 @@
 return {
 	cmd = { "gopls" },
-	root_markers = { "go.mod" },
-	filetypes = { "go" },
+	-- go.work first: one server for the whole workspace, not one per module
+	root_markers = { "go.work", "go.mod" },
+	filetypes = { "go", "gomod", "gowork" },
+	-- Lenses run server-side commands, so they work without client handlers
+	on_attach = function(client)
+		vim.lsp.codelens.enable(true, { client_id = client.id })
+	end,
 	settings = {
 		gopls = {
-			completeUnimported = true,
 			usePlaceholders = true,
-			["completion.matcher"] = "fuzzy",
-			["completion.completeFunctionCalls"] = true,
+			-- Defaults (tidy, upgrade_dependency, generate, …) plus run test/benchmark
+			codelenses = { test = true },
 			analyses = {
-				unusedparams = true,
-				staticcheck = true,
-				unusedwrite = true,
 				shadow = true,
+				-- golangci-lint's `unused` reports these, plus unused fields and types
+				unusedfunc = false,
 			},
 			["ui.inlayhint.hints"] = {
 				compositeLiteralFields = true,

@@ -230,13 +230,7 @@ agentic.setup({
 			redraw_agentic()
 			notify_unfocused(data.success and "Agent finished" or "Agent failed", vim.fs.basename(vim.fn.getcwd()))
 		end,
-		-- The agent writes to disk behind nvim's back; pick the change up now
-		-- instead of waiting for the next focus event.
-		on_file_edit = function()
-			vim.schedule(function()
-				vim.cmd("silent! checktime")
-			end)
-		end,
+		-- No on_file_edit checktime: 0.13's 'autoread' watches files and reloads.
 	},
 })
 

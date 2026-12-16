@@ -43,6 +43,10 @@ local function prompt_program(default_dir)
 	end
 end
 
+local function prompt_args()
+	return vim.split(vim.fn.input("Arguments: "), " ", { trimempty = true })
+end
+
 local function gdb_configurations(adapter, default_dir)
 	return {
 		{
@@ -50,9 +54,7 @@ local function gdb_configurations(adapter, default_dir)
 			type = adapter,
 			request = "launch",
 			program = prompt_program(default_dir),
-			args = function()
-				return vim.split(vim.fn.input("Arguments: "), " ", { trimempty = true })
-			end,
+			args = prompt_args,
 			cwd = "${workspaceFolder}",
 			stopAtBeginningOfMainSubprogram = false,
 		},
@@ -73,26 +75,54 @@ dap.configurations.c = gdb_configurations("gdb", "/")
 dap.configurations.cpp = dap.configurations.c
 dap.configurations.rust = gdb_configurations("rust-gdb", "/target/debug/")
 
+--- `-test.run` for the Test/Fuzz function enclosing the cursor. Subtests
+--- (t.Run) are not narrowed to: the whole parent test runs.
+local function test_at_cursor()
+	local node = vim.treesitter.get_node()
+	while node and node:type() ~= "function_declaration" do
+		node = node:parent()
+	end
+	local name = node and vim.treesitter.get_node_text(node:field("name")[1], 0)
+	if not (name and (name:match("^Test") or name:match("^Fuzz"))) then
+		vim.notify("Cursor is not inside a Test or Fuzz function", vim.log.levels.WARN)
+		return dap.ABORT
+	end
+	return { "-test.run", "^" .. name .. "$" }
+end
+
+-- The package directory, not ${file}: `dlv debug main.go` compiles that file
+-- alone, so anything defined in its siblings is undefined.
 dap.configurations.go = {
 	{
 		type = "delve",
-		name = "Debug",
+		name = "Debug package",
 		request = "launch",
-		program = "${file}",
+		program = "${fileDirname}",
+		args = prompt_args,
 	},
 	{
 		type = "delve",
-		name = "Debug test",
+		name = "Debug test at cursor",
 		request = "launch",
 		mode = "test",
-		program = "${file}",
+		program = "${fileDirname}",
+		args = test_at_cursor,
 	},
 	{
 		type = "delve",
-		name = "Debug test (go.mod)",
+		name = "Debug package tests",
 		request = "launch",
 		mode = "test",
-		program = "./${relativeFileDirname}",
+		program = "${fileDirname}",
+	},
+	{
+		type = "delve",
+		name = "Attach to process",
+		request = "attach",
+		mode = "local",
+		processId = function()
+			return require("dap.utils").pick_process({ filter = vim.fn.input("Executable name (filter): ") })
+		end,
 	},
 }
 

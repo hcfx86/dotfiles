@@ -18,7 +18,7 @@ vim.o.background = "dark"
 vim.cmd.colorscheme("rose-pine")
 
 -- Per-mode groups: otherwise the thin insert bar gets lost between characters
-vim.opt.guicursor = {
+vim.o.guicursor = {
 	"n-v-c-sm:block-Cursor",
 	"i-ci-ve:ver25-CursorInsert-blinkwait300-blinkon500-blinkoff400",
 	"r-cr-o:hor20-CursorReplace",
@@ -70,6 +70,13 @@ gitsigns.setup({
 
 vim.keymap.set("n", "<leader>gk", gitsigns.toggle_current_line_blame, { desc = "Toggle git blame" })
 
+-- 0.13 multicursor keeps its cursors as extmarks in this namespace, primary included
+local multicursor_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+local function cursor_count()
+	local count = #vim.api.nvim_buf_get_extmarks(0, multicursor_ns, 0, -1, {})
+	return count > 0 and ("%d cursors"):format(count) or ""
+end
+
 require("lualine").setup({
 	options = {
 		section_separators = "",
@@ -78,6 +85,7 @@ require("lualine").setup({
 	},
 	sections = {
 		lualine_c = {
+			{ cursor_count, color = "MCursor" },
 			"filename",
 			-- populated even with virt_text off
 			function()

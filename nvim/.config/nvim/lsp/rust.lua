@@ -2,6 +2,10 @@ return {
 	cmd = { "rust-analyzer" },
 	root_markers = { "Cargo.toml" },
 	filetypes = { "rust" },
+	-- Off by default; rust-analyzer fixes up code as `=` and `.` are typed
+	on_attach = function(client)
+		vim.lsp.on_type_formatting.enable(true, { client_id = client.id })
+	end,
 	settings = {
 		["rust-analyzer"] = {
 			cargo = {

@@ -33,6 +33,27 @@ the buffer has no parser or the cursor is at the top level. Quickfix shows its
 title and count; help, terminal and other special buffers show nothing. It
 refreshes once the cursor has idled for `updatetime`.
 
+## Multiple Cursors (native, Neovim 0.13)
+
+| Keybind         | Mode   | Description                                   |
+| --------------- | ------ | --------------------------------------------- |
+| `Q`             | Normal | Toggle a cursor here (`1Q` add, `2Q` remove)  |
+| `Q`             | Visual | A cursor on each selected line, follow mode on|
+| `zq{motion}`    | N/Vis  | A cursor at each target: `zqw`, `zq*`, `zqgn` |
+| `<C-LeftMouse>` | Normal | Toggle a cursor at the click                  |
+| `q=`            | Normal | Toggle follow mode (motions move all cursors) |
+| `<C-l>` / `gQ`  | Normal | Clear cursors / restore the last set          |
+| `]C` / `[C`     | Normal | Jump to next / previous cursor                |
+| `g<C-a>`        | Normal | Insert 1, 2, 3, … at the cursors              |
+
+All built in, nothing configured; `:h multicursor` has the rest. `zq*gvc`
+changes every match of the word under the cursor, and `:g/pat/normal! nQ` or
+`:cdo normal! Q` place cursors from a pattern or the quickfix list. `u` undoes
+all cursors' edits at once; registers are per cursor, and with
+`clipboard=unnamedplus` the joined yank reaches the clipboard on exit. The
+statusline shows `N cursors` while any are placed. A buffer reloaded from disk
+(`autoread`, e.g. after an agent edit) loses its cursors.
+
 ## Buffer Management
 
 | Keybind      | Mode   | Description                              |
@@ -149,12 +170,19 @@ inline only while the menu is closed, so the two never show the same text.
 | `<leader>ss` | Normal | Find symbol in file (Fzf-Lua)            |
 | `<leader>sS` | Normal | Find symbol in project (Fzf-Lua)         |
 | `<leader>th` | Normal | Toggle Inlay Hints                       |
+| `<leader>cc` | Normal | Run the code lens on this line           |
 
 `<leader>ss`, `<leader>sS` and `<leader>th` are buffer-local, appearing only
 where a server supports `documentSymbol`/`workspace symbol`/`inlayHint`.
 `<leader>sS` re-queries the server per keystroke rather than filtering one dump,
 so results stay complete on large projects, and is scoped to the server's root
 to keep `~/.cargo`, `~/.rustup` and `GOPATH/pkg/mod` out.
+
+Code lenses are shown for gopls only: `run test` above each `Test`/`Benchmark`,
+and `tidy`/`upgrade dependency` in `go.mod`. rust-analyzer's Run/Debug lenses
+stay off, since they need client-side handlers Neovim doesn't ship. Instead
+rust-analyzer gets on-type formatting: typing `.` at the start of a line indents
+a method chain, and `=`, `{`, `(` and friends fix up the surrounding code.
 
 ## Linting, Diagnostics & Code Actions
 
@@ -178,6 +206,15 @@ Linting runs on `FileType` and `BufWritePost` — not `BufEnter` (fires on every
 window switch) or `InsertLeave` (these linters read the on-disk file, so they
 would re-report a stale copy). `<leader>l` re-runs on demand.
 
+Go diagnostics come from both gopls (live) and golangci-lint (on save), split so
+nothing is reported twice: golangci-lint's `typecheck` and `govet` results are
+dropped, since gopls already shows the compiler errors and runs vet's
+analyzers, and gopls's `unusedfunc` is off in favour of golangci-lint's
+`unused`, which also catches fields and types. `govet` settings in a project's
+`.golangci.yml` therefore only take effect in CI. When a package doesn't
+compile golangci-lint has nothing else to say, so its findings wait until it
+does.
+
 Linters and formatters are not installed by this config — see the repo
 [README](../../../README.md)'s Dependencies section for the install commands.
 
@@ -190,6 +227,11 @@ Linters and formatters are not installed by this config — see the repo
 `.tfvars` detects as `terraform-vars`, not `terraform`, so `terraform-ls` and
 `terraform_fmt` are wired to it explicitly. `tflint` is not — it reads variable
 definitions through the module.
+
+Go runs `goimports` then `gofumpt` on save, so unused imports (a compile error)
+disappear and missing ones are added. gopls roots at `go.work` before `go.mod`,
+so a multi-module workspace shares one server, and it also attaches to `go.mod`
+and `go.work`.
 
 Indent is 4 spaces, dropping to 2 for `yaml`, `terraform`, `terraform-vars`,
 `json` and `toml` to match what their formatters emit on save. A project's
@@ -219,6 +261,12 @@ Supports C, C++, Rust (via gdb/rust-gdb) and Go (via delve).
 | `<leader>gdr` | Normal        | Open REPL                         |
 | `<leader>gdl` | Normal        | Re-run last debug session         |
 | `<leader>gdt` | Normal        | Terminate session                 |
+
+Go's `<leader>gdc` offers: debug the current file's package (prompting for
+arguments), debug the `Test`/`Fuzz` function under the cursor, debug all of
+the package's tests, and attach to a process. All build the package directory,
+not the file, so siblings in the same package resolve. A cursor inside a
+`t.Run` subtest runs the whole parent test.
 
 ## AI (agentic.nvim)
 

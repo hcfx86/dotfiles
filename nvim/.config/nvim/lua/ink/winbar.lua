@@ -46,8 +46,9 @@ local function matches_any(text, needles)
 end
 
 local function is_scope(node_type, filetype)
-	-- `block` alone is a loop body in most grammars
-	if node_type == "section" or (node_type == "block" and HCL_FILETYPES[filetype]) then
+	-- `block` alone is a loop body in most grammars; go's `type Foo struct {`
+	-- is a type_spec, which the "type" exclusion would otherwise drop
+	if node_type == "section" or node_type == "type_spec" or (node_type == "block" and HCL_FILETYPES[filetype]) then
 		return true
 	end
 	return matches_any(node_type, SCOPE_KINDS) and not matches_any(node_type, NOT_SCOPES)
@@ -83,6 +84,14 @@ local function scope_name(node, bufnr, filetype)
 	end
 
 	local name = node:field("name")[1]
+
+	-- go `func (s *Server[T]) Handle(` reads `Server.Handle`, as rust's impl does
+	local receiver = node_type == "method_declaration" and node:field("receiver")[1]
+	local receiver_type = receiver and receiver:named_child(0) and receiver:named_child(0):field("type")[1]
+	if name and receiver_type then
+		return node_text(receiver_type, bufnr):gsub("^%*", ""):gsub("%[.*$", "") .. "." .. node_text(name, bufnr)
+	end
+
 	if name then
 		return node_text(name, bufnr)
 	end

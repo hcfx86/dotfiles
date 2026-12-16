@@ -182,8 +182,8 @@ _prompt_pathseg() {
     fi
 }
 
-# awsume sets AWSUME_PROFILE and AWSUME_EXPIRATION (local time,
-# "YYYY-mm-ddTHH:MM:SS") in this shell via `source awsume`. Both are plain env
+# The awsume function (scripts/hcf/aws-assume) sets AWSUME_PROFILE and
+# AWSUME_EXPIRATION (local time, "YYYY-mm-ddTHH:MM:SS") in this shell. Both are plain env
 # vars, so this segment needs no subprocess. It's referenced from PS1 via $(...)
 # under prompt_subst, so the countdown refreshes on each prompt draw (Enter);
 # it doesn't tick live. strftime -r (zsh/datetime, loaded above) parses the
@@ -276,3 +276,5 @@ function +vi-git-extra() {
         fi
     fi
 }
+# Added by Kiro CLI
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="${PATH:+$PATH:}$HOME/.local/bin" ;; esac

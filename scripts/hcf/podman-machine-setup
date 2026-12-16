@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+
+# Usage:
+#   podman-machine-setup
+#
+# Creates or repairs the Podman machine used for the local k3d clusters (macOS, bash 5+).
+# Safe to re-run: it only changes what's missing, so it doubles as a health check.
+# Steps match "Using Podman instead of Docker" in k8s-data-services-stack's docs.
+# Override the machine size with CPUS, MEMORY_MIB and DISK_GIB.
+
+set -euo pipefail
+shopt -s inherit_errexit
+
+MACHINE=podman-machine-default
+CPUS=${CPUS:-6}
+MEMORY_MIB=${MEMORY_MIB:-14336}
+DISK_GIB=${DISK_GIB:-120}
+
+# Lets the VM push to the k3d registry on localhost:5000, which only speaks plain HTTP.
+REGISTRY_CONF_PATH=/etc/containers/registries.conf.d/50-k3d-local.conf
+REGISTRY_CONF='# Local k3d registry is plain HTTP
+[[registry]]
+location = "localhost:5000"
+insecure = true
+
+[[registry]]
+location = "127.0.0.1:5000"
+insecure = true'
+
+# Print a step result.
+say() {
+    echo "podman-machine-setup: $*"
+}
+
+# Print an error and exit.
+die() {
+    say "error: $*" >&2
+    exit 1
+}
+
+# Fail unless running on macOS with the required tools installed.
+check_requirements() {
+    [[ $(uname -s) == Darwin ]] || die "macOS only (Linux runs Podman natively, no machine)"
+    local tool
+    for tool in podman podman-mac-helper docker; do
+        command -v "$tool" >/dev/null || die "$tool not found; run: brew install podman docker"
+    done
+}
+
+# Print a field of the machine's `podman machine inspect` output, e.g. "{{.State}}".
+machine_field() {
+    podman machine inspect --format "$1" "$MACHINE"
+}
+
+# Step 1: create the machine as rootful (k3d needs it), or warn if an existing one isn't.
+ensure_machine() {
+    if ! podman machine inspect "$MACHINE" >/dev/null 2>&1; then
+        say "creating $MACHINE ($CPUS CPUs, $MEMORY_MIB MiB, $DISK_GIB GiB, rootful)"
+        podman machine init --rootful --cpus "$CPUS" --memory "$MEMORY_MIB" \
+            --disk-size "$DISK_GIB" "$MACHINE"
+    elif [[ $(machine_field '{{.Rootful}}') != true ]]; then
+        die "$MACHINE is not rootful; run: podman machine stop && podman machine set --rootful"
+    else
+        say "machine exists and is rootful"
+    fi
+}
+
+# Start the machine unless it's already running.
+ensure_running() {
+    if [[ $(machine_field '{{.State}}') == running ]]; then
+        say "machine is running"
+    else
+        say "starting $MACHINE"
+        podman machine start "$MACHINE"
+    fi
+}
+
+# Step 2: expose the machine at /var/run/docker.sock for docker and k3d (asks for sudo).
+ensure_docker_socket() {
+    if [[ -S /var/run/docker.sock || -L /var/run/docker.sock ]] && docker_uses_podman; then
+        say "/var/run/docker.sock points to Podman"
+        return
+    fi
+    say "installing podman-mac-helper (needs sudo), then restarting the machine"
+    sudo podman-mac-helper install
+    podman machine stop "$MACHINE"
+    podman machine start "$MACHINE"
+}
+
+# Succeed if the docker CLI is served by Podman. Avoids `| grep -q` under pipefail.
+docker_uses_podman() {
+    [[ $(docker version 2>/dev/null) == *"Podman Engine"* ]]
+}
+
+# Step 3: allow plain HTTP to the local registry inside the VM, then reload Podman.
+ensure_registry_config() {
+    if [[ $(podman machine ssh "$MACHINE" "cat $REGISTRY_CONF_PATH 2>/dev/null") == "$REGISTRY_CONF" ]]; then
+        say "registry config is in place"
+        return
+    fi
+    say "writing $REGISTRY_CONF_PATH in the machine"
+    printf '%s\n' "$REGISTRY_CONF" | podman machine ssh "$MACHINE" \
+        "sudo mkdir -p ${REGISTRY_CONF_PATH%/*} && sudo tee $REGISTRY_CONF_PATH >/dev/null &&
+         sudo systemctl restart podman.socket"
+}
+
+# Step 4: confirm docker talks to Podman.
+verify() {
+    docker_uses_podman || die "docker is not talking to Podman; check 'docker version'"
+    say "ready: docker -> Podman $(docker version --format '{{.Server.Version}}')"
+}
+
+main() {
+    check_requirements
+    ensure_machine
+    ensure_running
+    ensure_docker_socket
+    ensure_registry_config
+    verify
+}
+
+main "$@"

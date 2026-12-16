@@ -9,7 +9,10 @@ require("nvim-treesitter").install({
 	"dockerfile",
 	"gitignore",
 	"go",
+	"gomod",
+	"gosum",
 	"gotmpl",
+	"gowork",
 	"java",
 	"json",
 	"make",
@@ -18,10 +21,8 @@ require("nvim-treesitter").install({
 	"terraform",
 	"toml",
 	"yaml",
+	"zsh",
 })
-
--- No `zsh` parser exists; bash's covers most of it
-vim.treesitter.language.register("bash", "zsh")
 
 -- pcall: most filetypes have no parser
 vim.api.nvim_create_autocmd("FileType", {
@@ -31,7 +32,7 @@ vim.api.nvim_create_autocmd("FileType", {
 	end,
 })
 
-vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.o.foldexpr = vim.treesitter.foldexpr
 vim.o.foldmethod = "expr"
 local function expand_tabs(text, width)
 	-- Virtual text has no tab stops
@@ -55,7 +56,7 @@ local function foldtext()
 	local chunks = {}
 	local group, text
 	for col = 1, #line do
-		local captures = vim.treesitter.get_captures_at_pos(buf, first - 1, col - 1)
+		local captures = vim.treesitter.get_captures(buf, first - 1, col - 1)
 		local hl = #captures > 0 and ("@" .. captures[#captures].capture) or "Folded"
 		if hl == group then
 			text = text .. line:sub(col, col)
@@ -74,8 +75,7 @@ local function foldtext()
 	return chunks
 end
 
-_G.FoldText = foldtext
-vim.o.foldtext = "v:lua.FoldText()"
+vim.o.foldtext = foldtext
 
 local conform = require("conform")
 
@@ -93,7 +93,8 @@ conform.setup({
 		zsh = { "shfmt" },
 		sh = { "shfmt" },
 		python = { "ruff" },
-		go = { "gofumpt" },
+		-- goimports drops unused imports, which would otherwise not compile
+		go = { "goimports", "gofumpt" },
 	},
 	formatters = {
 		prettier = {

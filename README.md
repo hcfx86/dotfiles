@@ -160,7 +160,9 @@ setup, follow [`docs/macos-migration.md`](docs/macos-migration.md) instead.
 ### Packages
 
 `flake.lock` pins nixpkgs, Home Manager and nixos-hardware for both machines,
-so update on workstation and let the Mac follow the committed lock:
+plus `nixpkgs-unstable` for the few packages taken from it (currently only
+Neovim, see `home/common.nix`). Update on workstation and let the Mac follow the
+committed lock:
 
 ```bash
 # workstation
@@ -197,7 +199,7 @@ a month after the next one. To move to a new release:
 
 1. In `flake.nix`, change both branches together: `nixos-26.11` and
    `release-26.11` become e.g. `nixos-27.05` and `release-27.05` (Home Manager's
-   release must match nixpkgs').
+   release must match nixpkgs'). `nixpkgs-unstable` stays as it is.
 1. Read the NixOS and Home Manager release notes.
 1. `nix flake update`, rebuild, commit, switch the Mac.
 

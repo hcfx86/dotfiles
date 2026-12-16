@@ -104,7 +104,10 @@ in
   // linkEach ".claude/rules"
   // linkEach ".kiro/steering";
 
-  xdg.configFile."nvim".source = link "nvim/.config/nvim";
+  xdg.configFile = {
+    "nvim".source = link "nvim/.config/nvim";
+    "ghostty".source = link "ghostty/.config/ghostty";
+  };
 
   # One fixed path on both OSes for zsh/.zshrc to load the plugins from.
   xdg.dataFile = {

@@ -1,0 +1,29 @@
+theme = Rose Pine
+# GTK: color the header bar from the theme instead of GNOME's light/dark.
+window-theme = ghostty
+
+font-family = JetBrainsMono Nerd Font
+font-size = 13
+
+# Direct ssh (not from tmux) would otherwise send TERM=xterm-ghostty, which
+# remote hosts don't have terminfo for.
+shell-integration-features = ssh-env
+
+# Left Option as Alt for zsh's emacs-mode Meta keys (Alt-b/f/./d); right
+# Option still types special characters.
+macos-option-as-alt = left
+
+# Ghostty's Linux defaults bind these to tab switching and prompt jumping,
+# eating the keys before they reach tmux's C-S-Arrow window binds
+# (tmux/.tmux.conf).
+keybind = ctrl+shift+arrow_left=unbind
+keybind = ctrl+shift+arrow_right=unbind
+keybind = ctrl+shift+arrow_up=unbind
+keybind = ctrl+shift+arrow_down=unbind
+
+# Keep selection adjusting, but only when there's a selection, so S-Arrow
+# reaches tmux's pane navigation otherwise.
+keybind = performable:shift+arrow_left=adjust_selection:left
+keybind = performable:shift+arrow_right=adjust_selection:right
+keybind = performable:shift+arrow_up=adjust_selection:up
+keybind = performable:shift+arrow_down=adjust_selection:down

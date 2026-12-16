@@ -135,6 +135,13 @@
   # Needed by the AppIndicator extension for tray icons to work properly.
   services.udev.packages = [ pkgs.gnome-settings-daemon ];
 
+  # What GNOME (e.g. Files' "Open in Terminal") launches for a terminal.
+  # Ghostty itself comes from home/linux.nix.
+  xdg.terminal-exec = {
+    enable = true;
+    settings.default = [ "com.mitchellh.ghostty.desktop" ];
+  };
+
   # Keep Firefox as the default browser even after Chrome is installed.
   xdg.mime.defaultApplications = {
     "text/html" = "firefox.desktop";

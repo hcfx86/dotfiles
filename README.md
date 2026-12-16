@@ -18,12 +18,12 @@ dotfiles/
 ├── ai/            # Shared Kiro + Claude Code rules
 ├── curl/          # curl configuration
 ├── fontconfig/    # Fontconfig aliases (monospace -> JetBrains Mono Nerd Font, Linux only)
+├── ghostty/       # Ghostty terminal config
 ├── git/           # Git configuration
 ├── nvim/          # Neovim configuration
 ├── scripts/       # Utility scripts
 ├── tmux/          # tmux configuration
 ├── vim-root/      # Plain-Vim config for the root user (Linux only)
-├── wezterm/       # WezTerm terminal emulator config
 └── zsh/           # ZSH shell configuration
 ```
 
@@ -33,8 +33,8 @@ Each config directory mirrors where its files land in `$HOME` (e.g.
 
 ## Theming
 
-Rose Pine (the standard **Main** variant) is used throughout: wezterm, tmux and
-nvim.
+Rose Pine (the standard **Main** variant) is used throughout: Ghostty (its
+built-in `Rose Pine` theme), tmux and nvim.
 
 ## Dependencies
 
@@ -50,7 +50,7 @@ user isn't obvious:
 
 Not managed by Nix:
 
-- **macOS, from Homebrew**: the `wezterm` cask; the `session-manager-plugin`
+- **macOS, from Homebrew**: the `ghostty` cask; the `session-manager-plugin`
   cask (needed by `aws ssm start-session`; keep it brew-managed, don't use the
   AWS bundled installer); `podman`, which `scripts/hcf/podman-machine-setup`
   uses to create or repair the rootful machine for local k3d clusters
@@ -106,14 +106,23 @@ regenerate it with
 
     ```bash
     brew install podman
-    brew install --cask wezterm session-manager-plugin
+    brew install --cask ghostty session-manager-plugin
     ```
 
-1. **Switch to Home Manager**. Home Manager won't overwrite files it doesn't
-   own, so remove the old Stow links first:
+1. **Coming from the Stow setup**: Home Manager won't overwrite files it
+   doesn't own, so remove the old links first, from the old checkout
+   (before pulling this version: Stow only unlinks what the package still
+   contains, and `wezterm/` and the zsh plugin submodules are gone here):
 
     ```bash
     cd ~/dotfiles && stow -D zsh tmux git nvim curl wezterm
+    git pull
+    brew uninstall --cask wezterm
+    ```
+
+1. **Switch to Home Manager**:
+
+    ```bash
     nix run home-manager/release-26.11 -- switch --flake ~/dotfiles
     ```
 

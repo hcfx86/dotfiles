@@ -4,6 +4,7 @@
   imports = [ ./common.nix ];
 
   home.packages = with pkgs; [
+    ghostty # the Mac gets it from a Homebrew cask (README)
     gcc # nvim-treesitter compiles parsers with cc
     gdb # nvim-dap's C and rust-gdb adapters
     wl-clipboard # totp -c

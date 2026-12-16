@@ -1,10 +1,6 @@
 export EDITOR="nvim"
 export VISUAL="nvim"
 
-export HISTFILE=~/.zsh_history
-export HISTSIZE=5000000
-export SAVEHIST=$HISTSIZE
-
 export CLICOLOR=1
 
 export KEEPASS_DB=~/path/to/vault.kdbx
@@ -27,15 +23,12 @@ export UNAME_STRING=$(uname -s)
 # `-o interactive`, not `-t 0`: stdin isn't always a tty in interactive shells (e.g. tmux panes).
 if [[ -o interactive ]]; then
     # Inside the interactive guard so non-interactive shells skip the work.
-    [[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
+    # rustup comes from Nix, so there's no ~/.cargo/env; this is `cargo install`'s target.
+    export PATH=~/.cargo/bin:$PATH
     export PATH=~/.local/bin:$PATH
-    export PATH=~/.dotnet:$PATH
+    [[ -d ~/.dotnet ]] && export PATH=~/.dotnet:$PATH
     export PATH=$DOTFILES/scripts/infra/:$PATH
     case "$UNAME_STRING" in
-        Linux*)
-            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-            export PATH=$PATH:/snap/bin
-            ;;
         Darwin*)
             # Hardcoded equivalent of `eval "$(/opt/homebrew/bin/brew shellenv)"`.
             # Shelling out to the brew wrapper forks a process (~280ms on this
@@ -49,6 +42,10 @@ if [[ -o interactive ]]; then
             fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
             export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
             export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"
+            # Home Manager's packages ahead of Homebrew's. /etc/zshrc's
+            # nix-daemon.sh adds these only once per login, so child shells
+            # (tmux panes) would otherwise end up with Homebrew first.
+            export PATH="$HOME/.nix-profile/bin:/nix/var/nix/profiles/default/bin:$PATH"
             ;;
     esac
     # `go env GOPATH` forks the toolchain, so the answer is cached. Both the read

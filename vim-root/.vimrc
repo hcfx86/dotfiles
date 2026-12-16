@@ -162,9 +162,9 @@ augroup ink_root_quickfix
 augroup END
 
 " --- Format on demand (subset of conform.nvim, via formatprg) ---
-" Same shfmt flags as nvim/lua/plugins/formatting.lua; shfmt is apt-installed
-" so root already has it, unlike the Homebrew-only formatters for other
-" filetypes.
+" Same shfmt flags as nvim/lua/plugins/formatting.lua. shfmt is in the system
+" profile (hosts/workstation/configuration.nix) so root has it; the formatters for
+" other filetypes are only in the user's Home Manager profile.
 augroup ink_root_formatprg
 	autocmd!
 	autocmd FileType sh,bash,zsh setlocal formatprg=shfmt\ -i\ 4\ -ci

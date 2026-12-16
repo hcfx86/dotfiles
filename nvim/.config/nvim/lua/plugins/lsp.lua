@@ -8,6 +8,7 @@ vim.lsp.enable({
 	"gopls",
 	"bashls",
 	"terraform",
+	"nixd",
 })
 
 vim.api.nvim_create_autocmd("LspAttach", {

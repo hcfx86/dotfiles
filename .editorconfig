@@ -16,6 +16,11 @@ indent_style = tab
 indent_size = 4
 max_line_length = 120
 
+# nixfmt's style (nvim/.config/nvim/lua/plugins/formatting.lua)
+[*.nix]
+indent_style = space
+indent_size = 2
+
 # Matches shfmt's -i 4 config in nvim/.config/nvim/lua/plugins/formatting.lua
 [*.sh]
 indent_style = space

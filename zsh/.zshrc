@@ -28,8 +28,6 @@ setopt AUTO_PUSHD
 setopt PUSHD_IGNORE_DUPS
 setopt PUSHD_SILENT
 
-DISABLE_AUTO_TITLE="true"
-
 export LESSOPEN="|lesspipe.sh %s"
 
 # Linked by home/common.nix.

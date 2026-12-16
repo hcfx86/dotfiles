@@ -26,7 +26,7 @@ if [[ -o interactive ]]; then
     # rustup comes from Nix, so there's no ~/.cargo/env; this is `cargo install`'s target.
     export PATH=~/.cargo/bin:$PATH
     export PATH=~/.local/bin:$PATH
-    export PATH=~/.dotnet:$PATH
+    [[ -d ~/.dotnet ]] && export PATH=~/.dotnet:$PATH
     export PATH=$DOTFILES/scripts/infra/:$PATH
     case "$UNAME_STRING" in
         Darwin*)

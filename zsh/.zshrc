@@ -1,4 +1,12 @@
 setopt INTERACTIVE_COMMENTS # off by default; without it, pasted "# ..." lines error as "command not found"
+
+# Here, not in .zshenv: /etc/zshrc (macOS and NixOS alike) runs after .zshenv
+# and sets its own small HISTSIZE/SAVEHIST. Not exported, so bash subshells
+# don't pick up the zsh history file.
+HISTFILE=~/.zsh_history
+HISTSIZE=5000000
+SAVEHIST=$HISTSIZE
+
 setopt EXTENDED_HISTORY
 setopt HIST_EXPIRE_DUPS_FIRST
 setopt HIST_FIND_NO_DUPS
@@ -22,23 +30,16 @@ setopt PUSHD_SILENT
 
 DISABLE_AUTO_TITLE="true"
 
-case "$UNAME_STRING" in
-    Linux*) {
-        _syntax_highlighting=/usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-        (($+commands[lesspipe])) && eval "$(lesspipe)"
-    } ;;
-    Darwin*) {
-        # HOMEBREW_PREFIX (set in .zshenv) avoids a slow `brew --prefix` fork per shell
-        _syntax_highlighting="${HOMEBREW_PREFIX}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-        export LESSOPEN="|${HOMEBREW_PREFIX}/bin/lesspipe.sh %s"
-    } ;;
-    *) ;;
-esac
+export LESSOPEN="|lesspipe.sh %s"
+
+# Linked by home/common.nix.
+_zsh_plugins=~/.local/share/zsh/plugins
 
 # Guarded: a machine that hasn't installed it yet shouldn't error on every shell.
 # Second guard (_zsh_hl_loaded): re-sourcing .zshrc would otherwise re-wrap
 # already-wrapped ZLE widgets. The plugin doesn't support being loaded twice.
-if [[ -z ${_zsh_hl_loaded-} && -r ${_syntax_highlighting-} ]]; then
+_syntax_highlighting=$_zsh_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+if [[ -z ${_zsh_hl_loaded-} && -r $_syntax_highlighting ]]; then
     source "$_syntax_highlighting"
     typeset -g _zsh_hl_loaded=1
 fi
@@ -54,14 +55,21 @@ fi
 # -U dedupes so re-sourcing this file doesn't stack the same dir (mirrors
 # `typeset -U path` in .zshenv). Must precede the fpath assignment below.
 typeset -U fpath
-fpath=("$DOTFILES/zsh/zsh-completions/src" $fpath)
+# Completions shipped by Nix-installed tools. NixOS's /etc/zshrc already adds
+# these; macOS's doesn't.
+for _profile in ${(z)NIX_PROFILES}; do
+    fpath=("$_profile/share/zsh/site-functions" $fpath)
+done
+unset _profile
+fpath=("$_zsh_plugins/zsh-completions" $fpath)
 source "$DOTFILES/zsh/completion.zsh"
 # Guard (see syntax-highlighting above): autosuggestions also wraps ZLE widgets,
 # so re-sourcing .zshrc must not load it a second time.
-if [[ -z ${_zsh_autosuggest_loaded-} ]]; then
-    source "$DOTFILES/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh"
+if [[ -z ${_zsh_autosuggest_loaded-} && -r $_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+    source "$_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
     typeset -g _zsh_autosuggest_loaded=1
 fi
+unset _zsh_plugins
 
 autoload -Uz vcs_info
 setopt prompt_subst

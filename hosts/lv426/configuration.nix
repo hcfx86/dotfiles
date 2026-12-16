@@ -1,0 +1,172 @@
+{ config, pkgs, ... }:
+
+{
+  imports = [ ./hardware-configuration.nix ];
+
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
+
+  # ---- Power management: TLP (replaces GNOME's power-profiles-daemon) ----
+  services.power-profiles-daemon.enable = false;
+  services.tlp = {
+    enable = true;
+    settings = {
+      # CPU (intel_pstate active + HWP energy/performance preference)
+      CPU_DRIVER_OPMODE_ON_AC = "active";
+      CPU_DRIVER_OPMODE_ON_BAT = "active";
+      CPU_SCALING_GOVERNOR_ON_AC = "powersave"; # with intel_pstate active, EPP does the real work
+      CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
+      CPU_BOOST_ON_AC = 1;
+      CPU_BOOST_ON_BAT = 1; # keep turbo for responsiveness; set 0 for max battery life
+      CPU_HWP_DYN_BOOST_ON_AC = 1;
+      CPU_HWP_DYN_BOOST_ON_BAT = 0;
+
+      # ACPI platform profile
+      PLATFORM_PROFILE_ON_AC = "balanced";
+      PLATFORM_PROFILE_ON_BAT = "low-power";
+
+      # PCIe / runtime PM
+      PCIE_ASPM_ON_AC = "default";
+      PCIE_ASPM_ON_BAT = "powersupersave";
+      RUNTIME_PM_ON_AC = "on";
+      RUNTIME_PM_ON_BAT = "auto";
+
+      # Wi-Fi power saving on battery only
+      WIFI_PWR_ON_AC = "off";
+      WIFI_PWR_ON_BAT = "on";
+
+      # Battery charge limit is set in the BIOS; TLP intentionally leaves it alone.
+    };
+  };
+
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
+  networking.hostName = "workstation";
+  networking.networkmanager.enable = true;
+
+  time.timeZone = "Europe/Madrid";
+
+  i18n.defaultLocale = "en_US.UTF-8";
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "es_ES.UTF-8";
+    LC_IDENTIFICATION = "es_ES.UTF-8";
+    LC_MEASUREMENT = "es_ES.UTF-8";
+    LC_MONETARY = "es_ES.UTF-8";
+    LC_NAME = "es_ES.UTF-8";
+    LC_NUMERIC = "es_ES.UTF-8";
+    LC_PAPER = "es_ES.UTF-8";
+    LC_TELEPHONE = "es_ES.UTF-8";
+    LC_TIME = "es_ES.UTF-8";
+  };
+
+  services.displayManager.gdm.enable = true;
+  services.desktopManager.gnome.enable = true;
+
+  services.xserver.xkb = {
+    layout = "us";
+    variant = "altgr-intl";
+  };
+
+  services.printing.enable = true;
+
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+
+  users.users.user = {
+    isNormalUser = true;
+    description = "User";
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      "podman" # access to the docker-compatible socket below
+    ];
+    shell = pkgs.zsh;
+    packages = with pkgs; [ telegram-desktop ];
+  };
+
+  # The repo's .zshrc sets its own prompt and runs compinit against a cached
+  # dump (zsh/completion.zsh); NixOS's /etc/zshrc would otherwise do both first.
+  programs.zsh = {
+    enable = true;
+    enableGlobalCompInit = false;
+    promptInit = "";
+  };
+
+  programs.firefox.enable = true;
+
+  nixpkgs.config.allowUnfree = true;
+
+  # CLI/dev tools shared with the Mac live in home/common.nix. This list is
+  # for system-wide tools and Linux-desktop apps.
+  environment.systemPackages = with pkgs; [
+    vim # root's editor, see vim-root below
+    shfmt # vim-root/.vimrc's formatprg; root doesn't see the user's Home Manager packages
+    wget
+    dnsutils
+    curl
+    git # flakes need git for root's `nixos-rebuild --flake`
+    htop
+    mpv
+    rsync
+    nextcloud-client # desktop sync client; accounts/config are per-user (~/.config/Nextcloud)
+    proton-vpn # Proton VPN GUI (sign in from the app)
+    google-chrome # secondary browser; Firefox stays the default (see xdg.mime below)
+    gnomeExtensions.appindicator # tray icons in the GNOME top bar
+  ];
+
+  # Out-of-store like the Home Manager links, so edits apply without a rebuild.
+  # Assumes the checkout at ~/dotfiles, same as home/common.nix.
+  systemd.tmpfiles.rules = [
+    "L+ /root/.vimrc - - - - ${config.users.users.user.home}/dotfiles/vim-root/.vimrc"
+  ];
+
+  # Needed by the AppIndicator extension for tray icons to work properly.
+  services.udev.packages = [ pkgs.gnome-settings-daemon ];
+
+  # Keep Firefox as the default browser even after Chrome is installed.
+  xdg.mime.defaultApplications = {
+    "text/html" = "firefox.desktop";
+    "x-scheme-handler/http" = "firefox.desktop";
+    "x-scheme-handler/https" = "firefox.desktop";
+    "x-scheme-handler/about" = "firefox.desktop";
+    "x-scheme-handler/unknown" = "firefox.desktop";
+  };
+
+  # ---- Tailscale ----
+  # tailscaled is a system daemon (one tailnet connection for the whole machine).
+  # Making "user" the operator lets this user run `tailscale up/login/down`
+  # without sudo; other non-root users can't control it.
+  services.tailscale = {
+    enable = true;
+    useRoutingFeatures = "client";
+    extraSetFlags = [
+      "--operator=user"
+      "--accept-routes"
+    ];
+  };
+
+  virtualisation.podman = {
+    enable = true;
+    dockerCompat = true;
+    # /run/docker.sock for docker-API clients such as k3d.
+    dockerSocket.enable = true;
+    # Lets containers on the default network resolve each other by name (compose).
+    defaultNetwork.settings.dns_enabled = true;
+  };
+
+  # Install-time release, not the running one; don't bump it on upgrades.
+  # https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion
+  system.stateVersion = "26.11";
+}

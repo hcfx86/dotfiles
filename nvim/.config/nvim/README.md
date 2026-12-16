@@ -91,8 +91,7 @@ statusline shows `N cursors` while any are placed. A buffer reloaded from disk
 
 `<leader>pf`/`<leader>ps` need `fd` and `ripgrep` on `$PATH` to respect
 `.gitignore` (e.g. a Rust project's `target/`); without them fzf-lua falls back
-to plain `find`, which ignores `.gitignore` entirely. Debian's `fd-find` package
-installs the binary as `fdfind`, which fzf-lua checks for first.
+to plain `find`, which ignores `.gitignore` entirely.
 
 `<F1>` in any picker lists its bindings, grouped by `builtin` (Neovim-side),
 `fzf` (query editing) and `action` (what a selection does). Pickers also show

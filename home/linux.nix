@@ -1,0 +1,18 @@
+{ pkgs, link, ... }:
+
+{
+  imports = [ ./common.nix ];
+
+  home.packages = with pkgs; [
+    gcc # nvim-treesitter compiles parsers with cc
+    gdb # nvim-dap's C and rust-gdb adapters
+    wl-clipboard # totp -c
+    xclip # totp -c outside a Wayland session
+    libsecret # secret-tool: the kp* helpers' cached master password
+    libnotify # notify-send from nvim/lua/plugins/ai.lua
+  ];
+
+  # Makes the Nerd Font from home.packages visible to fontconfig.
+  fonts.fontconfig.enable = true;
+  xdg.configFile."fontconfig/fonts.conf".source = link "fontconfig/.config/fontconfig/fonts.conf";
+}

@@ -73,7 +73,7 @@ vim.api.nvim_create_autocmd("VimResized", {
 	desc = "Follow the terminal shape when it changes",
 })
 
--- FocusLost/FocusGained need terminal focus reporting (wezterm and foot send it;
+-- FocusLost/FocusGained need terminal focus reporting (wezterm sends it;
 -- tmux needs `focus-events on`). Without it nvim_focused stays true and no
 -- notification is sent.
 local nvim_focused = true

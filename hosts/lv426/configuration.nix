@@ -108,7 +108,10 @@
       "podman" # access to the docker-compatible socket below
     ];
     shell = pkgs.zsh;
-    packages = with pkgs; [ telegram-desktop ];
+    packages = with pkgs; [
+      telegram-desktop
+      spotify
+    ];
   };
 
   # The repo's .zshrc sets its own prompt and runs compinit against a cached
@@ -120,6 +123,10 @@
   };
 
   programs.firefox.enable = true;
+
+  # The module, not just the package: it also enables the 32-bit graphics
+  # drivers and udev rules for controllers that Steam needs.
+  programs.steam.enable = true;
 
   nixpkgs.config.allowUnfree = true;
 

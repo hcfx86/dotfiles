@@ -1,0 +1,117 @@
+# Home Manager config shared by lv426 (home/linux.nix) and the Mac
+# (home/darwin.nix). Packages listed here are everything the configs in this
+# repo shell out to on both platforms.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  # zsh/.zshenv ($DOTFILES) and hosts/lv426/configuration.nix (root's vimrc)
+  # assume the same checkout path.
+  dotfiles = "${config.home.homeDirectory}/dotfiles";
+
+  # Out-of-store: edits apply without a rebuild, like Stow did, and nvim can
+  # write its pack lockfile back into the repo.
+  link = path: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${path}";
+
+  # File by file, so whatever else the agents keep in ~/.claude and ~/.kiro
+  # stays out of the repo.
+  linkEach =
+    dir:
+    lib.mapAttrs' (
+      name: _: lib.nameValuePair "${dir}/${name}" { source = link "ai/${dir}/${name}"; }
+    ) (builtins.readDir (../ai + "/${dir}"));
+in
+{
+  _module.args.link = link;
+
+  home.stateVersion = "26.11";
+
+  home.packages = with pkgs; [
+    # Shell
+    tmux
+    fzf # also fzf-lua's backend
+    ripgrep # fzf-lua live grep
+    fd # fzf-lua file picker
+    tree
+    lesspipe
+    cbonsai
+    jq # scripts/hcf/aws-assume
+    awscli2 # scripts/hcf/aws-assume
+    keepassxc # keepassxc-cli for the kp*/totp helpers in zsh/.zsh_aliases
+    curl
+    git
+    git-lfs # git/.gitconfig's [filter "lfs"]
+    pipx
+
+    # Neovim and what its LSP/formatter/linter configs call by name
+    neovim
+    tree-sitter # nvim-treesitter builds parsers with it
+    lua-language-server
+    stylua
+    luajitPackages.luacheck
+    prettier
+    prettierd
+    nodejs # npm, for per-project prettier plugins (see README)
+    shfmt
+    shellcheck
+    bash-language-server
+    yamlfmt
+    ruff
+    markdownlint-cli2
+    terraform
+    terraform-ls
+    tflint
+
+    # Go
+    go
+    gopls
+    gofumpt
+    gotools # goimports
+    golangci-lint # v2 rejects a v1 .golangci.yml; `golangci-lint migrate` converts one
+    delve # nvim-dap's Go adapter
+
+    # Rust: toolchains come from `rustup default stable` (+ rust-analyzer component)
+    rustup
+    cargo-deny
+
+    claude-code
+    claude-agent-acp # the ACP bridge agentic.nvim talks to
+
+    nerd-fonts.jetbrains-mono
+  ];
+
+  home.file = {
+    ".zshenv".source = link "zsh/.zshenv";
+    ".zprofile".source = link "zsh/.zprofile";
+    ".zshrc".source = link "zsh/.zshrc";
+    ".zsh_aliases".source = link "zsh/.zsh_aliases";
+
+    ".tmux.conf".source = link "tmux/.tmux.conf";
+    ".is_vim.sh".source = link "tmux/.is_vim.sh";
+    ".pane_label.sh".source = link "tmux/.pane_label.sh";
+
+    ".gitconfig".source = link "git/.gitconfig";
+    # Gitignored, per machine (see git/.gitconfig.local.example). Git skips a
+    # missing include, so a dangling link before it's created is harmless.
+    ".gitconfig.local".source = link "git/.gitconfig.local";
+
+    ".curl-format.txt".source = link "curl/.curl-format.txt";
+  }
+  // linkEach ".claude/rules"
+  // linkEach ".kiro/steering";
+
+  xdg.configFile."nvim".source = link "nvim/.config/nvim";
+
+  # One fixed path on both OSes for zsh/.zshrc to load the plugins from.
+  xdg.dataFile = {
+    "zsh/plugins/zsh-syntax-highlighting".source =
+      "${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting";
+    "zsh/plugins/zsh-autosuggestions".source =
+      "${pkgs.zsh-autosuggestions}/share/zsh/plugins/zsh-autosuggestions";
+    "zsh/plugins/zsh-completions".source = "${pkgs.zsh-completions}/share/zsh/site-functions";
+  };
+}

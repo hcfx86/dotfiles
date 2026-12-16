@@ -18,8 +18,9 @@ with the `aws-assume` script from the dotfiles repo. Never use static keys, neve
   the dotfiles repo is always cloned to `~/dotfiles`).
 - It does NOT set credentials itself. It prints `export ...` lines on stdout (and a status
   line on stderr) that must be `eval`ed in the same shell.
-- It needs bash 5+, `aws` and `jq`. macOS `/bin/bash` is 3.2, so Homebrew must come first in PATH.
-  On Linux the system bash is already 5+, and the extra PATH entries below are harmless no-ops.
+- It needs bash 5+, `aws` and `jq`, all installed by Home Manager. macOS `/bin/bash` is 3.2, so
+  the Nix profile must come first in PATH. On NixOS they're already on PATH, and the extra PATH
+  entry below is a harmless no-op.
 - The `awsume` shell function in `~/.zsh_aliases` does the same thing, but it is NOT available
   in my non-interactive shell. Do not call `awsume`; call the script by path.
 
@@ -29,7 +30,7 @@ Each shell command I run is a separate process, so the role MUST be assumed in t
 command as the AWS action, joined with `&&`. The same line works on macOS (zsh) and Linux (bash):
 
 ```bash
-PATH="/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:$PATH" eval "$($HOME/dotfiles/scripts/hcf/aws-assume PROFILE)" && aws sts get-caller-identity
+PATH="$HOME/.nix-profile/bin:$PATH" eval "$($HOME/dotfiles/scripts/hcf/aws-assume PROFILE)" && aws sts get-caller-identity
 ```
 
 Replace `PROFILE` with a profile name from `~/.aws/config` (list them with

@@ -18,7 +18,6 @@ dotfiles/
 ├── docs/          # One-off guides (moving the Mac off Stow + Homebrew)
 ├── ai/            # Shared Kiro + Claude Code rules
 ├── curl/          # curl configuration
-├── fontconfig/    # Fontconfig aliases (monospace -> JetBrains Mono Nerd Font, Linux only)
 ├── ghostty/       # Ghostty terminal config
 ├── git/           # Git configuration
 ├── nvim/          # Neovim configuration

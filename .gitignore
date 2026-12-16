@@ -5,3 +5,6 @@ CLAUDE.md
 # nix build output
 result
 result-*
+
+# Claude Code machine-local settings
+.claude/

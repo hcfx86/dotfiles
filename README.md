@@ -15,6 +15,7 @@ dotfiles/
 ├── flake.nix      # Entry point: workstation's NixOS config + the Mac's Home Manager config
 ├── hosts/workstation/   # NixOS system config (Framework 13, GNOME, Tailscale, podman)
 ├── home/          # Home Manager: common.nix (both machines), linux.nix, darwin.nix
+├── docs/          # One-off guides (moving the Mac off Stow + Homebrew)
 ├── ai/            # Shared Kiro + Claude Code rules
 ├── curl/          # curl configuration
 ├── fontconfig/    # Fontconfig aliases (monospace -> JetBrains Mono Nerd Font, Linux only)
@@ -94,6 +95,9 @@ regenerate it with
 
 ### macOS
 
+These are the steps for a fresh Mac. Coming from the old Stow + Homebrew
+setup, follow [`docs/macos-migration.md`](docs/macos-migration.md) instead.
+
 1. **Install Nix** (multi-user) with flakes enabled:
 
     ```bash
@@ -109,17 +113,6 @@ regenerate it with
     brew install --cask ghostty session-manager-plugin
     ```
 
-1. **Coming from the Stow setup**: Home Manager won't overwrite files it
-   doesn't own, so remove the old links first, from the old checkout
-   (before pulling this version: Stow only unlinks what the package still
-   contains, and `wezterm/` and the zsh plugin submodules are gone here):
-
-    ```bash
-    cd ~/dotfiles && stow -D zsh tmux git nvim curl wezterm
-    git pull
-    brew uninstall --cask wezterm
-    ```
-
 1. **Switch to Home Manager**:
 
     ```bash
@@ -128,10 +121,6 @@ regenerate it with
 
     From then on: `home-manager switch --flake ~/dotfiles`. It picks the
     `homeConfigurations` entry named after `$USER`.
-
-1. **Clean up Homebrew**: `brew uninstall` the formulae Nix now provides (see
-   `home/common.nix`) so there's one copy of each. If your login shell is
-   Homebrew's zsh, `chsh -s /bin/zsh` first.
 
 ### After either
 

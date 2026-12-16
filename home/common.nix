@@ -27,8 +27,6 @@ let
     ) (builtins.readDir (../ai + "/${dir}"));
 in
 {
-  _module.args.link = link;
-
   home.stateVersion = "26.11";
 
   home.packages = with pkgs; [

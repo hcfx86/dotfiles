@@ -1,4 +1,4 @@
-{ pkgs, link, ... }:
+{ pkgs, ... }:
 
 {
   imports = [ ./common.nix ];
@@ -19,5 +19,4 @@
 
   # Makes the Nerd Font from home.packages visible to fontconfig.
   fonts.fontconfig.enable = true;
-  xdg.configFile."fontconfig/fonts.conf".source = link "fontconfig/.config/fontconfig/fonts.conf";
 }

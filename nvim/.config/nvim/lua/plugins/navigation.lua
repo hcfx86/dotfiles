@@ -2,7 +2,7 @@ vim.pack.add({
 	{ src = "https://github.com/folke/which-key.nvim" },
 	{ src = "https://github.com/stevearc/oil.nvim" },
 	{ src = "https://github.com/refractalize/oil-git-status.nvim" },
-	{ src = "https://github.com/echasnovski/mini.icons" },
+	{ src = "https://github.com/nvim-mini/mini.icons" },
 	{ src = "https://github.com/ibhagwan/fzf-lua" },
 })
 

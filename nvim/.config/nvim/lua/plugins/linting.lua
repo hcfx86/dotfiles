@@ -15,6 +15,16 @@ lint.linters_by_ft = {
 	go = { "golangcilint" },
 }
 
+-- gopls already reports these live: typecheck is the compiler error again, and
+-- gopls runs vet's analyzers. Ceiling: govet tuning in .golangci.yml only shows in CI.
+local golangcilint = lint.linters.golangcilint
+local parse_golangcilint = golangcilint.parser
+golangcilint.parser = function(...)
+	return vim.tbl_filter(function(diagnostic)
+		return diagnostic.source ~= "typecheck" and diagnostic.source ~= "govet"
+	end, parse_golangcilint(...))
+end
+
 -- Only installed linters: a missing binary would warn on every buffer.
 local function lint_installed()
 	local installed = vim.tbl_filter(function(name)
@@ -36,34 +46,10 @@ vim.api.nvim_create_autocmd({ "FileType", "BufWritePost" }, {
 
 vim.keymap.set("n", "<leader>l", lint_installed, { desc = "Trigger linting for current file" })
 
--- virtual_lines doesn't wrap, and tflint/golangci-lint messages run off-screen
-local function wrap(message, max_width)
-	local lines, current = {}, ""
-	for word in message:gmatch("%S+") do
-		if current ~= "" and #current + #word + 1 > max_width then
-			table.insert(lines, current)
-			current = word
-		else
-			current = current == "" and word or current .. " " .. word
-		end
-	end
-	table.insert(lines, current)
-	return table.concat(lines, "\n")
-end
-
+-- Long tflint/golangci-lint messages wrap: virtual_lines' overflow="auto" follows 'wrap'
 vim.keymap.set("n", "<leader>d", function()
-	if vim.diagnostic.config().virtual_lines then
-		vim.diagnostic.config({ virtual_lines = false })
-		return
-	end
-	vim.diagnostic.config({
-		virtual_lines = {
-			current_line = true,
-			format = function(diagnostic)
-				return wrap(diagnostic.message, math.max(vim.api.nvim_win_get_width(0) - 15, 30))
-			end,
-		},
-	})
+	local on = not vim.diagnostic.config().virtual_lines
+	vim.diagnostic.config({ virtual_lines = on and { current_line = true } })
 end, { desc = "Toggle inline diagnostics" })
 
 vim.keymap.set("n", "<leader>cd", function()

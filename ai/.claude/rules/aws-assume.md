@@ -1,0 +1,1 @@
+../../.kiro/steering/aws-assume.md

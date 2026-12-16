@@ -28,9 +28,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
 		if client:supports_method("textDocument/foldingRange") then
 			-- Window-local so it doesn't follow the window into the next buffer
-			vim.wo[0][0].foldexpr = "v:lua.vim.lsp.foldexpr()"
+			vim.wo[0][0].foldexpr = vim.lsp.foldexpr
 			vim.wo[0][0].foldmethod = "expr"
-			-- foldtext stays global: vim.lsp.foldtext() alone drops highlighting
+			-- foldtext stays global: the custom one adds a line count
+		end
+
+		-- Lenses only display where enabled (lsp/gopls.lua); this runs the one on the line
+		if client:supports_method("textDocument/codeLens") then
+			vim.keymap.set("n", "<leader>cc", vim.lsp.codelens.run, { buffer = bufnr, desc = "Run code lens" })
 		end
 
 		if client:supports_method("textDocument/documentSymbol") then

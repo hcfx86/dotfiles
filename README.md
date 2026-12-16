@@ -7,6 +7,7 @@ Cross-platform dotfiles (Debian Trixie and macOS), managed with
 
 ```text
 dotfiles/
+├── ai/            # Shared Kiro + Claude Code rules (stow with --no-folding)
 ├── curl/          # curl configuration
 ├── fontconfig/    # Fontconfig aliases (monospace -> JetBrains Mono Nerd Font)
 ├── foot/          # foot terminal emulator config (Sway/Debian only)
@@ -158,17 +159,24 @@ magick wallpaper/building.jpg -blur 0x50 -quality 85 -strip wallpaper/building-b
 - Terraform: terraform-ls, tflint
 - YAML: yamlfmt
 - Python: ruff
-- Go: gopls, gofumpt, golangci-lint (v1.64) — the last two are not in the brew
-  list below; install with
-  `go install mvdan.cc/gofumpt@latest` and
-  `go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8`
+- Go: gopls, gofumpt, goimports, golangci-lint (v2) — the last three are not in
+  the brew list below; install with
+  `go install mvdan.cc/gofumpt@v0.12.0`,
+  `go install golang.org/x/tools/cmd/goimports@v0.52.0` and
+  `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0`.
+  golangci-lint must be built with a Go at least as new as the toolchain: v1.x
+  fails on Go 1.27 with "export data version 5 is greater than maximum
+  supported version 2". v2 rejects a v1 `.golangci.yml`; `golangci-lint
+  migrate` converts one
 - Markdown: markdownlint-cli2
 
 ### Extras
 
 - pipx
-- awsume
-- podman
+- awscli (v2), bash 5+ and jq — used by `scripts/infra/aws-assume`, which
+  backs the `awsume` shell function (replaces the deprecated awsume tool)
+- podman — on macOS, `scripts/infra/podman-machine-setup` creates or repairs the
+  rootful machine used for local k3d clusters
 - wl-clipboard (Debian only)
 - secret-tool (Debian only)
 - xclip (Debian only) — X11 clipboard fallback in `totp -c` when not
@@ -267,6 +275,8 @@ brew install --cask wezterm
 
 # Development tools
 brew install neovim stylua lua-language-server bash-language-server prettier prettierd yamlfmt terraform-ls tflint ruff fzf ripgrep fd tree-sitter-cli podman gdb
+# AWS SSM Session Manager plugin (needed by `aws ssm start-session`); keep it brew-managed, don't use the AWS bundled installer
+brew install --cask session-manager-plugin
 
 # Node packages
 npm install --save-dev prettier prettier-plugin-go-template

@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+
+# Usage:
+#   awsume PROFILE   load temporary AWS credentials for PROFILE into the current shell
+#   awsume -u        clear them
+#
+# A replacement for awsume, built on the AWS CLI (needs bash 5+ and jq). It prints
+# `export` lines for the caller to eval, so define awsume as a shell function:
+#
+#   awsume() { local out; out=$(aws-assume "$@") || return; eval "$out"; }
+#
+# One MFA code is cached and reused for every role until it expires.
+
+set -euo pipefail
+# Make `set -e` also apply inside $(...).
+shopt -s inherit_errexit
+
+# Variables a session sets. All are cleared before loading a new one.
+SESSION_VARS=(AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+    AWS_REGION AWS_DEFAULT_REGION AWS_PROFILE AWSUME_PROFILE AWSUME_EXPIRATION)
+
+# MFA sessions are cached here, next to the AWS CLI's own cache.
+MFA_CACHE_DIR="$HOME/.aws/cli/cache"
+
+# Don't reuse a cached MFA session with less than this many seconds left.
+MIN_SECONDS_LEFT=300
+
+# jq filter: turn .Expiration (UTC, e.g. 2026-12-15T08:00:00+00:00) into epoch seconds.
+JQ_EXPIRATION_TO_EPOCH='(.Expiration // ""
+    | if . == "" then "" else sub("(\\.\\d+)?(Z|[+-]00:00)$"; "Z") | fromdateiso8601 end)'
+
+# Print an error and exit.
+die() {
+    echo "aws-assume: $*" >&2
+    exit 1
+}
+
+# Print usage and exit.
+usage() {
+    echo "usage: awsume PROFILE | awsume -u" >&2
+    exit 1
+}
+
+# Run the AWS CLI using only the config files, not the current session's credentials.
+aws_without_session() {
+    env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_PROFILE \
+        aws "$@"
+}
+
+# Run the AWS CLI using only the credentials in JSON ($1). Other arguments go to the CLI.
+aws_with_credentials() {
+    local access_key_id secret_access_key session_token
+    {
+        read -r access_key_id
+        read -r secret_access_key
+        read -r session_token
+    } < <(jq -r '.AccessKeyId, .SecretAccessKey, .SessionToken' <<<"$1")
+    shift
+    AWS_ACCESS_KEY_ID=$access_key_id AWS_SECRET_ACCESS_KEY=$secret_access_key \
+        AWS_SESSION_TOKEN=$session_token env -u AWS_PROFILE aws "$@"
+}
+
+# Succeed if profile $1 exists. Avoids `| grep -q`, which breaks the CLI's output pipe.
+profile_exists() {
+    local name
+    local -a profiles
+    mapfile -t profiles < <(aws_without_session configure list-profiles)
+    for name in "${profiles[@]}"; do
+        [[ $name == "$1" ]] && return 0
+    done
+    return 1
+}
+
+# Print setting $2 of profile $1, or nothing if it isn't set.
+profile_setting() {
+    aws_without_session configure get "$2" --profile "$1" || true
+}
+
+# Print the cache file path for profile $1's MFA session.
+mfa_cache_path() {
+    echo "$MFA_CACHE_DIR/aws-assume-$1.json"
+}
+
+# Print profile $1's cached MFA session. Fails if missing, unreadable or about to expire.
+read_cached_mfa_session() {
+    local cache_path expires_at
+    cache_path=$(mfa_cache_path "$1")
+    [[ -r $cache_path ]] || return 1
+    expires_at=$(jq -r "$JQ_EXPIRATION_TO_EPOCH" "$cache_path" 2>/dev/null) || return 1
+    [[ -n $expires_at ]] && ((expires_at - EPOCHSECONDS >= MIN_SECONDS_LEFT)) || return 1
+    cat "$cache_path"
+}
+
+# Save MFA session JSON $2 for profile $1, readable only by you.
+save_mfa_session() {
+    local cache_path
+    cache_path=$(mfa_cache_path "$1")
+    (
+        umask 077
+        mkdir -p "$MFA_CACHE_DIR"
+        printf '%s\n' "$2" >"$cache_path.tmp"
+        mv "$cache_path.tmp" "$cache_path" # rename, so readers never see a partial file
+    )
+}
+
+# Delete profile $1's cached MFA session.
+delete_cached_mfa_session() {
+    rm -f "$(mfa_cache_path "$1")"
+}
+
+# Ask for an MFA code and print a new MFA session for profile $1 and MFA device $2.
+request_mfa_session() {
+    local profile=$1 mfa_serial=$2 duration mfa_code
+    duration=$(profile_setting "$profile" duration_seconds)
+
+    read -rsp "Enter MFA code for ${mfa_serial}: " mfa_code </dev/tty ||
+        die "no terminal to read the MFA code from"
+    echo >&2
+
+    aws_without_session sts get-session-token --profile "$profile" --output json \
+        --serial-number "$mfa_serial" --token-code "$mfa_code" \
+        ${duration:+--duration-seconds "$duration"} --query Credentials
+}
+
+# Print profile $1's MFA session: the cached one if valid, otherwise a new one (then cached).
+get_mfa_session() {
+    local profile=$1 mfa_serial=$2 mfa_session
+    if ! mfa_session=$(read_cached_mfa_session "$profile"); then
+        mfa_session=$(request_mfa_session "$profile" "$mfa_serial")
+        save_mfa_session "$profile" "$mfa_session"
+    fi
+    echo "$mfa_session"
+}
+
+# Print credentials for role profile $1, assumed with the MFA session of source profile $2.
+# If the cached session is rejected, it's replaced once (costs one extra MFA prompt).
+assume_role_with_mfa() {
+    local profile=$1 source_profile=$2 mfa_serial=$3
+    local role_arn session_name duration region mfa_session
+    role_arn=$(profile_setting "$profile" role_arn)
+    session_name=$(profile_setting "$profile" role_session_name)
+    duration=$(profile_setting "$profile" duration_seconds)
+    region=$(profile_setting "$profile" region)
+
+    local -a assume_role_args=(sts assume-role --output json --query Credentials
+        --role-arn "$role_arn" --role-session-name "${session_name:-aws-assume-$USER}"
+        ${duration:+--duration-seconds "$duration"} ${region:+--region "$region"})
+
+    if mfa_session=$(read_cached_mfa_session "$source_profile") &&
+        aws_with_credentials "$mfa_session" "${assume_role_args[@]}" 2>/dev/null; then
+        return 0
+    fi
+    delete_cached_mfa_session "$source_profile"
+    mfa_session=$(get_mfa_session "$source_profile" "$mfa_serial")
+    aws_with_credentials "$mfa_session" "${assume_role_args[@]}"
+}
+
+# Print the credentials the AWS CLI resolves for profile $1 by itself.
+export_cli_credentials() {
+    aws_without_session configure export-credentials --profile "$1" --format process
+}
+
+# Print credentials JSON for profile $1, using the method that fits its settings.
+get_credentials() {
+    local profile=$1 role_arn mfa_serial source_profile
+    role_arn=$(profile_setting "$profile" role_arn)
+    mfa_serial=$(profile_setting "$profile" mfa_serial)
+    source_profile=$(profile_setting "$profile" source_profile)
+
+    if [[ -z $role_arn && -n $mfa_serial ]]; then
+        # MFA-protected keys, e.g. work-account.
+        get_mfa_session "$profile" "$mfa_serial"
+    elif [[ -n $role_arn && -n $mfa_serial && -n $source_profile &&
+        -z $(profile_setting "$source_profile" role_arn) ]]; then
+        # Role reached through an MFA-protected source profile, e.g. work-role.
+        assume_role_with_mfa "$profile" "$source_profile" "$mfa_serial"
+    else
+        # Anything else: roles without MFA, role chains, SSO, static keys.
+        export_cli_credentials "$profile"
+    fi
+}
+
+# Print the access key, secret key, session token and expiry (epoch) from JSON $1, one per line.
+parse_credentials() {
+    jq -r ".AccessKeyId, .SecretAccessKey, (.SessionToken // \"\"), $JQ_EXPIRATION_TO_EPOCH" <<<"$1"
+}
+
+# Print epoch seconds $1 as local time (YYYY-mm-ddTHH:MM:SS), or nothing if empty.
+epoch_to_local_time() {
+    [[ -n $1 ]] && printf '%(%Y-%m-%dT%H:%M:%S)T\n' "$1"
+    return 0
+}
+
+# Print `export NAME=VALUE` for name $1 and value $2, unless the value is empty.
+print_export() {
+    [[ -n $2 ]] && printf 'export %s=%q\n' "$1" "$2"
+    return 0
+}
+
+# Print the command that clears the current session.
+print_unset() {
+    echo "unset ${SESSION_VARS[*]}"
+}
+
+# Print the commands that load profile $1 (region $2) with credentials JSON $3.
+print_session() {
+    local profile=$1 region=$2
+    local access_key_id secret_access_key session_token expires_at expiration
+    {
+        read -r access_key_id
+        read -r secret_access_key
+        read -r session_token
+        read -r expires_at
+    } < <(parse_credentials "$3")
+    [[ -n $access_key_id && -n $secret_access_key ]] || die "no credentials for $profile"
+    expiration=$(epoch_to_local_time "$expires_at")
+
+    print_unset
+    print_export AWS_ACCESS_KEY_ID "$access_key_id"
+    print_export AWS_SECRET_ACCESS_KEY "$secret_access_key"
+    print_export AWS_SESSION_TOKEN "$session_token"
+    print_export AWS_REGION "$region"
+    print_export AWS_DEFAULT_REGION "$region"
+    print_export AWSUME_PROFILE "$profile"
+    print_export AWSUME_EXPIRATION "$expiration"
+
+    echo "Session for ${profile}${region:+ ($region)}${expiration:+, expires $expiration}" >&2
+}
+
+# Fetch credentials first and print only on success, so a failure keeps the current session.
+main() {
+    case ${1-} in
+        "" | -h | --help) usage ;;
+        -u) print_unset; return ;;
+    esac
+
+    local profile=$1 region credentials_json
+    profile_exists "$profile" || die "unknown profile '$profile'"
+    region=$(profile_setting "$profile" region)
+    credentials_json=$(get_credentials "$profile")
+    print_session "$profile" "$region" "$credentials_json"
+}
+
+main "$@"

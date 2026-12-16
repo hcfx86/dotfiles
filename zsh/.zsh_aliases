@@ -107,7 +107,10 @@ function totp() {
     fi
 }
 
-alias awsume="source awsume"
+# ~/dotfiles/scripts/infra/aws-assume prints `export` lines; eval them into this shell.
+# unalias first: a leftover `awsume` alias would be expanded inside the definition.
+unalias awsume 2>/dev/null
+awsume() { local out; out=$(aws-assume "$@") || return; eval "$out"; }
 
 # Marks the default profile in ~/.aws/config: put `#[aws-vault-default]` as a
 # comment line directly above the `[profile ...]` block to use by default.

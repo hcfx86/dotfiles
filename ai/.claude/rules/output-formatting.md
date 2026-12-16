@@ -1,0 +1,1 @@
+../../.kiro/steering/output-formatting.md

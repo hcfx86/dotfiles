@@ -146,6 +146,10 @@
     proton-vpn # Proton VPN GUI (sign in from the app)
     google-chrome # secondary browser; Firefox stays the default (see xdg.mime below)
     gnomeExtensions.appindicator # tray icons in the GNOME top bar
+    # Also in home/common.nix. Listed here too because polkit only reads
+    # actions from the system profile, and KeePassXC's fingerprint Quick
+    # Unlock needs its org.keepassxc.KeePassXC.unlockDatabase action.
+    keepassxc
   ];
 
   # Out-of-store like the Home Manager links, so edits apply without a rebuild.

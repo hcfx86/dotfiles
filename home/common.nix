@@ -5,6 +5,7 @@
   config,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }:
 
@@ -48,7 +49,7 @@ in
     pipx
 
     # Neovim and what its LSP/formatter/linter configs call by name
-    neovim
+    pkgs-unstable.neovim # 0.13; the 26.11 release stays on 0.12
     tree-sitter # nvim-treesitter builds parsers with it
     lua-language-server
     stylua

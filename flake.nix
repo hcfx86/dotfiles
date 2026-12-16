@@ -3,6 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    # Only for packages the release lags too far behind on (see home/common.nix).
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -17,10 +19,19 @@
   outputs =
     {
       nixpkgs,
+      nixpkgs-unstable,
       home-manager,
       nixos-hardware,
       ...
     }:
+    let
+      unstableFor =
+        system:
+        import nixpkgs-unstable {
+          inherit system;
+          config.allowUnfree = true;
+        };
+    in
     {
       nixosConfigurations.lv426 = nixpkgs.lib.nixosSystem {
         modules = [
@@ -36,6 +47,7 @@
             # First activation on a machine that already has some of these
             # files moves them aside instead of failing.
             home-manager.backupFileExtension = "hm-backup";
+            home-manager.extraSpecialArgs.pkgs-unstable = unstableFor "x86_64-linux";
             home-manager.users.ink = ./home/linux.nix;
           }
         ];
@@ -46,6 +58,7 @@
           system = "aarch64-darwin";
           config.allowUnfree = true;
         };
+        extraSpecialArgs.pkgs-unstable = unstableFor "aarch64-darwin";
         modules = [ ./home/darwin.nix ];
       };
     };

@@ -8,6 +8,10 @@
     "flakes"
   ];
 
+  # Everything comes from the flake; NIX_PATH and the registry already point
+  # at its pinned nixpkgs, so the installer's root channel is dead weight.
+  nix.channel.enable = false;
+
   # Old generations keep their packages in the store indefinitely otherwise.
   # Rollbacks only reach back 30 days. Same window as home/darwin.nix.
   nix.gc = {

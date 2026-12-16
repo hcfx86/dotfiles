@@ -8,7 +8,6 @@
     gcc # nvim-treesitter compiles parsers with cc
     gdb # nvim-dap's C and rust-gdb adapters
     wl-clipboard # totp -c
-    xclip # totp -c outside a Wayland session
     libsecret # secret-tool: the kp* helpers' cached master password
     libnotify # notify-send from nvim/lua/plugins/ai.lua
   ];

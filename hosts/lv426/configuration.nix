@@ -67,6 +67,9 @@
   # The ESP is 1 GB and linuxPackages_latest adds a kernel to it on most
   # updates; uncapped, old entries eventually fill it and switches fail.
   boot.loader.systemd-boot.configurationLimit = 10;
+  # Otherwise anyone at the boot menu can edit the kernel command line, e.g.
+  # init=/bin/sh for a root shell.
+  boot.loader.systemd-boot.editor = false;
   # Mode 6 is this firmware's one with a readable font on the 2880x1920
   # panel. consoleMode's enum doesn't allow "6", so patch it in after the
   # builder writes loader.conf.
@@ -233,6 +236,9 @@
 
   # resolvconf rewrites /etc/resolv.conf at runtime; resolved serves it from /run.
   services.resolved.enable = true;
+  # Link-local name lookup that answers on every network; mDNS (avahi) already
+  # covers .local names.
+  services.resolved.settings.Resolve.LLMNR = "false";
 
   # Saved Wi-Fi and VPN profiles (NetworkManager's default is /etc).
   networking.networkmanager.settings.keyfile.path = "/var/lib/NetworkManager/system-connections";

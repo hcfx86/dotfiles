@@ -49,6 +49,11 @@
             home-manager.backupFileExtension = "hm-backup";
             home-manager.extraSpecialArgs.pkgs-unstable = unstableFor "x86_64-linux";
             home-manager.users.user = ./home/linux.nix;
+            # At boot there's no session bus, so dconfSettings runs `dconf load`
+            # under dbus-run-session; GIO then starts gvfsd on that throwaway
+            # bus, and gvfsd-fuse segfaults when the bus goes away, leaving a
+            # dead FUSE mount at ~/.gvfs. dconf doesn't need gvfs to write.
+            systemd.services.home-manager-user.environment.GIO_USE_VFS = "local";
           }
         ];
       };

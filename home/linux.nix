@@ -45,25 +45,77 @@
   # scan, which registers the tray icon a second time under the unique bus name.
   systemd.user.services.vicinae.Service.ExecStartPre = "${pkgs.coreutils}/bin/sleep 3";
 
-  # macOS-style keys: Super+Space for the launcher above, Super+Up for the
-  # overview as Mission Control. GNOME's defaults hold both keys: input-source
-  # switching (useless with the single xkb layout in
-  # hosts/lv426/configuration.nix) and maximize (Alt+F10 still toggles it).
-  dconf.settings = {
-    "org/gnome/desktop/wm/keybindings" = {
-      switch-input-source = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
-      maximize = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+  # Keys declared here are reset on every switch; anything else stays editable
+  # in GNOME Settings. `dconf watch /` shows the key behind a GUI toggle.
+  dconf.settings =
+    let
+      wallpaper = {
+        picture-uri = "file://${./wallpapers/building.jpg}";
+        picture-options = "zoom";
+      };
+    in
+    {
+      "org/gnome/desktop/interface" = {
+        color-scheme = "prefer-dark";
+        accent-color = "purple";
+        show-battery-percentage = true;
+      };
+      "org/gnome/desktop/peripherals/touchpad" = {
+        tap-to-click = true;
+        two-finger-scrolling-enabled = true;
+      };
+      "org/gnome/desktop/peripherals/mouse" = {
+        accel-profile = "flat";
+        speed = -0.205128;
+      };
+      "org/gnome/desktop/background" = wallpaper // {
+        picture-uri-dark = wallpaper.picture-uri;
+      };
+      "org/gnome/desktop/screensaver" = wallpaper // {
+        lock-delay = lib.hm.gvariant.mkUint32 1800;
+      };
+      "org/gnome/desktop/session".idle-delay = lib.hm.gvariant.mkUint32 0;
+      "org/gnome/settings-daemon/plugins/power" = {
+        sleep-inactive-ac-type = "nothing";
+        sleep-inactive-battery-type = "nothing";
+        ambient-enabled = false;
+        power-button-action = "interactive";
+      };
+      "org/gnome/settings-daemon/plugins/color" = {
+        night-light-enabled = false;
+        night-light-schedule-automatic = false;
+      };
+      "org/gnome/shell" = {
+        favorite-apps = [
+          "firefox.desktop"
+          "org.gnome.Nautilus.desktop"
+          "com.mitchellh.ghostty.desktop"
+          "org.keepassxc.KeePassXC.desktop"
+          "spotify.desktop"
+          "org.telegram.desktop.desktop"
+          "steam.desktop"
+        ];
+        # The extension itself is installed in hosts/lv426/configuration.nix.
+        enabled-extensions = [ "appindicatorsupport@rgcjonas.gmail.com" ];
+      };
+      # macOS-style keys: Super+Space for the launcher above, Super+Up for the
+      # overview as Mission Control. GNOME's defaults hold both keys: input-source
+      # switching (useless with the single xkb layout in
+      # hosts/lv426/configuration.nix) and maximize (Alt+F10 still toggles it).
+      "org/gnome/desktop/wm/keybindings" = {
+        switch-input-source = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+        maximize = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+      };
+      "org/gnome/shell/keybindings".toggle-overview = [ "<Super>Up" ];
+      # A GNOME custom shortcut rather than Vicinae's global_shortcuts, so GNOME
+      # owns the key and it shows up in Settings > Keyboard like the others.
+      "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = [
+        "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae/"
+      ];
+      "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae" = {
+        name = "Vicinae";
+        command = "${lib.getExe' config.programs.vicinae.package "vicinae"} toggle";
+        binding = "<Super>space";
+      };
     };
-    "org/gnome/shell/keybindings".toggle-overview = [ "<Super>Up" ];
-    # A GNOME custom shortcut rather than Vicinae's global_shortcuts, so GNOME
-    # owns the key and it shows up in Settings > Keyboard like the others.
-    "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = [
-      "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae/"
-    ];
-    "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae" = {
-      name = "Vicinae";
-      command = "${lib.getExe' config.programs.vicinae.package "vicinae"} toggle";
-      binding = "<Super>space";
-    };
-  };
 }

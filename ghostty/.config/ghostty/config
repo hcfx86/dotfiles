@@ -1,6 +1,8 @@
 theme = Rose Pine
 # GTK: color the header bar from the theme instead of GNOME's light/dark.
 window-theme = ghostty
+# GTK: no header bar on maximized windows, for the vertical space.
+gtk-titlebar-hide-when-maximized = true
 
 font-family = JetBrainsMono Nerd Font
 font-size = 13

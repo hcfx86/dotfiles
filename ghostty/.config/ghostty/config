@@ -6,6 +6,9 @@ gtk-titlebar-hide-when-maximized = true
 
 font-family = JetBrainsMono Nerd Font
 font-size = 13
+# Linux-only overrides (font-size), written by home/linux.nix; absent on macOS.
+# Resolved against ~/.config/ghostty, not the repo this file links to.
+config-file = ?../ghostty-linux/config
 
 # Direct ssh (not from tmux) would otherwise send TERM=xterm-ghostty, which
 # remote hosts don't have terminfo for.

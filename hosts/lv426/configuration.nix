@@ -145,7 +145,14 @@
 
   # The module, not just the package: it also enables the 32-bit graphics
   # drivers and udev rules for controllers that Steam needs.
-  programs.steam.enable = true;
+  programs.steam = {
+    enable = true;
+    # GNOME hands Xwayland the cursor theme and scaled size (Xcursor.theme/
+    # .size), but steamwebhelper's pressure-vessel container can't see
+    # /run/current-system, so without the theme in Steam's own /usr it falls
+    # back to the tiny, unscalable core X cursor.
+    extraPackages = [ pkgs.adwaita-icon-theme ];
+  };
 
   nixpkgs.config.allowUnfree = true;
 

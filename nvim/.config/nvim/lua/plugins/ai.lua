@@ -25,11 +25,15 @@ for _, filetype in ipairs(AGENTIC_PANELS) do
 end
 
 -- Shared across workstations that sanction different agents, so pick whichever
--- ACP bridge is actually on PATH. See the README for install and auth.
+-- ACP bridge is actually on PATH. See the README for install and auth. Both are
+-- on the work Mac (claude-agent-acp comes from home/common.nix), where Kiro wins.
 local acp_bridges = {
 	{ provider = "claude-agent-acp", command = "claude-agent-acp" },
 	{ provider = "kiro-acp", command = "kiro-cli" },
 }
+if vim.fn.has("mac") == 1 then
+	acp_bridges[1], acp_bridges[2] = acp_bridges[2], acp_bridges[1]
+end
 
 local function detect_provider()
 	for _, bridge in ipairs(acp_bridges) do

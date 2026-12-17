@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+# Usage:
+#   dotfiles-update
+#
+# Runs README's "Updating" steps on workstation (NixOS) or the Mac.
+# workstation bumps flake.lock; the Mac applies the committed one (`git pull` first).
+# Neovim opens vim.pack's review buffer: `:write` to apply, then `:qa`.
+# Nothing is committed: commit flake.lock and nvim-pack-lock.json afterwards.
+
+set -euo pipefail
+shopt -s inherit_errexit
+
+DOTFILES="$HOME/dotfiles"
+cd "$DOTFILES"
+
+step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+
+step "Submodules"
+git submodule update --init --recursive
+
+case "$(uname -s)" in
+Linux)
+    step "Flake inputs"
+    nix flake update
+    step "NixOS + Home Manager"
+    nixos-rebuild switch --flake "$DOTFILES" --sudo
+    ;;
+Darwin)
+    step "Home Manager"
+    home-manager switch --flake "$DOTFILES"
+    ;;
+*)
+    echo "unsupported OS: $(uname -s)" >&2
+    exit 1
+    ;;
+esac
+
+step "Neovim plugins (:write to apply, then :qa)"
+nvim -c 'lua vim.pack.update()'
+
+step "Treesitter parsers"
+nvim --headless -c "lua require('nvim-treesitter').update():wait(300000)" -c qa
+
+step "tmux plugins"
+"$HOME/.tmux/plugins/tpm/bin/update_plugins" all
+
+step "Rust toolchains"
+rustup update
+
+case "$(uname -s)" in
+Linux)
+    # fwupdmgr exits 2 for "nothing to do" (metadata fresh, no updates).
+    step "Firmware"
+    fwupdmgr refresh || [[ $? == 2 ]]
+    fwupdmgr update || [[ $? == 2 ]]
+    ;;
+Darwin)
+    step "Homebrew"
+    brew upgrade
+    ;;
+esac
+
+step "Done. Review and commit:"
+git status --short flake.lock nvim/.config/nvim/nvim-pack-lock.json

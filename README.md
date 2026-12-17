@@ -15,7 +15,6 @@ dotfiles/
 ├── flake.nix      # Entry point: workstation's NixOS config + the Mac's Home Manager config
 ├── hosts/workstation/   # NixOS system config (Framework 13, GNOME, Tailscale, podman)
 ├── home/          # Home Manager: common.nix (both machines), linux.nix, darwin.nix
-├── docs/          # One-off guides (moving the Mac off Stow + Homebrew)
 ├── ai/            # Shared Kiro + Claude Code rules
 ├── curl/          # curl configuration
 ├── ghostty/       # Ghostty terminal config
@@ -53,7 +52,10 @@ Not managed by Nix:
 - **macOS, from Homebrew**: the `ghostty` cask; the `session-manager-plugin`
   cask (needed by `aws ssm start-session`; keep it brew-managed, don't use the
   AWS bundled installer); `podman`, which `scripts/infra/podman-machine-setup`
-  uses to create or repair the rootful machine for local k3d clusters
+  uses to create or repair the rootful machine for local k3d clusters;
+  `bdw-gc` and `pcre2`, the shared libraries tmux-fingers' prebuilt binary
+  links against at `/opt/homebrew/opt/...` (without them it aborts with `dyld:
+  Library not loaded` and fingers silently does nothing)
 - **[tmux-plugin-manager](https://github.com/tmux-plugins/tpm)**, cloned into
   `~/.tmux/plugins/tpm`
 - **Rust toolchains**: `rustup` comes from Nix, the toolchains from rustup
@@ -96,9 +98,6 @@ regenerate it with
 
 ### macOS
 
-These are the steps for a fresh Mac. Coming from the old Stow + Homebrew
-setup, follow [`docs/macos-migration.md`](docs/macos-migration.md) instead.
-
 1. **Install Nix** (multi-user) with flakes enabled:
 
     ```bash
@@ -110,7 +109,7 @@ setup, follow [`docs/macos-migration.md`](docs/macos-migration.md) instead.
 1. **Install the Homebrew leftovers**:
 
     ```bash
-    brew install podman
+    brew install podman bdw-gc pcre2
     brew install --cask ghostty session-manager-plugin
     ```
 
@@ -207,7 +206,9 @@ the machine was first installed with, not what it runs.
 
 ### Outside Nix
 
-These update on their own schedule, with their own commands:
+`scripts/infra/dotfiles-update` (on `PATH`) runs everything in this section plus
+the flake update and switch above, for whichever machine it's on. It doesn't
+commit or pull. The individual commands, each on its own schedule:
 
 - **Neovim plugins**: `:lua vim.pack.update()`, review and confirm, then
   commit `nvim/.config/nvim/nvim-pack-lock.json`. On the other machine, after
@@ -235,3 +236,35 @@ Nothing to run by hand:
 
 To free space right away: `sudo nix-collect-garbage --delete-older-than 30d`
 on workstation, the same without `sudo` on the Mac.
+
+## Troubleshooting (Mac)
+
+- **Nix gone after a macOS update**: updates can replace `/etc/zshrc` and drop
+  the installer's block. `.zshenv` still puts the Nix profile on `PATH`, but
+  completions and Nix's own variables need the block back:
+
+    ```bash
+    sudo tee -a /etc/zshrc >/dev/null <<'EOF'
+
+    # Nix
+    if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
+      . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
+    fi
+    # End Nix
+    EOF
+    ```
+
+- **Copying KeePassXC.app fails with "Operation not permitted"**: allow your
+  terminal under System Settings > Privacy & Security > App Management, then
+  switch again.
+- **tmux misbehaves when attaching to an old server** (protocol version
+  mismatch, wrong colors): that server is from a different tmux build, e.g.
+  Homebrew's. `tmux kill-server` ends all sessions; the next `tmux` starts the
+  Nix one.
+- **tmux-fingers does nothing**: run
+  `~/.tmux/plugins/tmux-fingers/bin/tmux-fingers version`. A `dyld: Library not
+  loaded` error means `bdw-gc` or `pcre2` is missing from Homebrew:
+  `brew install bdw-gc pcre2`.
+- **A tool behaves like an old version**: `which -a <tool>`. The Nix profile
+  should come first; copies in `~/go/bin`, `~/.cargo/bin`, `~/.local/bin`, npm
+  globals or Homebrew can shadow it, so remove them.

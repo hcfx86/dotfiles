@@ -38,12 +38,12 @@
       };
       close_on_focus_loss = true;
       pop_to_root_on_close = true;
+      # The AppIndicator extension's startup bus scan registers the icon a
+      # second time if it runs before vicinae claims its tray bus name, and no
+      # startup delay reliably avoids that.
+      tray.enabled = false;
     };
   };
-
-  # Starting with the session races the AppIndicator extension's startup bus
-  # scan, which registers the tray icon a second time under the unique bus name.
-  systemd.user.services.vicinae.Service.ExecStartPre = "${pkgs.coreutils}/bin/sleep 3";
 
   # Keys declared here are reset on every switch; anything else stays editable
   # in GNOME Settings. `dconf watch /` shows the key behind a GUI toggle.

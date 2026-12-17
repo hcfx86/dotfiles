@@ -5,6 +5,33 @@
   ...
 }:
 
+let
+  # Run as root by GameMode's hooks (see programs.gamemode and the sudo rule).
+  # TLP's own `tlp performance` only applies the _AC settings, whose platform
+  # profile is "balanced", so this sets the profile directly and `off` hands
+  # control back to TLP.
+  gamingPower = pkgs.writeShellApplication {
+    name = "gaming-power";
+    runtimeInputs = [ config.services.tlp.package ];
+    text = ''
+      case "''${1-}" in
+        on)
+          # Plugged in only; on battery it would just drain faster.
+          for supply in /sys/class/power_supply/*; do
+            if [ "$(cat "$supply/type")" = Mains ] && [ "$(cat "$supply/online")" = 1 ]; then
+              echo performance >/sys/firmware/acpi/platform_profile
+            fi
+          done
+          ;;
+        off) tlp start ;;
+        *)
+          echo "usage: gaming-power on|off" >&2
+          exit 2
+          ;;
+      esac
+    '';
+  };
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -125,6 +152,7 @@
       "networkmanager"
       "wheel"
       "podman" # access to the docker-compatible socket below
+      "gamemode" # GameMode's renice (see programs.gamemode)
     ];
     shell = pkgs.zsh;
     packages = with pkgs; [
@@ -153,6 +181,42 @@
     # back to the tiny, unscalable core X cursor.
     extraPackages = [ pkgs.adwaita-icon-theme ];
   };
+
+  # Per game: `gamescope -w 1440 -h 960 -W 2880 -H 1920 -f -r 120
+  # --adaptive-sync -- %command%`. Half the panel's size scales up 2x
+  # cleanly, and the iGPU can't render most 3D games at full size.
+  # capSysNice stays off: gamescope's setcap wrapper fails inside Steam's
+  # bubblewrap sandbox.
+  programs.gamescope.enable = true;
+
+  # Proton uses the kernel's NT sync primitives when /dev/ntsync exists, which
+  # cuts CPU overhead in thread-heavy games; the module isn't autoloaded.
+  boot.kernelModules = [ "ntsync" ];
+
+  # Per game: `gamemoderun %command%`. The default igpu_desiredgov keeps the
+  # CPU off the performance governor when the iGPU is the bottleneck, leaving
+  # it more of the shared power budget.
+  programs.gamemode = {
+    enable = true;
+    settings = {
+      general.renice = 10;
+      custom = {
+        start = "${config.security.wrapperDir}/sudo -n ${lib.getExe gamingPower} on";
+        end = "${config.security.wrapperDir}/sudo -n ${lib.getExe gamingPower} off";
+      };
+    };
+  };
+  security.sudo.extraRules = [
+    {
+      users = [ "ink" ];
+      commands = [
+        {
+          command = lib.getExe gamingPower;
+          options = [ "NOPASSWD" ];
+        }
+      ];
+    }
+  ];
 
   nixpkgs.config.allowUnfree = true;
 

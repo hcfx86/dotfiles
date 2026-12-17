@@ -75,6 +75,8 @@
         lock-delay = lib.hm.gvariant.mkUint32 1800;
       };
       "org/gnome/desktop/session".idle-delay = lib.hm.gvariant.mkUint32 0;
+      # Do Not Disturb: notifications still land in the clock's message list.
+      "org/gnome/desktop/notifications".show-banners = false;
       "org/gnome/settings-daemon/plugins/power" = {
         sleep-inactive-ac-type = "nothing";
         sleep-inactive-battery-type = "nothing";

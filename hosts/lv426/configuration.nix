@@ -59,6 +59,14 @@
   # The ESP is 1 GB and linuxPackages_latest adds a kernel to it on most
   # updates; uncapped, old entries eventually fill it and switches fail.
   boot.loader.systemd-boot.configurationLimit = 10;
+  # Mode 6 is this firmware's one with a readable font on the 2880x1920
+  # panel. consoleMode's enum doesn't allow "6", so patch it in after the
+  # builder writes loader.conf.
+  boot.loader.systemd-boot.extraInstallCommands = ''
+    ${pkgs.gnused}/bin/sed -i 's/^console-mode .*/console-mode 6/' \
+      ${config.boot.loader.efi.efiSysMountPoint}/loader/loader.conf
+  '';
+  boot.loader.timeout = 1;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelPackages = pkgs.linuxPackages_latest;
 

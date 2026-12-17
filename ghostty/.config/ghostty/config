@@ -15,6 +15,11 @@ shell-integration-features = ssh-env
 # Option still types special characters.
 macos-option-as-alt = left
 
+# Linux copy/paste keys are the default on GTK; bind them on macOS too (where
+# the default is Cmd+C/V) so the muscle memory is the same on both machines.
+keybind = ctrl+shift+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard
+
 # Ghostty's Linux defaults bind these to tab switching and prompt jumping,
 # eating the keys before they reach tmux's C-S-Arrow window binds
 # (tmux/.tmux.conf).

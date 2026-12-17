@@ -75,6 +75,17 @@ in
     golangci-lint # v2 rejects a v1 .golangci.yml; `golangci-lint migrate` converts one
     delve # nvim-dap's Go adapter
 
+    # Day-to-day tools outside the nvim/shell configs
+    ansible
+    kubebuilder
+    kubectl
+    kubernetes-helm
+    helm-docs
+    kubeconform # validates rendered helm/k8s manifests
+    pyright
+    snyk
+    yaml-language-server
+
     # Rust: toolchains come from `rustup default stable` (+ rust-analyzer component)
     rustup
     cargo-deny

@@ -13,22 +13,6 @@
   boot.kernelModules = [ "kvm-intel" ];
   boot.extraModulePackages = [ ];
 
-  # The root is a tmpfs, see "Ephemeral root" in configuration.nix.
-  fileSystems."/disk" =
-    { device = "/dev/disk/by-uuid/b6e6e69b-c6b7-41d3-a352-f3bbbfc77f80";
-      fsType = "ext4";
-    };
-
-  fileSystems."/boot" =
-    { device = "/dev/disk/by-uuid/7F8C-7D24";
-      fsType = "vfat";
-      options = [ "fmask=0077" "dmask=0077" ];
-    };
-
-  swapDevices =
-    [ { device = "/dev/disk/by-uuid/eabf7f16-28ac-40fc-8e5c-3abc56dfdcee"; }
-    ];
-
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.npu.enable = true;
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;

@@ -6,7 +6,10 @@
 }:
 
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [
+    ./hardware-configuration.nix
+    ./disko.nix
+  ];
 
   nix.settings.experimental-features = [
     "nix-command"
@@ -248,48 +251,25 @@
   systemd.services.colord.serviceConfig.ConfigurationDirectory = "";
 
   # ---- Ephemeral root ----
-  # / is a tmpfs, so anything written outside the paths below is gone after a
-  # reboot. The real disk is mounted at /disk; only its nix, home and persist
-  # folders are used.
+  # / is a tmpfs, so anything written outside /nix, /home and the paths below
+  # is gone after a reboot. The tmpfs and the nix, home and persist volumes
+  # are declared in disko.nix.
   fileSystems =
     let
-      bind = from: {
-        device = from;
-        fsType = "none";
-        options = [ "bind" ];
-      };
       # neededForBoot mounts these in the initrd, before any service reads
       # them: userborn needs /var/lib/nixos for stable UIDs, and systemd reads
       # /etc/machine-id at startup. A missing source fails the boot, so create
       # it under /persist before adding a path here.
-      persist =
-        path:
-        bind "/persist${path}"
-        // {
-          depends = [ "/persist" ];
-          neededForBoot = true;
-        };
-    in
-    {
-      "/" = {
-        device = "none";
-        fsType = "tmpfs";
-        options = [
-          "size=4G"
-          "mode=755"
-        ];
-      };
-      "/disk".neededForBoot = true;
-      "/nix" = bind "/disk/nix" // {
-        depends = [ "/disk" ];
-      };
-      "/home" = bind "/disk/home" // {
-        depends = [ "/disk" ];
-      };
-      "/persist" = bind "/disk/persist" // {
-        depends = [ "/disk" ];
+      persist = path: {
+        device = "/persist${path}";
+        fsType = "none";
+        options = [ "bind" ];
+        depends = [ "/persist" ];
         neededForBoot = true;
       };
+    in
+    {
+      "/persist".neededForBoot = true;
     }
     // lib.genAttrs [
       # Otherwise systemd makes up a new ID every boot, which splits the

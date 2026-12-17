@@ -92,18 +92,24 @@ Not managed by Nix:
 
 1. **Log out and back in** so zsh becomes the login shell.
 
-#### Ephemeral root
+#### Disk layout and ephemeral root
+
+`hosts/lv426/disko.nix` declares the disk: a 1 GB EFI partition and an LVM
+volume group (`pool`) with ext4 volumes for `/nix`, `/home` and `/persist`,
+plus swap. Part of the group is left unallocated, so a volume can grow while
+the system runs: `sudo lvextend -r -L +20G pool/home`.
 
 `/` is a tmpfs and `/etc` a read-only overlay, so anything written outside
 `/home`, `/nix` and the paths persisted from `/persist` is gone after a
-reboot. The ext4 partition is mounted at `/disk`; its `nix`, `home` and
-`persist` folders are bind-mounted into place. The persisted paths are the
-list under "Ephemeral root" in `hosts/lv426/configuration.nix`.
+reboot. The persisted paths are the list under "Ephemeral root" in
+`hosts/lv426/configuration.nix`.
 
-- **Before the first switch on a fresh install**, every persisted path must
-  exist under `/persist` (copy the current one, or `mkdir` it if there's none);
-  a missing one fails the boot. `/persist/secrets/ink.hash` must hold the login
-  password hash (`mkpasswd`), and `/persist/etc/machine-id` the machine ID.
+- **Fresh install**: from a NixOS live USB, run disko with the flake (this
+  wipes the disk), restore `/persist`, then `nixos-install --flake`. Every
+  persisted path must exist under `/persist` (copy it from a backup, or `mkdir`
+  it if there's none); a missing one fails the boot. `/persist/secrets/ink.hash`
+  must hold the login password hash (`mkpasswd`), and `/persist/etc/machine-id`
+  the machine ID.
 - **To keep something new**, copy it into `/persist` at the same path first,
   then add it to the list and rebuild.
 - **To find what would be lost**, `sudo find / -xdev -type f` lists every
@@ -111,12 +117,9 @@ list under "Ephemeral root" in `hosts/lv426/configuration.nix`.
 - **Changing the password**: write a new hash to `/persist/secrets/ink.hash`;
   `passwd` can't edit the read-only `/etc`.
 
-`hosts/lv426/hardware-configuration.nix` is generated, except that the ext4
-partition is mounted at `/disk` instead of `/`. If the disks change,
-regenerate it with
-`nixos-generate-config --show-hardware-config > hosts/lv426/hardware-configuration.nix`,
-then keep only the device entries (`/disk`, `/boot`, swap): the tmpfs root and
-the bind mounts are declared in `configuration.nix`.
+`hosts/lv426/hardware-configuration.nix` is generated without filesystems,
+since disko provides them. Regenerate it with
+`nixos-generate-config --no-filesystems --show-hardware-config > hosts/lv426/hardware-configuration.nix`.
 
 ### macOS
 

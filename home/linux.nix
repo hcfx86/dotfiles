@@ -41,6 +41,10 @@
     };
   };
 
+  # Starting with the session races the AppIndicator extension's startup bus
+  # scan, which registers the tray icon a second time under the unique bus name.
+  systemd.user.services.vicinae.Service.ExecStartPre = "${pkgs.coreutils}/bin/sleep 3";
+
   # macOS-style keys: Super+Space for the launcher above, Super+Up for the
   # overview as Mission Control. GNOME's defaults hold both keys: input-source
   # switching (useless with the single xkb layout in

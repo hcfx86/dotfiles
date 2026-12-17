@@ -227,16 +227,6 @@
   # Outside the repo because the repo is public.
   users.users.ink.hashedPasswordFile = "/persist/secrets/ink.hash";
 
-  # Without a persistent file systemd makes up a new ID every boot, which
-  # splits the journal per boot and changes the DHCP client ID. neededForBoot
-  # mounts it in the initrd, before systemd reads it.
-  fileSystems."/etc/machine-id" = {
-    device = "/persist/etc/machine-id";
-    fsType = "none";
-    options = [ "bind" ];
-    neededForBoot = true;
-  };
-
   # resolvconf rewrites /etc/resolv.conf at runtime; resolved serves it from /run.
   services.resolved.enable = true;
 
@@ -255,6 +245,73 @@
   # avahi's comes from the NixOS module, colord's from the package's unit.
   systemd.services.avahi-daemon.serviceConfig.ConfigurationDirectory = lib.mkForce "";
   systemd.services.colord.serviceConfig.ConfigurationDirectory = "";
+
+  # ---- Ephemeral root ----
+  # / is a tmpfs, so anything written outside the paths below is gone after a
+  # reboot. The real disk is mounted at /disk; only its nix, home and persist
+  # folders are used.
+  fileSystems =
+    let
+      bind = from: {
+        device = from;
+        fsType = "none";
+        options = [ "bind" ];
+      };
+      # neededForBoot mounts these in the initrd, before any service reads
+      # them: userborn needs /var/lib/nixos for stable UIDs, and systemd reads
+      # /etc/machine-id at startup. A missing source fails the boot, so create
+      # it under /persist before adding a path here.
+      persist =
+        path:
+        bind "/persist${path}"
+        // {
+          depends = [ "/persist" ];
+          neededForBoot = true;
+        };
+    in
+    {
+      "/" = {
+        device = "none";
+        fsType = "tmpfs";
+        options = [
+          "size=4G"
+          "mode=755"
+        ];
+      };
+      "/disk".neededForBoot = true;
+      "/nix" = bind "/disk/nix" // {
+        depends = [ "/disk" ];
+      };
+      "/home" = bind "/disk/home" // {
+        depends = [ "/disk" ];
+      };
+      "/persist" = bind "/disk/persist" // {
+        depends = [ "/disk" ];
+        neededForBoot = true;
+      };
+    }
+    // lib.genAttrs [
+      # Otherwise systemd makes up a new ID every boot, which splits the
+      # journal per boot and changes the DHCP client ID.
+      "/etc/machine-id"
+      "/var/lib/nixos" # uid/gid map and the passwd/shadow files userborn writes
+      "/var/lib/userborn"
+      "/var/lib/systemd" # timer stamps, random seed, backlight and rfkill state
+      "/var/log"
+      "/var/lib/NetworkManager" # saved Wi-Fi/VPN profiles (see keyfile.path above)
+      "/var/lib/bluetooth"
+      "/var/lib/tailscale"
+      "/var/lib/containers" # rootful podman
+      "/var/lib/fprint" # fingerprint enrollments
+      "/var/lib/boltd" # approved Thunderbolt devices
+      "/var/lib/cups" # printers added from GNOME Settings
+      "/var/lib/AccountsService" # avatar and last session
+      "/var/lib/colord"
+      "/var/lib/fwupd"
+      "/var/lib/upower"
+      "/var/lib/private" # state of DynamicUser= services
+      "/var/db/sudo" # otherwise sudo lectures on the first use after every boot
+    ] persist;
 
   # Install-time release, not the running one; don't bump it on upgrades.
   # https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion

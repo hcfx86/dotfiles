@@ -13,7 +13,8 @@
   boot.kernelModules = [ "kvm-intel" ];
   boot.extraModulePackages = [ ];
 
-  fileSystems."/" =
+  # Was "/"; the root is now a tmpfs (see "Ephemeral root" in configuration.nix).
+  fileSystems."/disk" =
     { device = "/dev/disk/by-uuid/b6e6e69b-c6b7-41d3-a352-f3bbbfc77f80";
       fsType = "ext4";
     };

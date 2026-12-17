@@ -1,4 +1,9 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   imports = [ ./common.nix ];
@@ -18,4 +23,43 @@
 
   # Makes the Nerd Font from home.packages visible to fontconfig.
   fonts.fontconfig.enable = true;
+
+  # Spotlight-style launcher, opened by the Super+Space binding below.
+  programs.vicinae = {
+    enable = true;
+    systemd.enable = true;
+    # Settings set here still win, but the settings GUI (favorites, extension
+    # toggles) can save its own changes instead of hitting a read-only file.
+    mutableSettings = true;
+    settings = {
+      theme = {
+        dark.name = "rose-pine";
+        light.name = "rose-pine";
+      };
+      close_on_focus_loss = true;
+      pop_to_root_on_close = true;
+    };
+  };
+
+  # macOS-style keys: Super+Space for the launcher above, Super+Up for the
+  # overview as Mission Control. GNOME's defaults hold both keys: input-source
+  # switching (useless with the single xkb layout in
+  # hosts/lv426/configuration.nix) and maximize (Alt+F10 still toggles it).
+  dconf.settings = {
+    "org/gnome/desktop/wm/keybindings" = {
+      switch-input-source = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+      maximize = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+    };
+    "org/gnome/shell/keybindings".toggle-overview = [ "<Super>Up" ];
+    # A GNOME custom shortcut rather than Vicinae's global_shortcuts, so GNOME
+    # owns the key and it shows up in Settings > Keyboard like the others.
+    "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = [
+      "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae/"
+    ];
+    "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae" = {
+      name = "Vicinae";
+      command = "${lib.getExe' config.programs.vicinae.package "vicinae"} toggle";
+      binding = "<Super>space";
+    };
+  };
 }

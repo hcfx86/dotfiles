@@ -1,19 +1,14 @@
-" Minimal Vim config for the root user: a plugin-free subset of
-" nvim/.config/nvim's options/keymaps/autocmds, for a similar editing feel on
-" `sudo vim`/`su -` without putting Neovim, its plugin manager, or any
-" network-fetched plugin onto a system/root account. See README.md for how
-" this is installed.
+" Root's Vim: a plugin-free subset of nvim/.config/nvim, so `sudo vim` feels
+" similar without Neovim or fetched plugins on the root account. Linked by
+" hosts/workstation/configuration.nix.
 scriptencoding utf-8
 
 set nocompatible
 syntax on
 filetype plugin indent on
 
-" Built-in scheme that deliberately leaves Normal's background alone (see
-" its own comment in $VIMRUNTIME/colors/default.vim) instead of painting one
-" - keeps whatever background the terminal already has. No termguicolors:
-" that's what was turning the colors into a mess over plain 256-color/SSH
-" sessions that don't actually negotiate truecolor.
+" Leaves Normal's background to the terminal. No termguicolors: SSH and
+" 256-color terminals often don't support truecolor.
 colorscheme default
 
 " --- Search ---
@@ -34,13 +29,10 @@ set sidescrolloff=8
 set numberwidth=2
 set wildmenu
 set wildmode=longest:full,full
-" No signcolumn: nothing here ever places a sign (no LSP/linter/gitsigns),
-" so it'd just be a permanently-empty gutter - and the default colorscheme
-" leaves SignColumn at Vim's hardcoded fallback (a bright ctermbg=7 block)
-" instead of matching Normal, which stands out badly on a dark terminal.
-"
-" Guarded: vim-tiny and other minimal builds lack this, and this config
-" should still load cleanly on whatever `vim` a given box has.
+" No signcolumn: nothing places signs here, and default's SignColumn is a
+" bright block on a dark terminal.
+
+" Minimal builds like vim-tiny lack these.
 if has('mouse')
 	set mouse=a
 endif
@@ -51,9 +43,7 @@ endif
 " --- Editing ---
 set backspace=indent,eol,start
 set linebreak
-" A trailing space belongs in this value; :set's own \-escape for that would
-" sit at end-of-line, where editorconfig's trim_trailing_whitespace could
-" silently eat it, so assign the option directly from a quoted string instead.
+" let, not :set: the escaped trailing space would be trimmed by editorconfig.
 let &showbreak = '↪ '
 set breakindent
 set smartindent
@@ -74,7 +64,7 @@ if has('persistent_undo')
 	set undofile
 endif
 
-" --- Folding (indent-based: no treesitter here) ---
+" --- Folding ---
 set foldmethod=indent
 set foldlevel=99
 set foldenable
@@ -128,29 +118,22 @@ augroup ink_root_vimrc
 	" ftplugins set 'formatoptions' per buffer and would put these back.
 	autocmd FileType * setlocal formatoptions-=c formatoptions-=r formatoptions-=o
 
-	" Reload the buffer if it changed on disk (e.g. a service rewrote the
-	" config you're currently editing).
 	autocmd FocusGained,BufEnter,CursorHold * if getcmdwintype() ==# '' | checktime | endif
 
-	" Two-space indent for the formats that assume it.
 	autocmd FileType yaml,json,toml setlocal shiftwidth=2 tabstop=2 softtabstop=2
 
-	" Trailing whitespace is a hard line break in markdown - leave it alone there.
+	" Trailing spaces are a hard line break in markdown.
 	autocmd BufWritePre * if &filetype !=# 'markdown' | let s:pos = getpos('.') | keeppatterns %s/\s\+$//e | call setpos('.', s:pos) | endif
 augroup END
 
-" --- File explorer (subset of oil.nvim, via bundled netrw) ---
+" --- File explorer (netrw for oil.nvim) ---
 let g:netrw_banner = 0
-" liststyle 3 (tree) makes <CR> on a directory expand it inline instead of
-" navigating into it - oil.nvim's own behavior is drill-down, one directory
-" per buffer, so stick with the default thin listing where <CR> actually
-" enters the directory (and "-" goes back up).
+" Thin listing: <CR> enters a directory, as in oil.nvim, instead of expanding
+" it as a tree.
 let g:netrw_liststyle = 0
 nnoremap <leader>pv :Explore<CR>
 
-" --- Find/grep/buffers (subset of fzf-lua, via built-in :find/:grep/:buffer) ---
-" Not fuzzy, but :find's path search and :grep's quickfix list do real work
-" with nothing to install - grepprg already defaults to plain `grep` here.
+" --- Find/grep/buffers (built-ins for fzf-lua) ---
 set path+=**
 set wildignore+=*/.git/*
 nnoremap <leader>pf :find<Space>
@@ -161,10 +144,9 @@ augroup ink_root_quickfix
 	autocmd QuickFixCmdPost grep cwindow
 augroup END
 
-" --- Format on demand (subset of conform.nvim, via formatprg) ---
+" --- Format on demand (formatprg for conform.nvim) ---
 " Same shfmt flags as nvim/lua/plugins/formatting.lua. shfmt is in the system
-" profile (hosts/workstation/configuration.nix) so root has it; the formatters for
-" other filetypes are only in the user's Home Manager profile.
+" profile so root has it; other formatters are only in the user's Home Manager one.
 augroup ink_root_formatprg
 	autocmd!
 	autocmd FileType sh,bash,zsh setlocal formatprg=shfmt\ -i\ 4\ -ci
@@ -172,11 +154,8 @@ augroup END
 nnoremap <leader>mp gggqG
 xnoremap <leader>mp gq
 
-" --- Completion polish (subset of blink.cmp) ---
-" <C-n>/<C-p> (keyword), <C-x><C-f> (filename), <C-x><C-l> (line) are already
-" built-in with no config. omnifunc (<C-x><C-o>) is empty by default; this
-" wires up Vim's own bundled syntax-based omni-completion as a weak but
-" free stand-in for LSP completion.
+" --- Completion (for blink.cmp) ---
+" Syntax-based omni-completion (<C-x><C-o>) as a weak stand-in for LSP.
 augroup ink_root_omnifunc
 	autocmd!
 	autocmd FileType * if &omnifunc ==# '' | setlocal omnifunc=syntaxcomplete#Complete | endif

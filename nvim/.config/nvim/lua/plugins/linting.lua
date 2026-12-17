@@ -5,7 +5,7 @@ vim.pack.add({
 local fzf = require("fzf-lua")
 local lint = require("lint")
 
--- Not installed by this config; see the repo README's Dependencies section.
+-- Installed by home/common.nix.
 lint.linters_by_ft = {
 	lua = { "luacheck" },
 	bash = { "shellcheck" },
@@ -15,8 +15,8 @@ lint.linters_by_ft = {
 	go = { "golangcilint" },
 }
 
--- gopls already reports these live: typecheck is the compiler error again, and
--- gopls runs vet's analyzers. Ceiling: govet tuning in .golangci.yml only shows in CI.
+-- gopls already reports these live (compiler errors and vet's analyzers), so
+-- govet tuning in a .golangci.yml only shows in CI.
 local golangcilint = lint.linters.golangcilint
 local parse_golangcilint = golangcilint.parser
 golangcilint.parser = function(...)

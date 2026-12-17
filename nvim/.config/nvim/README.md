@@ -89,14 +89,10 @@ statusline shows `N cursors` while any are placed. A buffer reloaded from disk
 | `<leader>gf`     | Normal | Fuzzy find tracked Git files         |
 | `<leader>gc`     | Normal | Fuzzy find changed Git files (status)|
 
-`<leader>pf`/`<leader>ps` need `fd` and `ripgrep` on `$PATH` to respect
-`.gitignore` (e.g. a Rust project's `target/`); without them fzf-lua falls back
-to plain `find`, which ignores `.gitignore` entirely.
+`<leader>pf`/`<leader>ps` use `fd` and `ripgrep`, so they respect `.gitignore`
+and skip submodules.
 
-`<F1>` in any picker lists its bindings, grouped by `builtin` (Neovim-side),
-`fzf` (query editing) and `action` (what a selection does). Pickers also show
-their main actions in a header above the prompt. Both are fzf-lua defaults;
-rebind the help with `keymap.builtin`.
+`<F1>` in any picker lists its bindings.
 
 In `<leader><space>`, `<c-x>` closes the buffer under the cursor and reloads the
 list in place; `<tab>` multi-selects to close several at once.
@@ -198,24 +194,20 @@ a method chain, and `=`, `{`, `(` and friends fix up the surrounding code.
 diagnostics in buffers no language server attaches to.
 
 `shellcheck` runs from nvim-lint only; `bashls`'s own copy is disabled in
-`lsp/bashls.lua`, where it double-reported every finding and replaced `zsh`
-diagnostics with "ShellCheck only supports sh/bash/dash/ksh".
+`lsp/bashls.lua`.
 
-Linting runs on `FileType` and `BufWritePost` — not `BufEnter` (fires on every
-window switch) or `InsertLeave` (these linters read the on-disk file, so they
-would re-report a stale copy). `<leader>l` re-runs on demand.
+Linting runs on `FileType` and `BufWritePost`, since these linters read the
+on-disk file. `<leader>l` re-runs on demand.
 
 Go diagnostics come from both gopls (live) and golangci-lint (on save), split so
 nothing is reported twice: golangci-lint's `typecheck` and `govet` results are
 dropped, since gopls already shows the compiler errors and runs vet's
 analyzers, and gopls's `unusedfunc` is off in favour of golangci-lint's
 `unused`, which also catches fields and types. `govet` settings in a project's
-`.golangci.yml` therefore only take effect in CI. When a package doesn't
-compile golangci-lint has nothing else to say, so its findings wait until it
-does.
+`.golangci.yml` therefore only take effect in CI. golangci-lint reports nothing
+while a package doesn't compile.
 
-Linters and formatters are not installed by this config — see the repo
-[README](../../../README.md)'s Dependencies section for the install commands.
+Language servers, linters and formatters come from `home/common.nix`.
 
 ## Formatting
 
@@ -269,14 +261,13 @@ not the file, so siblings in the same package resolve. A cursor inside a
 
 ## AI (agentic.nvim)
 
-Chat interface driven over ACP. The provider is detected at startup from what is
-installed: `claude-agent-acp` if present, otherwise `kiro-cli` (for workstations
-where Kiro is the only sanctioned agent). Neither needs an API key —
-authentication is inherited from that agent's own CLI login (`claude /login` or
-`kiro-cli login`). `\s` switches provider at runtime when both are installed.
+Chat interface driven over ACP. The provider is the first installed bridge:
+`claude-agent-acp` (from `home/common.nix`), then `kiro-cli`; on the Mac, Kiro
+comes first. Both use their CLI's login (`claude /login`, `kiro-cli login`), no
+API key. `\s` switches provider when both are installed.
 
-Install the bridges with `npm i -g @agentclientprotocol/claude-agent-acp` and
-`curl -fsSL https://cli.kiro.dev/install | bash` respectively.
+`kiro-cli` isn't in Nix; see the repo [README](../../../README.md)'s
+Dependencies section.
 
 | Keybind      | Mode          | Description                       |
 | ------------ | ------------- | --------------------------------- |

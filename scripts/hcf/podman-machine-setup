@@ -27,18 +27,15 @@ insecure = true
 location = "127.0.0.1:5000"
 insecure = true'
 
-# Print a step result.
 say() {
     echo "podman-machine-setup: $*"
 }
 
-# Print an error and exit.
 die() {
     say "error: $*" >&2
     exit 1
 }
 
-# Fail unless running on macOS with the required tools installed.
 check_requirements() {
     [[ $(uname -s) == Darwin ]] || die "macOS only (Linux runs Podman natively, no machine)"
     local tool
@@ -47,7 +44,7 @@ check_requirements() {
     done
 }
 
-# Print a field of the machine's `podman machine inspect` output, e.g. "{{.State}}".
+# $1 is a format field, e.g. "{{.State}}".
 machine_field() {
     podman machine inspect --format "$1" "$MACHINE"
 }
@@ -65,7 +62,6 @@ ensure_machine() {
     fi
 }
 
-# Start the machine unless it's already running.
 ensure_running() {
     if [[ $(machine_field '{{.State}}') == running ]]; then
         say "machine is running"
@@ -87,7 +83,7 @@ ensure_docker_socket() {
     podman machine start "$MACHINE"
 }
 
-# Succeed if the docker CLI is served by Podman. Avoids `| grep -q` under pipefail.
+# Not `| grep -q`, which breaks the pipe under pipefail.
 docker_uses_podman() {
     [[ $(docker version 2>/dev/null) == *"Podman Engine"* ]]
 }

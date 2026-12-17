@@ -1,4 +1,3 @@
--- Skip files whose modification time hasn't changed since the last run.
 cache = true
 
 ignore = {

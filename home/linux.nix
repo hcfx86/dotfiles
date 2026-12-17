@@ -17,27 +17,21 @@
     libnotify # notify-send from nvim/lua/plugins/ai.lua
   ];
 
-  # Included by ghostty/.config/ghostty/config. Ghostty converts points at
-  # 72 dpi on macOS but 96 dpi on GTK, so the Mac's 13pt renders ~1/3 bigger
-  # here; 10pt matches it physically with workstation at 2x and the M2 Air at its
-  # default scaled resolution (both ~130 logical px per inch).
+  # Included by ghostty/.config/ghostty/config. Ghostty uses 72 dpi on macOS
+  # but 96 on GTK, so 10pt here matches the Mac's 13pt physically.
   xdg.configFile."ghostty-linux/config".text = ''
     font-size = 10
   '';
 
-  # Only useful because hosts/workstation/configuration.nix makes user the Tailscale
-  # operator; the icon shows up through the AppIndicator GNOME extension.
+  # Needs user to be the Tailscale operator (hosts/workstation/configuration.nix).
   services.tailscale-systray.enable = true;
 
-  # Makes the Nerd Font from home.packages visible to fontconfig.
   fonts.fontconfig.enable = true;
 
-  # Spotlight-style launcher, opened by the Super+Space binding below.
   programs.vicinae = {
     enable = true;
     systemd.enable = true;
-    # Settings set here still win, but the settings GUI (favorites, extension
-    # toggles) can save its own changes instead of hitting a read-only file.
+    # Settings here still win; the GUI can save the rest (favorites, extensions).
     mutableSettings = true;
     settings = {
       theme = {
@@ -46,9 +40,8 @@
       };
       close_on_focus_loss = true;
       pop_to_root_on_close = true;
-      # The AppIndicator extension's startup bus scan registers the icon a
-      # second time if it runs before vicinae claims its tray bus name, and no
-      # startup delay reliably avoids that.
+      # AppIndicator's startup scan registers the icon twice if it runs before
+      # vicinae claims its tray bus name, and no startup delay avoids that.
       tray.enabled = false;
     };
   };
@@ -91,8 +84,8 @@
         ambient-enabled = false;
         power-button-action = "interactive";
       };
-      # Otherwise near-screen-sized new windows get maximized on open, and the
-      # maximize-to-new-workspace extension below whisks them off the current one.
+      # Otherwise large new windows open maximized, and the
+      # maximize-to-new-workspace extension moves them off the current one.
       "org/gnome/mutter".auto-maximize = false;
       "org/gnome/settings-daemon/plugins/color" = {
         night-light-enabled = false;
@@ -108,23 +101,21 @@
           "org.telegram.desktop.desktop"
           "steam.desktop"
         ];
-        # The extensions themselves are installed in hosts/workstation/configuration.nix.
+        # Installed in hosts/workstation/configuration.nix.
         enabled-extensions = [
           "appindicatorsupport@rgcjonas.gmail.com"
           "MaximizeWindowIntoNewWorkspace@kyleross.com"
         ];
       };
-      # macOS-style keys: Super+Space for the launcher above, Super+Up for the
-      # overview as Mission Control. GNOME's defaults hold both keys: input-source
-      # switching (useless with the single xkb layout in
-      # hosts/workstation/configuration.nix) and maximize (Alt+F10 still toggles it).
+      # Frees Super+Space (launcher) and Super+Up (overview) for macOS-style
+      # use. There's only one xkb layout, and Alt+F10 still maximizes.
       "org/gnome/desktop/wm/keybindings" = {
         switch-input-source = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
         maximize = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
       };
       "org/gnome/shell/keybindings".toggle-overview = [ "<Super>Up" ];
-      # A GNOME custom shortcut rather than Vicinae's global_shortcuts, so GNOME
-      # owns the key and it shows up in Settings > Keyboard like the others.
+      # A GNOME shortcut rather than Vicinae's global_shortcuts, so it shows up
+      # in Settings > Keyboard.
       "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = [
         "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae/"
       ];

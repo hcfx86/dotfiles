@@ -1,8 +1,9 @@
 #!/bin/bash
 
-# Script to package all git changes and untracked files into a single archive
+# Usage:
+#   package_repo_changes [ARCHIVE_NAME]
 #
-# ./package_repo_changes [ARCHIVE_NAME]
+# Packs the repo's uncommitted changes and untracked files into one archive.
 
 set -euo pipefail
 

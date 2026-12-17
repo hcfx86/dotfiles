@@ -17,6 +17,14 @@
     libnotify # notify-send from nvim/lua/plugins/ai.lua
   ];
 
+  # Included by ghostty/.config/ghostty/config. Ghostty converts points at
+  # 72 dpi on macOS but 96 dpi on GTK, so the Mac's 13pt renders ~1/3 bigger
+  # here; 10pt matches it physically with lv426 at 2x and the M2 Air at its
+  # default scaled resolution (both ~130 logical px per inch).
+  xdg.configFile."ghostty-linux/config".text = ''
+    font-size = 10
+  '';
+
   # Only useful because hosts/lv426/configuration.nix makes ink the Tailscale
   # operator; the icon shows up through the AppIndicator GNOME extension.
   services.tailscale-systray.enable = true;

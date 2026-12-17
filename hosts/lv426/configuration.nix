@@ -164,7 +164,17 @@
     nextcloud-client # desktop sync client; accounts/config are per-user (~/.config/Nextcloud)
     proton-vpn # Proton VPN GUI (sign in from the app)
     google-chrome # secondary browser; Firefox stays the default (see xdg.mime below)
-    gnomeExtensions.appindicator # tray icons in the GNOME top bar
+    # Tray icons in the GNOME top bar. The startup bus scan registers an item
+    # whose connection owns no SNI name (vicinae's hidden one, even with its
+    # tray off) with an undefined service, which breaks the item list; later
+    # registrations then get an error and Steam adds a second, legacy icon.
+    # Falling back to the unique bus name keeps the list valid.
+    (gnomeExtensions.appindicator.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace statusNotifierWatcher.js \
+          --replace-fail "?? services[0];" "?? services[0] ?? name;"
+      '';
+    }))
     gnomeExtensions.maximize-window-into-new-workspace # macOS-style: maximized windows get their own workspace
     # Also in home/common.nix. Listed here too because polkit only reads
     # actions from the system profile, and KeePassXC's fingerprint Quick

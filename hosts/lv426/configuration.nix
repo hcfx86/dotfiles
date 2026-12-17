@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   imports = [ ./hardware-configuration.nix ];
@@ -206,6 +211,50 @@
     # Lets containers on the default network resolve each other by name (compose).
     defaultNetwork.settings.dns_enabled = true;
   };
+
+  # ---- Read-only /etc ----
+  # /etc is an overlay built from this config and mounted read-only, so only
+  # Nix decides what's in it. Anything a service writes at runtime has to live
+  # under /var/lib or /persist instead; the overrides below cover the writers
+  # this machine has.
+  system.etc.overlay = {
+    enable = true;
+    mutable = false;
+  };
+  # Keeps passwd/shadow/group in /var/lib/nixos and bind-mounts them into /etc.
+  services.userborn.enable = true;
+  users.mutableUsers = false;
+  # Outside the repo because the repo is public.
+  users.users.user.hashedPasswordFile = "/persist/secrets/user.hash";
+
+  # Without a persistent file systemd makes up a new ID every boot, which
+  # splits the journal per boot and changes the DHCP client ID. neededForBoot
+  # mounts it in the initrd, before systemd reads it.
+  fileSystems."/etc/machine-id" = {
+    device = "/persist/etc/machine-id";
+    fsType = "none";
+    options = [ "bind" ];
+    neededForBoot = true;
+  };
+
+  # resolvconf rewrites /etc/resolv.conf at runtime; resolved serves it from /run.
+  services.resolved.enable = true;
+
+  # Saved Wi-Fi and VPN profiles (NetworkManager's default is /etc).
+  networking.networkmanager.settings.keyfile.path = "/var/lib/NetworkManager/system-connections";
+
+  # The NixOS unit touches and chowns /etc/wpa_supplicant/imperative.conf
+  # before starting, which fails on a read-only /etc and takes Wi-Fi down.
+  # NetworkManager drives wpa_supplicant over D-Bus, so the file stays empty.
+  systemd.services.wpa_supplicant.serviceConfig.ExecStartPre = lib.mkForce [ ];
+  environment.etc."wpa_supplicant/imperative.conf".text = "";
+
+  # ConfigurationDirectory= makes systemd mkdir under /etc before starting the
+  # service, which fails here. Neither writes there: avahi would only read
+  # extra service files (none configured), colord keeps its data in /var/lib.
+  # avahi's comes from the NixOS module, colord's from the package's unit.
+  systemd.services.avahi-daemon.serviceConfig.ConfigurationDirectory = lib.mkForce "";
+  systemd.services.colord.serviceConfig.ConfigurationDirectory = "";
 
   # Install-time release, not the running one; don't bump it on upgrades.
   # https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion

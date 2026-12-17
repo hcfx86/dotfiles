@@ -83,6 +83,9 @@
         ambient-enabled = false;
         power-button-action = "interactive";
       };
+      # Otherwise near-screen-sized new windows get maximized on open, and the
+      # maximize-to-new-workspace extension below whisks them off the current one.
+      "org/gnome/mutter".auto-maximize = false;
       "org/gnome/settings-daemon/plugins/color" = {
         night-light-enabled = false;
         night-light-schedule-automatic = false;
@@ -97,8 +100,11 @@
           "org.telegram.desktop.desktop"
           "steam.desktop"
         ];
-        # The extension itself is installed in hosts/workstation/configuration.nix.
-        enabled-extensions = [ "appindicatorsupport@rgcjonas.gmail.com" ];
+        # The extensions themselves are installed in hosts/workstation/configuration.nix.
+        enabled-extensions = [
+          "appindicatorsupport@rgcjonas.gmail.com"
+          "MaximizeWindowIntoNewWorkspace@kyleross.com"
+        ];
       };
       # macOS-style keys: Super+Space for the launcher above, Super+Up for the
       # overview as Mission Control. GNOME's defaults hold both keys: input-source

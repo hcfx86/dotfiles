@@ -15,9 +15,7 @@ for index in 1 2 3 4 5 6 7 8 9; do alias "c$index"="cd +${index}"; done; unset i
 alias kpget="keepassxc-cli show -a Password ${KEEPASS_DB}"
 alias kptotp="keepassxc-cli show -t ${KEEPASS_DB}"
 
-# --- KeePassXC cached session (password stored in OS keychain) ---
-# macOS: security (Keychain)
-# Linux: secret-tool (GNOME Keyring via libsecret-tools)
+# The KeePassXC master password, cached in the OS keychain for the kp* helpers.
 _KP_KEYCHAIN_SVC="keepassxc-cli-cache"
 _KP_KEYCHAIN_ACCT="master-password"
 
@@ -73,7 +71,7 @@ _kp_run() {
 
 kpclose() { _kp_pw_clear && echo "KeePassXC session cleared."; }
 
-# run with KP_DEBUG=1 to troubleshoot if needed
+# KP_DEBUG=1 shows keepassxc-cli's stderr.
 kpgets()  { _kp_run show -sa Password "$KEEPASS_DB" "$1"; }
 kptotps() { _kp_run show -st "$KEEPASS_DB" "$1"; }
 
@@ -99,13 +97,13 @@ function totp() {
     fi
 }
 
-# ~/dotfiles/scripts/hcf/aws-assume prints `export` lines; eval them into this shell.
-# unalias first: a leftover `awsume` alias would be expanded inside the definition.
+# aws-assume prints `export` lines for this shell to eval. unalias first: an
+# `awsume` alias would expand inside the definition.
 unalias awsume 2>/dev/null
 awsume() { local out; out=$(aws-assume "$@") || return; eval "$out"; }
 
-# Marks the default profile in ~/.aws/config: put `#[aws-vault-default]` as a
-# comment line directly above the `[profile ...]` block to use by default.
+# A `#[aws-vault-default]` line directly above a `[profile ...]` block in
+# ~/.aws/config makes it asm's default.
 DEFAULT_AWS_PROFILE_LABEL="aws-vault-default"
 
 _get_default_aws_profile() {
@@ -166,7 +164,7 @@ passgen() {
         echo "got $length" >&2
         return 1
     fi
-    # tr, not `base64 -w0`: -w is GNU-only and this repo also runs on macOS.
+    # tr, not `base64 -w0`: -w is GNU-only.
     LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c "$length"
     echo
 }

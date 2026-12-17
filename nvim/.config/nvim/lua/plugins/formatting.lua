@@ -81,7 +81,7 @@ vim.o.foldtext = foldtext
 local conform = require("conform")
 
 conform.setup({
-	-- Not installed by this config; see the repo README's Dependencies section.
+	-- Installed by home/common.nix; rustfmt comes with the rustup toolchain.
 	formatters_by_ft = {
 		lua = { "stylua" },
 		rust = { "rustfmt" },

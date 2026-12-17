@@ -1,8 +1,7 @@
-setopt INTERACTIVE_COMMENTS # off by default; without it, pasted "# ..." lines error as "command not found"
+setopt INTERACTIVE_COMMENTS # so pasted "# ..." lines aren't run as commands
 
-# Here, not in .zshenv: /etc/zshrc (macOS and NixOS alike) runs after .zshenv
-# and sets its own small HISTSIZE/SAVEHIST. Not exported, so bash subshells
-# don't pick up the zsh history file.
+# Here, not in .zshenv: /etc/zshrc runs after .zshenv and sets a small
+# HISTSIZE. Not exported, so bash subshells don't use the zsh history file.
 HISTFILE=~/.zsh_history
 HISTSIZE=5000000
 SAVEHIST=$HISTSIZE
@@ -33,9 +32,7 @@ export LESSOPEN="|lesspipe.sh %s"
 # Linked by home/common.nix.
 _zsh_plugins=~/.local/share/zsh/plugins
 
-# Guarded: a machine that hasn't installed it yet shouldn't error on every shell.
-# Second guard (_zsh_hl_loaded): re-sourcing .zshrc would otherwise re-wrap
-# already-wrapped ZLE widgets. The plugin doesn't support being loaded twice.
+# Loaded once: re-sourcing .zshrc would re-wrap its ZLE widgets.
 _syntax_highlighting=$_zsh_plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 if [[ -z ${_zsh_hl_loaded-} && -r $_syntax_highlighting ]]; then
     source "$_syntax_highlighting"
@@ -43,26 +40,23 @@ if [[ -z ${_zsh_hl_loaded-} && -r $_syntax_highlighting ]]; then
 fi
 unset _syntax_highlighting
 
-# Default is fg=black,bold, which renders as unreadable dim gray. Must follow the source above.
+# The default black,bold renders unreadable. Must follow the source above.
 ZSH_HIGHLIGHT_STYLES[comment]='fg=245'
 
 if [ -f ~/.zsh_aliases ]; then
     . ~/.zsh_aliases
 fi
 
-# -U dedupes so re-sourcing this file doesn't stack the same dir (mirrors
-# `typeset -U path` in .zshenv). Must precede the fpath assignment below.
+# Dedupe on re-source. Must precede the fpath assignments below.
 typeset -U fpath
-# Completions shipped by Nix-installed tools. NixOS's /etc/zshrc already adds
-# these; macOS's doesn't.
+# NixOS's /etc/zshrc already adds these; macOS's doesn't.
 for _profile in ${(z)NIX_PROFILES}; do
     fpath=("$_profile/share/zsh/site-functions" $fpath)
 done
 unset _profile
 fpath=("$_zsh_plugins/zsh-completions" $fpath)
 source "$DOTFILES/zsh/completion.zsh"
-# Guard (see syntax-highlighting above): autosuggestions also wraps ZLE widgets,
-# so re-sourcing .zshrc must not load it a second time.
+# Loaded once, like syntax-highlighting above.
 if [[ -z ${_zsh_autosuggest_loaded-} && -r $_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
     source "$_zsh_plugins/zsh-autosuggestions/zsh-autosuggestions.zsh"
     typeset -g _zsh_autosuggest_loaded=1
@@ -72,7 +66,7 @@ unset _zsh_plugins
 autoload -Uz vcs_info
 setopt prompt_subst
 
-# strftime -r (used by _prompt_awsume to parse AWSUME_EXPIRATION) and $EPOCHSECONDS.
+# strftime -r and $EPOCHSECONDS, for _prompt_awsume.
 zmodload zsh/datetime
 
 zstyle ':vcs_info:*' enable git
@@ -84,16 +78,14 @@ zstyle ':vcs_info:git:*' unstagedstr '!'
 
 zstyle ':vcs_info:git*:*' use-simple true
 
-# How long a scan stays fresh. Applied by the async worker below, which is the
-# only thing that ever calls vcs_info.
+# Seconds; applied by the async worker below.
 typeset -g _vcs_info_cache_ttl=30
 
-# Name the tmux window "<label>: <path>", path cut to its last 3 segments
-# (e.g. "zsh: nvim/.config/nvim"). Driven by preexec/precmd; automatic-rename is
-# off in .tmux.conf.
+# tmux window name "<label>: <path>" (e.g. "zsh: nvim/.config/nvim"), set from
+# preexec/precmd; automatic-rename is off in .tmux.conf.
 typeset -g _wn_last
 _wn_set() {
-    # Skips the tmux fork when nothing changed (e.g. Enter on an empty prompt).
+    # Skip the tmux fork when nothing changed.
     [[ $1 == $_wn_last ]] && return
     _wn_last=$1
     tmux rename-window "$1"
@@ -110,9 +102,9 @@ function preexec() {
     fi
 
     if [[ -n "$TMUX" ]]; then
-        # Named array: subscripting the scalar "${${(z)1}[1]}" yields the first character.
+        # An array: subscripting "${${(z)1}[1]}" would give the first character.
         local -a _wn_words=(${(z)1})
-        # ssh: show the typed host (last word, user@ stripped); the local path is meaningless.
+        # ssh: the host, since the local path means nothing there.
         if [[ ${_wn_words[1]:t} == ssh && ${#_wn_words} -gt 1 ]]; then
             _wn_set "ssh: ${_wn_words[-1]##*@}"
         else
@@ -121,12 +113,9 @@ function preexec() {
     fi
 }
 
-# Async vcs_info: vcs_info forks ~10 git subprocesses, and on my work Mac each
-# fork is expensive (EndpointSecurity + Gatekeeper), running it inline stalls the
-# prompt ~250-350ms. Instead a subshell computes the vcs_info string off the
-# hot path; when it finishes, the zle -F callback stores the result and repaints
-# via `zle reset-prompt`. No git runs in the foreground, so on first entry to a
-# repo the segment appears a beat later rather than blocking.
+# Async vcs_info: its ~10 git forks stall the prompt ~300ms on the work Mac
+# (EndpointSecurity). A subshell computes it; the zle -F callback stores the
+# result and repaints, so the segment shows up a beat after the prompt.
 
 typeset -g _vcs_info_async_msg=''
 typeset -g _vcs_info_async_fd=''
@@ -140,15 +129,12 @@ _vcs_info_async_done() {
     _vcs_info_async_msg="${result%$'\n'}"
 
     zle -F "$fd" 2>/dev/null
-    # NOTE: a trailing `2>/dev/null` on a bare `exec` would permanently redirect
-    # THIS shell's fd 2 to /dev/null (redirects on a command-less `exec` aren't
-    # scoped to the close). Wrap in `{ ... }` so the redirect scopes to the group.
+    # Braces: on a bare `exec`, the 2>/dev/null would apply to the whole shell.
     { exec {fd}<&-; } 2>/dev/null
     _vcs_info_async_fd=''
 
-    # zle -F callbacks run outside a widget, so the `zle` option is off while
-    # idle at the prompt. reset-prompt is still valid here; guarding on
-    # `[[ -o zle ]]` would (and did) suppress the redraw until the next keypress.
+    # Unguarded: the `zle` option is off in zle -F callbacks, but reset-prompt
+    # still works, and a `[[ -o zle ]]` guard would delay the redraw.
     zle reset-prompt 2>/dev/null
     zle -R 2>/dev/null
 }
@@ -157,7 +143,7 @@ _vcs_info_async_start() {
     # Drop any in-flight worker so a stale result can't land on a newer prompt.
     if [[ -n $_vcs_info_async_fd ]]; then
         zle -F "$_vcs_info_async_fd" 2>/dev/null
-        # See note in _vcs_info_async_done: scope the redirect with `{ ... }`.
+        # Braces: see _vcs_info_async_done.
         { exec {_vcs_info_async_fd}<&-; } 2>/dev/null
         _vcs_info_async_fd=''
     fi
@@ -177,9 +163,8 @@ _vcs_info_async_start() {
     zle -F "$_vcs_info_async_fd" _vcs_info_async_done
 }
 
-# Referenced from PS1 via $(...) under prompt_subst so that `zle reset-prompt`
-# re-runs it and picks up the async-updated msg without a new prompt cycle. The
-# width switches (%5~ outside a repo, %3~ inside) to match the segment's length.
+# A $(...) in PS1, so `zle reset-prompt` re-runs it with the async result.
+# Shorter path inside a repo, to make room for the git segment.
 _prompt_pathseg() {
     if [[ -z ${_vcs_info_async_msg} ]]; then
         print -r -- '%F{cyan}%5~%f%b '
@@ -188,37 +173,29 @@ _prompt_pathseg() {
     fi
 }
 
-# The awsume function (scripts/hcf/aws-assume) sets AWSUME_PROFILE and
-# AWSUME_EXPIRATION (local time, "YYYY-mm-ddTHH:MM:SS") in this shell. Both are plain env
-# vars, so this segment needs no subprocess. It's referenced from PS1 via $(...)
-# under prompt_subst, so the countdown refreshes on each prompt draw (Enter);
-# it doesn't tick live. strftime -r (zsh/datetime, loaded above) parses the
-# timestamp identically on macOS and Linux, avoiding the GNU/BSD `date` split.
+# AWS session set by awsume (zsh/.zsh_aliases), with a countdown that updates
+# on each prompt. strftime -r, not `date`, to avoid the GNU/BSD split.
 _prompt_awsume() {
     [[ -z ${AWSUME_PROFILE} ]] && return
 
-    # Nerd Font AWS glyph (nf-dev-aws, U+E7AD) via codepoint escape so the source
-    # stays plain ASCII. The plain-Unicode cloud ☁ (U+2601) rendered undersized.
+    # nf-dev-aws, escaped to keep the source ASCII
     local g=$'\ue7ad'
 
+    # Static keys have no expiration.
     if [[ -z ${AWSUME_EXPIRATION} ]]; then
-        # A profile with no expiration (e.g. plain credentials, no assumed role).
         print -r -- "%F{green}${g} ${AWSUME_PROFILE}%f "
         return
     fi
 
     local exp
     if ! strftime -r -s exp "%Y-%m-%dT%H:%M:%S" "${AWSUME_EXPIRATION}" 2>/dev/null; then
-        # Unparseable timestamp: show the profile without a misleading countdown.
         print -r -- "%F{green}${g} ${AWSUME_PROFILE}%f "
         return
     fi
 
     local left=$((exp - EPOCHSECONDS))
-    # Expired: drop the segment entirely.
     ((left <= 0)) && return
 
-    # Compact "1h23m" / "45m" / "30s".
     local human
     if ((left >= 3600)); then
         human="$((left / 3600))h$(((left % 3600) / 60))m"
@@ -230,10 +207,8 @@ _prompt_awsume() {
 
     local body="${g} ${AWSUME_PROFILE} ${human}"
     if ((left <= 600)); then
-        # <=10 min: red background, dark text — the loudest warning.
         print -r -- "%K{red}%F{black}${body}%f%k "
     elif ((left <= 1200)); then
-        # <=20 min: yellow text, normal background.
         print -r -- "%F{yellow}${body}%f "
     else
         print -r -- "%F{green}${body}%f "

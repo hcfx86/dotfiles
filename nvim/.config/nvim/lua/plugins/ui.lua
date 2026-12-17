@@ -1,4 +1,4 @@
--- Private module in 0.12; pcall so a rename doesn't break the rest of this file
+-- Private module; pcall so a rename doesn't break the rest of this file
 pcall(function()
 	require("vim._core.ui2").enable({ enable = true })
 end)

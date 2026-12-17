@@ -1,32 +1,26 @@
-# Should be called before compinit
+# Must be loaded before compinit.
 zmodload zsh/complist
 
-# Use a dump file and skip security check for much faster startup (compinit is a major bottleneck)
+# -C skips the security check; compinit is the slowest part of startup.
 mkdir -p "${HOME}/.cache/zsh"
 autoload -U compinit
 compinit -C -d "${HOME}/.cache/zsh/.zcompdump"
-_comp_options+=(globdots) # With hidden files
+_comp_options+=(globdots)
 
-setopt MENU_COMPLETE        # Automatically highlight first element of completion menu
-setopt AUTO_LIST            # Automatically list choices on ambiguous completion.
-setopt COMPLETE_IN_WORD     # Complete from both ends of a word.
+setopt MENU_COMPLETE
+setopt AUTO_LIST
+setopt COMPLETE_IN_WORD
 
-# Ztyle pattern
-# :completion:<function>:<completer>:<command>:<argument>:<tag>
-
-# Define completers
 zstyle ':completion:*' completer _extensions _complete _approximate
 
-# Use cache for commands using cache
 zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "$HOME/.cache/zsh/.zcompcache"
 # Complete the alias when _expand_alias is used as a function
 zstyle ':completion:*' complete true
 
-# Allow you to select in a menu
 zstyle ':completion:*' menu select
 
-# Autocomplete options for cd instead of directory stack
+# Options for cd rather than the directory stack
 zstyle ':completion:*' complete-options true
 zstyle ':completion:*' file-sort modification
 
@@ -35,20 +29,18 @@ zstyle ':completion:*:*:*:*:corrections' format '%F{yellow}!- %d (errors: %e) -!
 zstyle ':completion:*:*:*:*:descriptions' format '%F{blue}-- %D %d --%f'
 zstyle ':completion:*:*:*:*:messages' format ' %F{purple} -- %d --%f'
 zstyle ':completion:*:*:*:*:warnings' format ' %F{red}-- no matches found --%f'
-# Colors for files and directory
 # shfmt:ignore:start
 zstyle ':completion:*:*:*:*:default' list-colors ${(s.:.)LS_COLORS}
 # shfmt:ignore:end
 
-# Only display some tags for the command cd
 zstyle ':completion:*:*:cd:*' tag-order local-directories directory-stack path-directories
 
-# Required for completion to be in good groups (named after the tags)
+# Group matches under their tag names
 zstyle ':completion:*' group-name ''
 
 zstyle ':completion:*:*:-command-:*:*' group-order aliases builtins functions commands
 
-# See ZSHCOMPWID "completion matching control"
+# Exact, then case-insensitive, then partial-word, then substring
 zstyle ':completion:*' matcher-list '' 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
 
 zstyle ':completion:*' keep-prefix true

@@ -24,9 +24,8 @@ for _, filetype in ipairs(AGENTIC_PANELS) do
 	winbar.hidden[filetype] = true
 end
 
--- Shared across workstations that sanction different agents, so pick whichever
--- ACP bridge is actually on PATH. See the README for install and auth. Both are
--- on the work Mac (claude-agent-acp comes from home/common.nix), where Kiro wins.
+-- The first bridge on PATH wins. The work Mac has both (claude-agent-acp is in
+-- home/common.nix) and must use Kiro.
 local acp_bridges = {
 	{ provider = "claude-agent-acp", command = "claude-agent-acp" },
 	{ provider = "kiro-acp", command = "kiro-cli" },
@@ -234,7 +233,6 @@ agentic.setup({
 			redraw_agentic()
 			notify_unfocused(data.success and "Agent finished" or "Agent failed", vim.fs.basename(vim.fn.getcwd()))
 		end,
-		-- No on_file_edit checktime: 0.13's 'autoread' watches files and reloads.
 	},
 })
 

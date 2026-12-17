@@ -49,16 +49,15 @@ user isn't obvious:
 
 Not managed by Nix:
 
-- **macOS, from Homebrew**: the `ghostty` cask; the `session-manager-plugin`
-  cask (needed by `aws ssm start-session`; keep it brew-managed, don't use the
-  AWS bundled installer); `podman`, which `scripts/hcf/podman-machine-setup`
-  uses to create or repair the rootful machine for local k3d clusters;
-  `bdw-gc` and `pcre2`, the shared libraries tmux-fingers' prebuilt binary
-  links against at `/opt/homebrew/opt/...` (without them it aborts with `dyld:
-  Library not loaded` and fingers silently does nothing)
+- **macOS, from Homebrew**:
+  - `ghostty` cask
+  - `session-manager-plugin` cask, for `aws ssm start-session`
+  - `podman`, for `scripts/hcf/podman-machine-setup` (local k3d clusters)
+  - `bdw-gc` and `pcre2`, which tmux-fingers' prebuilt binary links against
 - **[tmux-plugin-manager](https://github.com/tmux-plugins/tpm)**, cloned into
   `~/.tmux/plugins/tpm`
 - **Rust toolchains**: `rustup` comes from Nix, the toolchains from rustup
+- **kiro-cli** (work Mac): `curl -fsSL https://cli.kiro.dev/install | bash`
 - **prettier-plugin-go-template**, installed per project:
   `npm install --save-dev prettier prettier-plugin-go-template`
 
@@ -86,9 +85,7 @@ Not managed by Nix:
     ```
 
     From then on: `nixos-rebuild switch --flake ~/dotfiles --sudo`. Run it as
-    yourself, not under `sudo`: `--sudo` evaluates and builds as you and only
-    activates as root, so root never touches this repo (no git ownership
-    errors, no root-owned `flake.lock`).
+    yourself, not under `sudo`, so root never writes to this repo.
 
 1. **Log out and back in** so zsh becomes the login shell.
 
@@ -100,9 +97,8 @@ plus swap. Part of the group is left unallocated, so a volume can grow while
 the system runs: `sudo lvextend -r -L +20G pool/home`.
 
 `/` is a tmpfs and `/etc` a read-only overlay, so anything written outside
-`/home`, `/nix` and the paths persisted from `/persist` is gone after a
-reboot. The persisted paths are the list under "Ephemeral root" in
-`hosts/lv426/configuration.nix`.
+`/home`, `/nix` and the paths listed under "Ephemeral root" in
+`hosts/lv426/configuration.nix` is gone after a reboot.
 
 - **Fresh install**: from a NixOS live USB, run disko with the flake (this
   wipes the disk), restore `/persist`, then `nixos-install --flake`. Every
@@ -131,7 +127,7 @@ since disko provides them. Regenerate it with
     echo 'experimental-features = nix-command flakes' >> ~/.config/nix/nix.conf
     ```
 
-1. **Install the Homebrew leftovers**:
+1. **Install the Homebrew packages**:
 
     ```bash
     brew install podman bdw-gc pcre2
@@ -182,10 +178,8 @@ since disko provides them. Regenerate it with
 
 ### Packages
 
-`flake.lock` pins nixpkgs, Home Manager and nixos-hardware for both machines,
-plus `nixpkgs-unstable` for the few packages taken from it (currently only
-Neovim, see `home/common.nix`). Update on lv426 and let the Mac follow the
-committed lock:
+`flake.lock` pins every flake input for both machines. Update on lv426 and
+let the Mac follow the committed lock:
 
 ```bash
 # lv426
@@ -246,8 +240,8 @@ commit or pull. The individual commands, each on its own schedule:
   or GNOME Software
 - **Submodules**: `git submodule update --init --recursive` after a pull
 
-Claude Code is the one that may surprise: nixpkgs turns off its self-updater,
-so it only moves when `nix flake update` brings a newer package.
+Claude Code's self-updater is off in nixpkgs, so it only updates with
+`nix flake update`.
 
 ### Cleanup
 
@@ -282,14 +276,8 @@ on lv426, the same without `sudo` on the Mac.
 - **Copying KeePassXC.app fails with "Operation not permitted"**: allow your
   terminal under System Settings > Privacy & Security > App Management, then
   switch again.
-- **tmux misbehaves when attaching to an old server** (protocol version
-  mismatch, wrong colors): that server is from a different tmux build, e.g.
-  Homebrew's. `tmux kill-server` ends all sessions; the next `tmux` starts the
-  Nix one.
 - **tmux-fingers does nothing**: run
   `~/.tmux/plugins/tmux-fingers/bin/tmux-fingers version`. A `dyld: Library not
-  loaded` error means `bdw-gc` or `pcre2` is missing from Homebrew:
-  `brew install bdw-gc pcre2`.
-- **A tool behaves like an old version**: `which -a <tool>`. The Nix profile
-  should come first; copies in `~/go/bin`, `~/.cargo/bin`, `~/.local/bin`, npm
-  globals or Homebrew can shadow it, so remove them.
+  loaded` error means `bdw-gc` or `pcre2` is missing from Homebrew.
+- **A tool behaves like an old version**: `which -a <tool>`. A copy in
+  `~/go/bin`, `~/.cargo/bin`, `~/.local/bin` or Homebrew can shadow the Nix one.

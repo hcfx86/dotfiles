@@ -4,10 +4,8 @@
 # wrapped in red if the process runs as root.
 #
 # Picks the deepest descendant of pane_pid that is the foreground of its own
-# controlling tty (pgid == tpgid). Walking the process tree, rather than reading
-# the pane tty's foreground group, is needed because macOS `sudo` runs its command
-# on a separate pty. The fg test skips backgrounded jobs and pipe-attached
-# children (tpgid 0). Costs one machine-wide `ps -A` per pane per refresh.
+# tty (pgid == tpgid). Walks the tree rather than reading the pane tty's
+# foreground group because macOS `sudo` runs its command on a separate pty.
 set -u
 
 # Reads `ps -o pid=,ppid=,pgid=,tpgid=,ruser=,args=` rows; emits the finished label.
@@ -55,7 +53,7 @@ if [[ ${1:-} == --selftest ]]; then
         "500 400 500 500 root top"
     _t "bash then top" "$U: top" \
         "100 1 100 300 $U /bin/zsh" "200 100 200 300 $U bash" "300 200 300 300 $U top"
-    # full path must not be truncated (the `comm` bug)
+    # long paths, which `comm` would truncate
     _t "bash cellar path" "$U: bash" \
         "100 1 100 200 $U /bin/zsh" "200 100 200 200 $U /opt/homebrew/Cellar/bash/5.3.20/bin/bash"
     _t "bg ignored" "$U: zsh" "100 1 100 100 $U /bin/zsh" "200 100 200 0 $U node server.js"

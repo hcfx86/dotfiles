@@ -14,8 +14,8 @@ let
   # assume the same checkout path.
   dotfiles = "${config.home.homeDirectory}/dotfiles";
 
-  # Out-of-store: edits apply without a rebuild, like Stow did, and nvim can
-  # write its pack lockfile back into the repo.
+  # Out-of-store: edits apply without a rebuild, and nvim can write its pack
+  # lockfile back into the repo.
   link = path: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${path}";
 
   # File by file, so whatever else the agents keep in ~/.claude and ~/.kiro
@@ -72,7 +72,7 @@ in
     gopls
     gofumpt
     gotools # goimports
-    golangci-lint # v2 rejects a v1 .golangci.yml; `golangci-lint migrate` converts one
+    golangci-lint
     delve # nvim-dap's Go adapter
 
     # Day-to-day tools outside the nvim/shell configs
@@ -86,7 +86,7 @@ in
     snyk
     yaml-language-server
 
-    # Rust: toolchains come from `rustup default stable` (+ rust-analyzer component)
+    # Rust: toolchains and rust-analyzer come from rustup itself (README)
     rustup
     cargo-deny
 
@@ -107,8 +107,8 @@ in
     ".pane_label.sh".source = link "tmux/.pane_label.sh";
 
     ".gitconfig".source = link "git/.gitconfig";
-    # Gitignored, per machine (see git/.gitconfig.local.example). Git skips a
-    # missing include, so a dangling link before it's created is harmless.
+    # Gitignored, per machine. Git skips a missing include, so a dangling link
+    # is harmless.
     ".gitconfig.local".source = link "git/.gitconfig.local";
 
     ".curl-format.txt".source = link "curl/.curl-format.txt";

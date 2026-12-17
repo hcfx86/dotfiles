@@ -159,6 +159,7 @@
     proton-vpn # Proton VPN GUI (sign in from the app)
     google-chrome # secondary browser; Firefox stays the default (see xdg.mime below)
     gnomeExtensions.appindicator # tray icons in the GNOME top bar
+    gnomeExtensions.maximize-window-into-new-workspace # macOS-style: maximized windows get their own workspace
     # Also in home/common.nix. Listed here too because polkit only reads
     # actions from the system profile, and KeePassXC's fingerprint Quick
     # Unlock needs its org.keepassxc.KeePassXC.unlockDatabase action.

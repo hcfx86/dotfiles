@@ -9,6 +9,11 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Declares workstation's partitions and LVM volumes (hosts/workstation/disko.nix).
+    disko = {
+      url = "github:nix-community/disko/v1.13.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
       # Its own nixpkgs is only for its CI checks; the modules use ours.
@@ -21,6 +26,7 @@
       nixpkgs,
       nixpkgs-unstable,
       home-manager,
+      disko,
       nixos-hardware,
       ...
     }:
@@ -36,6 +42,7 @@
       nixosConfigurations.workstation = nixpkgs.lib.nixosSystem {
         modules = [
           ./hosts/workstation/configuration.nix
+          disko.nixosModules.disko
           # Framework Laptop 13 Pro (Intel Core Ultra Series 3): fwupd, fprintd,
           # framework-laptop-kmod (EC/charge limit), framework-tool,
           # nvme.noacpi=1, iio sensors, Intel CPU/GPU settings.

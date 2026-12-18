@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+# Usage, as a game's Steam launch options:
+#   ~/dotfiles/scripts/hcf/game %command%
+#
+# Runs the game under GameMode in a fullscreen gamescope sized for GNOME's
+# primary display: native output size and refresh rate, with the game rendered
+# at native size divided by the display's scale. GAME_WIDTH and GAME_HEIGHT
+# override the render size. Variables set before it in the launch options
+# (e.g. PROTON_ENABLE_WAYLAND=1) reach the game.
+
+set -euo pipefail
+shopt -s inherit_errexit
+
+# Prints "output_w output_h refresh game_w game_h" for the primary display.
+primary_display() {
+    busctl --user --json=short call org.gnome.Mutter.DisplayConfig \
+        /org/gnome/Mutter/DisplayConfig org.gnome.Mutter.DisplayConfig GetCurrentState |
+        jq -r '.data as [$serial, $monitors, $logical]
+            | ($logical[] | select(.[4])) as $primary
+            | $monitors[] | select(.[0][0] == $primary[5][0][0])
+            | .[1][] | select(.[6]["is-current"].data)
+            # Odd transforms are rotated 90 or 270 degrees; modes are not.
+            | (if $primary[3] % 2 == 1 then [.[2], .[1]] else [.[1], .[2]] end) as [$w, $h]
+            | [$w, $h, (.[3] | round), ($w / $primary[2] | floor), ($h / $primary[2] | floor)]
+            | @tsv'
+}
+
+args=(-f --adaptive-sync --expose-wayland)
+if read -r out_w out_h hz game_w game_h < <(primary_display 2>/dev/null); then
+    args+=(-W "$out_w" -H "$out_h" -r "$hz" -w "${GAME_WIDTH:-$game_w}" -h "${GAME_HEIGHT:-$game_h}")
+else
+    echo "game: couldn't read the primary display from GNOME; using gamescope's default sizes" >&2
+fi
+exec gamescope "${args[@]}" -- gamemoderun "$@"

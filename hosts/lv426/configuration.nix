@@ -169,19 +169,18 @@ in
     extraPackages = [ pkgs.adwaita-icon-theme ];
   };
 
-  # Per game: `gamescope -w 1440 -h 960 -W 2880 -H 1920 -f -r 120
-  # --adaptive-sync -- %command%`. Half size scales 2x cleanly, and the iGPU
-  # can't render most 3D games at full size. No capSysNice: its setcap wrapper
-  # fails inside Steam's bubblewrap sandbox.
+  # Games run through scripts/infra/game, which sizes gamescope for the primary
+  # display. No capSysNice: its setcap wrapper fails inside Steam's bubblewrap
+  # sandbox.
   programs.gamescope.enable = true;
 
   # Proton uses /dev/ntsync when present, cutting CPU overhead in
   # thread-heavy games; the module isn't autoloaded.
   boot.kernelModules = [ "ntsync" ];
 
-  # Per game: `gamemoderun %command%`. The default igpu_desiredgov keeps the
-  # CPU off the performance governor when the iGPU is the bottleneck, leaving
-  # the iGPU more of the shared power budget.
+  # scripts/infra/game runs games under gamemoderun. The default igpu_desiredgov
+  # keeps the CPU off the performance governor when the iGPU is the
+  # bottleneck, leaving the iGPU more of the shared power budget.
   programs.gamemode = {
     enable = true;
     settings = {

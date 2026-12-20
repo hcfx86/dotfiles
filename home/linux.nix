@@ -112,6 +112,7 @@
       "org/gnome/desktop/wm/keybindings" = {
         switch-input-source = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
         maximize = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+        close = [ "<Super>q" "<Alt>F4" ];
       };
       "org/gnome/shell/keybindings".toggle-overview = [ "<Super>Up" ];
       # A GNOME shortcut rather than Vicinae's global_shortcuts, so it shows up

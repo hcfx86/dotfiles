@@ -149,6 +149,8 @@
         night-light-schedule-automatic = false;
       };
       "org/gnome/shell" = {
+        # Otherwise hidden while user is the only user account.
+        always-show-log-out = true;
         favorite-apps = [
           "firefox.desktop"
           "org.gnome.Nautilus.desktop"

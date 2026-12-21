@@ -6,24 +6,64 @@
 }:
 
 let
-  # Run as root by GameMode's hooks. `tlp performance` would only apply the _AC
-  # settings, whose platform profile is "balanced"; `off` hands back to TLP.
-  gamingPower = pkgs.writeShellApplication {
-    name = "gaming-power";
-    runtimeInputs = [ config.services.tlp.package ];
-    text = ''
-      case "''${1-}" in
-        on)
-          # On battery it would only drain faster.
-          for supply in /sys/class/power_supply/*; do
-            if [ "$(cat "$supply/type")" = Mains ] && [ "$(cat "$supply/online")" = 1 ]; then
-              echo performance >/sys/firmware/acpi/platform_profile
-            fi
+  egpuLib = builtins.readFile ../../scripts/hcf/_egpu.sh;
+
+  # Run as root. `tlp performance` would only apply the _AC settings, whose
+  # platform profile is "balanced", so performance is set by hand on top of
+  # TLP. Subcommands:
+  #   game  GameMode start: performance platform profile.
+  #   tlp   GameMode end, eGPU removal: back to TLP's settings, then sync.
+  #   sync  After anything that runs TLP, and on eGPU add: performance
+  #         platform profile and EPP while an eGPU is attached.
+  powerMode = pkgs.writeShellApplication {
+    name = "power-mode";
+    runtimeInputs = [
+      config.services.tlp.package
+      pkgs.coreutils
+    ];
+    text = egpuLib + ''
+      # On battery it would only drain faster.
+      on_ac() {
+        local supply
+        for supply in /sys/class/power_supply/*; do
+          if [ "$(cat "$supply/type")" = Mains ] && [ "$(cat "$supply/online")" = 1 ]; then
+            return 0
+          fi
+        done
+        return 1
+      }
+
+      # Only writes on change: sync runs on every power_supply event.
+      set_value() {
+        if [ "$(cat "$2")" != "$1" ]; then
+          # EPP is read-only under GameMode's performance governor, which
+          # already implies performance.
+          echo "$1" >"$2" || true
+        fi
+      }
+
+      performance() {
+        set_value performance /sys/firmware/acpi/platform_profile
+      }
+
+      sync_egpu() {
+        if egpu_card >/dev/null && on_ac; then
+          performance
+          for epp in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+            set_value performance "$epp"
           done
+        fi
+      }
+
+      case "''${1-}" in
+        game) if on_ac; then performance; fi ;;
+        tlp)
+          tlp start
+          sync_egpu
           ;;
-        off) tlp start ;;
+        sync) sync_egpu ;;
         *)
-          echo "usage: gaming-power on|off" >&2
+          echo "usage: power-mode game|tlp|sync" >&2
           exit 2
           ;;
       esac
@@ -33,18 +73,15 @@ let
   # Run by udev on DRM add/remove. While an eGPU is attached, the built-in
   # GPU's external outputs are forced off: the U2724DE is on both the eGPU's DP
   # and Thunderbolt (for its USB hub), and would otherwise show up twice.
-  # Thunderbolt-attached PCI devices are the ones the kernel marks removable.
   egpuOutputs = pkgs.writeShellApplication {
     name = "egpu-outputs";
     runtimeInputs = [ pkgs.coreutils ];
-    text = ''
+    text = egpuLib + ''
       shopt -s nullglob
       state=
       # Only a removal can leave outputs forced off with no eGPU to justify it.
       if [ "''${1-}" = remove ]; then state=detect; fi
-      for removable in /sys/class/drm/card*/device/removable; do
-        if [ "$(cat "$removable")" = removable ]; then state=off; fi
-      done
+      if egpu_card >/dev/null; then state=off; fi
       if [ -z "$state" ]; then exit 0; fi
 
       for status in /sys/class/drm/card*-*/status; do
@@ -206,6 +243,10 @@ in
   # thread-heavy games; the module isn't autoloaded.
   boot.kernelModules = [ "ntsync" ];
 
+  # Loaded from stage 2, amdgpu finishes setting up an eGPU attached at boot
+  # only after GDM has started, so the login screen comes up without it.
+  hardware.amdgpu.initrd.enable = true;
+
   # scripts/hcf/game runs games under gamemoderun. The default igpu_desiredgov
   # keeps the CPU off the performance governor when the iGPU is the
   # bottleneck, leaving the iGPU more of the shared power budget.
@@ -214,8 +255,8 @@ in
     settings = {
       general.renice = 10;
       custom = {
-        start = "${config.security.wrapperDir}/sudo -n ${lib.getExe gamingPower} on";
-        end = "${config.security.wrapperDir}/sudo -n ${lib.getExe gamingPower} off";
+        start = "${config.security.wrapperDir}/sudo -n ${lib.getExe powerMode} game";
+        end = "${config.security.wrapperDir}/sudo -n ${lib.getExe powerMode} tlp";
       };
     };
   };
@@ -224,7 +265,7 @@ in
       users = [ "ink" ];
       commands = [
         {
-          command = lib.getExe gamingPower;
+          command = lib.getExe powerMode;
           options = [ "NOPASSWD" ];
         }
       ];
@@ -273,9 +314,21 @@ in
   services.udev.packages = [ pkgs.gnome-settings-daemon ];
   # Connector adds cover boot, where the eGPU's card can register before the
   # built-in GPU's connectors exist.
+  # The preferred-primary tag makes GNOME render on the eGPU when it's there at
+  # login, instead of copying every frame over Thunderbolt. Unplugging it
+  # mid-session then kills the session: log out first.
+  # The power_supply rule runs after TLP's own `tlp auto` (85-tlp.rules) for
+  # the same event.
   services.udev.extraRules = ''
     SUBSYSTEM=="drm", ACTION=="add|remove", ENV{DEVTYPE}=="drm_minor|drm_connector", RUN+="${lib.getExe egpuOutputs} $env{ACTION}"
+    SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", ATTRS{removable}=="removable", TAG+="mutter-device-preferred-primary"
+    SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", ACTION=="add", ATTRS{removable}=="removable", RUN+="${lib.getExe powerMode} sync"
+    SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", ACTION=="remove", RUN+="${lib.getExe powerMode} tlp"
+    SUBSYSTEM=="power_supply", ACTION=="change", RUN+="${lib.getExe powerMode} sync"
   '';
+  # TLP also reapplies its settings on boot and resume.
+  systemd.services.tlp.serviceConfig.ExecStartPost = "${lib.getExe powerMode} sync";
+  systemd.services.tlp-sleep.serviceConfig.ExecStopPost = "${lib.getExe powerMode} sync";
 
   # GNOME's terminal (e.g. Files' "Open in Terminal"). Ghostty comes from
   # home/linux.nix.

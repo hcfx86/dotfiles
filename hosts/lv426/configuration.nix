@@ -29,6 +29,34 @@ let
       esac
     '';
   };
+
+  # Run by udev on DRM add/remove. While an eGPU is attached, the built-in
+  # GPU's external outputs are forced off: the U2724DE is on both the eGPU's DP
+  # and Thunderbolt (for its USB hub), and would otherwise show up twice.
+  # Thunderbolt-attached PCI devices are the ones the kernel marks removable.
+  egpuOutputs = pkgs.writeShellApplication {
+    name = "egpu-outputs";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      shopt -s nullglob
+      state=
+      # Only a removal can leave outputs forced off with no eGPU to justify it.
+      if [ "''${1-}" = remove ]; then state=detect; fi
+      for removable in /sys/class/drm/card*/device/removable; do
+        if [ "$(cat "$removable")" = removable ]; then state=off; fi
+      done
+      if [ -z "$state" ]; then exit 0; fi
+
+      for status in /sys/class/drm/card*-*/status; do
+        connector=''${status%/status}
+        case ''${connector##*/} in card*-eDP-* | card*-Writeback-*) continue ;; esac
+        if [ "$(cat "$connector/device/device/removable" 2>/dev/null)" != removable ]; then
+          # Forcing a daisy-chain root off removes its MST connectors mid-loop.
+          echo "$state" >"$status" || true
+        fi
+      done
+    '';
+  };
 in
 {
   imports = [
@@ -243,6 +271,11 @@ in
 
   # The AppIndicator extension needs its udev rules.
   services.udev.packages = [ pkgs.gnome-settings-daemon ];
+  # Connector adds cover boot, where the eGPU's card can register before the
+  # built-in GPU's connectors exist.
+  services.udev.extraRules = ''
+    SUBSYSTEM=="drm", ACTION=="add|remove", ENV{DEVTYPE}=="drm_minor|drm_connector", RUN+="${lib.getExe egpuOutputs} $env{ACTION}"
+  '';
 
   # GNOME's terminal (e.g. Files' "Open in Terminal"). Ghostty comes from
   # home/linux.nix.

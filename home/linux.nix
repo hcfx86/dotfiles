@@ -46,6 +46,63 @@
     };
   };
 
+  # GNOME saves layouts by connector name, and the eGPU's daisy chain gets new
+  # ones on every replug, so the desk layout is reapplied by monitor serial.
+  systemd.user.services.desk-layout = {
+    Unit = {
+      Description = "Restore the desk monitor layout";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = lib.getExe (
+        pkgs.writeShellApplication {
+          name = "desk-layout";
+          runtimeInputs = with pkgs; [
+            mutter # gdctl
+            glib # gdbus
+            gawk
+            gnugrep
+          ];
+          text = ''
+            applied=
+
+            apply() {
+              local monitors big side
+              # "SERIAL CONNECTOR" per monitor; mutter may be mid-change.
+              monitors=$(gdctl show | awk '/──Monitor /{c=$2} /Serial: /{print $NF, c}') || return 0
+              big=$(awk '$1 == "CX73G34" {print $2}' <<<"$monitors")  # U2724DE
+              side=$(awk '$1 == "8JRLJQ2" {print $2}' <<<"$monitors") # P2419HC
+              if [ -z "$big" ] || [ -z "$side" ]; then return 0; fi
+              # Once per set of connectors: our own change fires MonitorsChanged
+              # too, and a rearrangement in Settings lasts until the next replug.
+              if [ "$monitors" = "$applied" ]; then return 0; fi
+
+              local args=(
+                -L -M "$side" --mode 1920x1080@60.000 --transform 90 --x 0 --y 0
+                -L -M "$big" --mode 2560x1440@120.000 --primary --x 1080 --y 283
+              )
+              # Absent with the lid closed.
+              if grep -q ' eDP-1$' <<<"$monitors"; then
+                args+=(-L -M eDP-1 --mode 2880x1920@120.000 --scale 2 --x 3640 --y 146)
+              fi
+              if gdctl set "''${args[@]}"; then applied=$monitors; fi
+            }
+
+            apply
+            while read -r line; do
+              case $line in *MonitorsChanged*) apply ;; esac
+            done < <(gdbus monitor --session --dest org.gnome.Mutter.DisplayConfig \
+              --object-path /org/gnome/Mutter/DisplayConfig)
+          '';
+        }
+      );
+      Restart = "always";
+      RestartSec = 2;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   # Keys declared here are reset on every switch; anything else stays editable
   # in GNOME Settings. `dconf watch /` shows the key behind a GUI toggle.
   dconf.settings =

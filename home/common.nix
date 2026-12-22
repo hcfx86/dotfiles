@@ -38,7 +38,7 @@ in
     tree
     lesspipe
     cbonsai
-    jq # scripts/hcf: aws-assume, gwtoolbox, game
+    jq # scripts/hcf/aws-assume
     awscli2 # scripts/hcf/aws-assume
     keepassxc # keepassxc-cli for the kp*/totp helpers in zsh/.zsh_aliases
     curl

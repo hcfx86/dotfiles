@@ -82,8 +82,12 @@
                 -L -M "$side" --mode 1920x1080@60.000 --transform 90 --x 0 --y 0
                 -L -M "$big" --mode 2560x1440@120.000 --primary --x 1080 --y 283
               )
-              # Absent with the lid closed.
-              if grep -q ' eDP-1$' <<<"$monitors"; then
+              # With the eGPU (the removable card, same test as egpu-outputs in
+              # hosts/workstation/configuration.nix) the laptop panel stays off: its
+              # scale 2 makes Xwayland report every monitor at double size,
+              # which breaks fullscreen in games. Absent with the lid closed.
+              if ! grep -qsx removable /sys/class/drm/card*/device/removable &&
+                grep -q ' eDP-1$' <<<"$monitors"; then
                 args+=(-L -M eDP-1 --mode 2880x1920@120.000 --scale 2 --x 3640 --y 146)
               fi
               if gdctl set "''${args[@]}"; then applied=$monitors; fi

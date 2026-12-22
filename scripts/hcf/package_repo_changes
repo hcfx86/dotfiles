@@ -1,58 +1,26 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Usage:
-#   package_repo_changes [ARCHIVE_NAME]
+#   package_repo_changes [PATCH_FILE]
 #
-# Packs the repo's uncommitted changes and untracked files into one archive.
+# Writes all of the repo's uncommitted changes (staged, unstaged and untracked
+# files) as one patch against HEAD. Apply it elsewhere with `git apply PATCH_FILE`.
 
 set -euo pipefail
 
-cleanup() {
-    local exit_code=$?
-    echo "Cleaning up temporary files..."
-    [[ -d "${TEMP_DIR:-}" ]] && rm -rf "$TEMP_DIR"
-    exit $exit_code
-}
+cd "$(git rev-parse --show-toplevel)"
+patch=${1:-changes_$(date +%Y%m%d_%H%M%S).patch}
 
-trap cleanup EXIT
+# A copy of the index, so adding the untracked files leaves what's staged alone.
+index=$(mktemp)
+trap 'rm -f "$index"' EXIT
+cp "$(git rev-parse --git-path index)" "$index"
+export GIT_INDEX_FILE=$index
+git add -A
 
-REPO_DIR=$(git rev-parse --show-toplevel)
-cd "$REPO_DIR"
-
-TEMP_DIR=$(mktemp -d)
-echo "Creating temporary directory: $TEMP_DIR"
-
-if git diff --quiet && [[ -z "$(git ls-files --others --exclude-standard)" ]]; then
-    echo "No changes detected in the repository. Nothing to package."
+if git diff --cached --quiet HEAD; then
+    echo "No changes to package."
     exit 0
 fi
-
-echo "Generating patch file for tracked changes..."
-git diff >"$TEMP_DIR/changes.patch"
-
-if ! git diff --staged --quiet; then
-    echo "Including staged changes..."
-    git diff --staged >>"$TEMP_DIR/changes.patch"
-fi
-
-echo "Packaging untracked files..."
-git ls-files --others --exclude-standard >"$TEMP_DIR/untracked_files.txt"
-
-if [[ -s "$TEMP_DIR/untracked_files.txt" ]]; then
-    COPYFILE_DISABLE=1 tar -czf "$TEMP_DIR/untracked.tar.gz" -T "$TEMP_DIR/untracked_files.txt"
-    echo "Untracked files packaged successfully."
-else
-    echo "No untracked files found."
-    touch "$TEMP_DIR/untracked.tar.gz"
-fi
-
-ARCHIVE_NAME=${1:-"changes_$(date +%Y%m%d_%H%M%S).tar.gz"}
-echo "Creating final archive: $ARCHIVE_NAME"
-COPYFILE_DISABLE=1 tar -czf "$ARCHIVE_NAME" -C "$TEMP_DIR" changes.patch untracked.tar.gz
-
-echo "Archive created successfully at: $REPO_DIR/$ARCHIVE_NAME"
-echo ""
-echo "To apply these changes elsewhere:"
-echo "tar -xzf $ARCHIVE_NAME"
-echo "git apply changes.patch"
-echo "tar -xzf untracked.tar.gz"
+git diff --cached --binary HEAD >"$patch"
+echo "Wrote $PWD/$patch"

@@ -171,10 +171,11 @@
         ];
       };
       # Frees Super+Space (launcher) and Super+Up (overview) for macOS-style
-      # use. There's only one xkb layout, and Alt+F10 still maximizes.
+      # use. There's only one xkb layout, and no monitor sits above another.
       "org/gnome/desktop/wm/keybindings" = {
         switch-input-source = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
-        maximize = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+        move-to-monitor-up = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+        maximize = [ "<Super><Shift>Up" ];
         close = [ "<Super>q" "<Alt>F4" ];
       };
       "org/gnome/shell/keybindings".toggle-overview = [ "<Super>Up" ];

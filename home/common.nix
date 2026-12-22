@@ -62,6 +62,7 @@ in
     ruff
     markdownlint-cli2
     terraform
+    packer # builds the cluster Talos snapshots (terraform-infra foundation/packer)
     terraform-ls
     tflint
     nixd

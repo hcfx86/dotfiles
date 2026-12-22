@@ -149,8 +149,11 @@
       # maximize-to-new-workspace extension moves them off the current one.
       "org/gnome/mutter".auto-maximize = false;
       "org/gnome/settings-daemon/plugins/color" = {
-        night-light-enabled = false;
+        night-light-enabled = true;
         night-light-schedule-automatic = false;
+        night-light-schedule-from = 22.0;
+        night-light-schedule-to = 7.0;
+        night-light-temperature = lib.hm.gvariant.mkUint32 4201;
       };
       "org/gnome/shell" = {
         # Otherwise hidden while user is the only user account.

@@ -79,6 +79,7 @@ in
     ansible
     kubebuilder
     kubectl
+    kubelogin-oidc # kubectl oidc-login: the cluster cluster's Cloudflare Access login
     kubernetes-helm
     helm-docs
     kubeconform # validates rendered helm/k8s manifests

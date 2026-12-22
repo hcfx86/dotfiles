@@ -34,6 +34,22 @@ let
       done
     '';
   };
+
+  # GameMode start/end: "high" pins the eGPU's clocks, "auto" hands them back.
+  # amdgpu judges clocks by average load, and a CPU-bound game leaves the GPU
+  # idle between frames, so on auto it sat near 1 GHz. udev below lets the
+  # gamemode group write the setting.
+  egpuClocks = pkgs.writeShellApplication {
+    name = "egpu-clocks";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      for dev in /sys/class/drm/card*/device; do
+        if [ "$(cat "$dev/removable" 2>/dev/null)" = removable ] && [ -w "$dev/power_dpm_force_performance_level" ]; then
+          echo "$1" >"$dev/power_dpm_force_performance_level"
+        fi
+      done
+    '';
+  };
 in
 {
   imports = [
@@ -189,7 +205,13 @@ in
   # bottleneck, leaving the iGPU more of the shared power budget.
   programs.gamemode = {
     enable = true;
-    settings.general.renice = 10;
+    settings = {
+      general.renice = 10;
+      custom = {
+        start = "${lib.getExe egpuClocks} high";
+        end = "${lib.getExe egpuClocks} auto";
+      };
+    };
   };
 
   nixpkgs.config.allowUnfree = true;
@@ -238,13 +260,11 @@ in
   # login, instead of copying every frame over Thunderbolt. Unplugging it
   # mid-session then kills the session: log out first. Games follow GNOME onto
   # it, since Mesa defaults to the compositor's GPU.
-  # The default power profile judges clocks by average load, so a CPU-bound
-  # game, which leaves the GPU idle between frames, kept the eGPU near 1 GHz;
-  # 3D_FULL_SCREEN (1) clocks up sooner.
+  # The last rule is for egpu-clocks, run by GameMode as user.
   services.udev.extraRules = ''
     SUBSYSTEM=="drm", ACTION=="add|remove", ENV{DEVTYPE}=="drm_minor|drm_connector", RUN+="${lib.getExe egpuOutputs} $env{ACTION}"
     SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", ATTRS{removable}=="removable", TAG+="mutter-device-preferred-primary"
-    SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", ACTION=="add", ATTRS{removable}=="removable", DRIVERS=="amdgpu", ATTR{device/pp_power_profile_mode}="1"
+    SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", ACTION=="add", ATTRS{removable}=="removable", DRIVERS=="amdgpu", RUN+="${pkgs.coreutils}/bin/chgrp gamemode /sys%p/device/power_dpm_force_performance_level", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys%p/device/power_dpm_force_performance_level"
   '';
 
   # GNOME's terminal (e.g. Files' "Open in Terminal"). Ghostty comes from

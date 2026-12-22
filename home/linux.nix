@@ -88,7 +88,7 @@
               # which breaks fullscreen in games. Absent with the lid closed.
               if ! grep -qsx removable /sys/class/drm/card*/device/removable &&
                 grep -q ' eDP-1$' <<<"$monitors"; then
-                args+=(-L -M eDP-1 --mode 2880x1920@120.000 --scale 2 --x 3640 --y 146)
+                args+=(-L -M eDP-1 --mode 2880x1920@120.000 --scale 2 --x 3640 --y 470)
               fi
               if gdctl set "''${args[@]}"; then applied=$monitors; fi
             }

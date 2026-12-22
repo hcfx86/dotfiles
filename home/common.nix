@@ -62,6 +62,7 @@ in
     ruff
     markdownlint-cli2
     terraform
+    packer # builds the hcf Talos snapshots (hcf-terraform foundation/packer)
     terraform-ls
     tflint
     nixd

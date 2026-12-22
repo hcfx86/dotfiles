@@ -200,6 +200,10 @@ in
   # only after GDM has started, so the login screen comes up without it.
   hardware.amdgpu.initrd.enable = true;
 
+  # Bluetooth itself comes from the GNOME module; this only leaves the adapter
+  # off at boot, and the Quick Settings toggle still turns it on.
+  hardware.bluetooth.powerOnBoot = false;
+
   # scripts/hcf/game runs games under gamemoderun. The default igpu_desiredgov
   # keeps the CPU off the performance governor when the iGPU is the
   # bottleneck, leaving the iGPU more of the shared power budget.

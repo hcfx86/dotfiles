@@ -56,6 +56,7 @@ Not managed by Nix:
   - `bdw-gc` and `pcre2`, which tmux-fingers' prebuilt binary links against
 - **[tmux-plugin-manager](https://github.com/tmux-plugins/tpm)**, cloned into
   `~/.tmux/plugins/tpm`
+- **Guild Wars mods** (workstation): see [Guild Wars mods](#guild-wars-mods)
 - **Rust toolchains**: `rustup` comes from Nix, the toolchains from rustup
 - **kiro-cli** (work Mac): `curl -fsSL https://cli.kiro.dev/install | bash`
 - **prettier-plugin-go-template**, installed per project:
@@ -116,6 +117,58 @@ the system runs: `sudo lvextend -r -L +20G pool/home`.
 `hosts/workstation/hardware-configuration.nix` is generated without filesystems,
 since disko provides them. Regenerate it with
 `nixos-generate-config --no-filesystems --show-hardware-config > hosts/workstation/hardware-configuration.nix`.
+
+#### Guild Wars mods
+
+The Steam copy of Guild Wars runs under Proton. GWToolbox++ and texture packs
+load from DLLs next to `Gw.exe` when the game starts, instead of being injected
+into it once it's running. Late injection crashes Guild Wars often under Wine,
+and from outside Proton's container it can't see the game at all. The layout
+follows [GuildWarsDeck](https://github.com/McPeyen/GuildWarsDeck), set up by
+hand once. Everything lives in `~/.local/share/Steam/steamapps/common/Guild Wars`:
+
+- `version.dll`: [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)
+  (32-bit), which loads every `.asi` file in the folder at startup.
+- `GWToolbox.asi`: [GWToolbox++](https://github.com/gwdevhub/GWToolboxpp)'s
+  `GWToolboxdll.dll`, renamed. Toolbox updates it itself.
+- `d3d9.dll`: [gMod](https://github.com/gwdevhub/gMod)'s `gMod.dll`, renamed. It
+  sits in front of Proton's DXVK `d3d9.dll` and swaps in the textures from the
+  packs in `modlist.txt`.
+- `modlist.txt`: one pack per line, as a full Windows path with CRLF line
+  endings. Proton maps the Steam folder to `S:`.
+- `Borderless Cartography Made Easy 2015 1.3.tpf`: the world map texture pack
+  GuildWarsDeck uses, from
+  [its author's page](https://wiki.guildwars.com/wiki/User:Ruine_Eternelle/Borderless_Cartography_Made_Easy).
+
+1. **Download the DLLs**:
+
+    ```bash
+    cd ~/.local/share/Steam/steamapps/common/"Guild Wars"
+    curl -fsSLO https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/Win32-latest/version-Win32.zip
+    nix run nixpkgs#unzip -- -o version-Win32.zip version.dll && rm version-Win32.zip
+    curl -fsSL -o GWToolbox.asi https://github.com/gwdevhub/GWToolboxpp/releases/latest/download/GWToolboxdll.dll
+    curl -fsSL -o d3d9.dll https://github.com/gwdevhub/gMod/releases/latest/download/gMod.dll
+    ```
+
+1. **Add the texture pack**: download the `.tpf` into the same folder, then:
+
+    ```bash
+    printf 'S:\\steamapps\\common\\Guild Wars\\%s\r\n' 'Borderless Cartography Made Easy 2015 1.3.tpf' >modlist.txt
+    ```
+
+1. **Set Guild Wars' launch options** in Steam (Properties > General). Wine
+   prefers its own built-in `version` and `d3d9`, so without the override it
+   skips the two DLLs above:
+
+    ```text
+    WINEDLLOVERRIDES="version,d3d9=n,b" ~/dotfiles/scripts/infra/game %command%
+    ```
+
+Toolbox's settings stay in the Proton prefix, under
+`steamapps/compatdata/29720/pfx/drive_c/users/steamuser/Documents/GWToolboxpp`.
+Deleting the prefix, or Steam's "Delete Proton files", loses them. To take
+everything out, delete the files listed above and the `WINEDLLOVERRIDES` part of
+the launch options.
 
 ### macOS
 
@@ -239,6 +292,8 @@ commit or pull. The individual commands, each on its own schedule:
 - **Framework firmware/BIOS** (workstation): `fwupdmgr refresh && fwupdmgr update`,
   or GNOME Software
 - **Submodules**: `git submodule update --init --recursive` after a pull
+- **Guild Wars mods** (workstation): GWToolbox++ updates itself. For the ASI loader or
+  gMod, re-run their downloads from [Guild Wars mods](#guild-wars-mods)
 
 Claude Code's self-updater is off in nixpkgs, so it only updates with
 `nix flake update`.

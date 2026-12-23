@@ -43,6 +43,7 @@ in
     keepassxc # keepassxc-cli for the kp*/totp helpers in zsh/.zsh_aliases
     curl
     git
+    gh
     git-lfs # git/.gitconfig's [filter "lfs"]
     pipx
 

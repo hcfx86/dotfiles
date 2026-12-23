@@ -69,7 +69,7 @@ Not managed by Nix:
 1. **Clone this repository** to `~/dotfiles`:
 
     ```bash
-    git clone --recurse-submodules ssh://git@codeberg.org/example-org/dotfiles.git ~/dotfiles
+    git clone --recurse-submodules ssh://git@github.com/example-org/dotfiles.git ~/dotfiles
     ```
 
 1. **Git identity**: copy `git/.gitconfig.local.example` to

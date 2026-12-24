@@ -1,14 +1,12 @@
 # Hermes Agent (Nous Research), the coding agent on workstation, through OpenRouter.
 #
-# The OpenRouter key is never on disk here. `hermes` and `hermes-acp` are
-# wrappers that read it from SSM (/ssm/prefix/workstation/hermes-openrouter-api-key,
-# created by terraform-infra/openrouter) on every start, through aws-assume in a
-# subshell, so the AWS credentials never reach Hermes or the commands it runs.
-# Rotating the key is a `terraform apply -replace` there; the next start here
-# picks it up.
+# The OpenRouter key lives in the login keyring (libsecret), unlocked at login,
+# so `hermes` and `hermes-acp` start without prompts, in a terminal or from
+# nvim (agentic.nvim, nvim/lua/plugins/ai.lua). SSM keeps the copy of record
+# (/ssm/prefix/workstation/hermes-openrouter-api-key, created by terraform-infra/openrouter):
+# `hermes-key-sync` copies it into the keyring, once and after each rotation.
 #
-# No gateway and no backend service: Hermes runs only when started, in a
-# terminal or from nvim (agentic.nvim, nvim/lua/plugins/ai.lua).
+# No gateway and no backend service: Hermes runs only when started.
 {
   config,
   lib,
@@ -19,37 +17,50 @@
 
 let
   hermesPackage = config.services.hermes-agent.package;
+  secretTool = "${pkgs.libsecret}/bin/secret-tool";
+  # The keyring item's attributes.
+  keyAttributes = "service hermes-agent key openrouter-api-key";
 
-  # Prints the key on stdout. Without a cached MFA session, aws-assume asks for
-  # a code on the terminal; with none (setsid below), it fails instead.
-  fetchKey = pkgs.writeShellScript "hermes-openrouter-key" ''
-    set -euo pipefail
-    export PATH=${
-      lib.makeBinPath [
-        pkgs.bash
-        pkgs.awscli2
-        pkgs.jq
-        pkgs.coreutils
-      ]
-    }
-    if ! creds=$(${config.home.homeDirectory}/dotfiles/scripts/infra/aws-assume aws-profile); then
-      echo "hermes: no AWS session for aws-profile. Run \`awsume aws-profile\` in a terminal, then retry." >&2
-      exit 1
-    fi
-    eval "$creds"
-    aws ssm get-parameter --region eu-south-2 \
-      --name /ssm/prefix/workstation/hermes-openrouter-api-key \
-      --with-decryption --query Parameter.Value --output text
-  '';
+  # Copies the key from SSM into the keyring and checks it with OpenRouter. The
+  # one step that needs AWS, so the one that may ask for an MFA code. The key
+  # goes from SSM to the keyring through pipes, never through argv or the
+  # terminal.
+  keySync = pkgs.writeShellApplication {
+    name = "hermes-key-sync";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.awscli2
+      pkgs.jq
+      pkgs.curl
+      pkgs.coreutils
+    ];
+    text = ''
+      creds=$(${config.home.homeDirectory}/dotfiles/scripts/infra/aws-assume aws-profile)
+      eval "$creds"
+      aws ssm get-parameter --region eu-south-2 \
+        --name /ssm/prefix/workstation/hermes-openrouter-api-key \
+        --with-decryption --query Parameter.Value --output text |
+        tr -d '\n' |
+        ${secretTool} store --label "OpenRouter key for Hermes" ${keyAttributes}
 
-  # A key already in the environment wins, so a shell that has one doesn't
-  # hit SSM again. $1 is the real binary; `detach` runs the fetch without a
-  # controlling terminal, for nvim, where an MFA prompt would land in the UI.
+      # Label and limit only: the label shows the key's first and last
+      # characters, nothing more.
+      ${secretTool} lookup ${keyAttributes} |
+        sed 's/^/Authorization: Bearer /' |
+        curl -fsS -H @- https://openrouter.ai/api/v1/key |
+        jq -r '"hermes-key-sync: stored \(.data.label), limit $\(.data.limit) \(.data.limit_reset)"'
+    '';
+  };
+
+  # A key already in the environment wins.
   wrapper =
-    name: detach:
+    name:
     pkgs.writeShellScript name ''
       if [ -z "''${OPENROUTER_API_KEY:-}" ]; then
-        OPENROUTER_API_KEY=$(${lib.optionalString detach "${pkgs.util-linux}/bin/setsid --wait "}${fetchKey} </dev/null) || exit 1
+        if ! OPENROUTER_API_KEY=$(${secretTool} lookup ${keyAttributes}) || [ -z "$OPENROUTER_API_KEY" ]; then
+          echo "${name}: no OpenRouter key in the keyring. Run hermes-key-sync." >&2
+          exit 1
+        fi
         export OPENROUTER_API_KEY
       fi
       exec ${hermesPackage}/bin/${name} "$@"
@@ -62,8 +73,8 @@ let
     paths = [ hermesPackage ];
     postBuild = ''
       rm $out/bin/hermes $out/bin/hermes-acp
-      ln -s ${wrapper "hermes" false} $out/bin/hermes
-      ln -s ${wrapper "hermes-acp" true} $out/bin/hermes-acp
+      ln -s ${wrapper "hermes"} $out/bin/hermes
+      ln -s ${wrapper "hermes-acp"} $out/bin/hermes-acp
     '';
   };
 in
@@ -74,6 +85,8 @@ in
     enable = true;
     package = wrappedPackage;
   };
+
+  home.packages = [ keySync ];
 
   # Only for the declarative config.yaml: no gateway, and backend.mode stays
   # "none". The module marks the config managed, so Hermes refuses to edit it
@@ -107,7 +120,20 @@ in
         # default is workingDirectory, the home directory.
         cwd = ".";
       };
-      approvals.mode = "manual";
+      approvals = {
+        mode = "manual";
+        # Refused outright, even when approved. The agent runs as user, with the
+        # session bus, so it could otherwise read the keyring (this key, and
+        # the kp* helpers' cached KeePassXC master password), KeePassXC, and
+        # the AWS and SSH credentials. These match shell commands only, and
+        # only literally: a cheap tripwire, not a boundary.
+        deny = [
+          "*secret-tool*"
+          "*keepassxc-cli*"
+          "*/.aws*"
+          "*/.ssh*"
+        ];
+      };
       # Nix updates it, not `hermes update`.
       updates.check = false;
     };

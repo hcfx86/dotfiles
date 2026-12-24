@@ -231,6 +231,7 @@ in
     htop
     mpv
     rsync
+    python3
     nextcloud-client
     proton-vpn
     google-chrome # Firefox stays the default (xdg.mime below)

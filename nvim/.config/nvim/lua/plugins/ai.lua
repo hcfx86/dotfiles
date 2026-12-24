@@ -200,8 +200,7 @@ end
 agentic.setup({
 	provider = detect_provider(),
 	-- Not a default bridge: offered in the provider switcher where installed
-	-- (lv426, home/hermes.nix). Its wrapper can't ask for an MFA code here, so
-	-- run `awsume hcf-admin` in a terminal first.
+	-- (lv426, home/hermes.nix), which reads its key from the login keyring.
 	acp_providers = {
 		["hermes-acp"] = { name = "Hermes ACP", command = "hermes-acp" },
 	},

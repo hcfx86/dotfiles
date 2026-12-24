@@ -66,6 +66,23 @@ let
       exec ${hermesPackage}/bin/${name} "$@"
     '';
 
+  # SOUL.md is Hermes's only always-loaded user file, so the ai steering rules
+  # (shared with Kiro and Claude) go there, after the persona. The Kiro-only
+  # frontmatter is dropped.
+  steering =
+    name:
+    let
+      text = builtins.readFile (../ai/.kiro/steering + "/${name}");
+    in
+    lib.removePrefix "\n" (builtins.head (builtins.match "---\n.*\n---\n(.*)" text));
+
+  soul =
+    lib.concatStringsSep "\n\n" (
+      [ (lib.trim (builtins.readFile ../ai/hermes/SOUL.md)) ]
+      ++ lib.mapAttrsToList (name: _: lib.trim (steering name)) (builtins.readDir ../ai/.kiro/steering)
+    )
+    + "\n";
+
   # The package with its two entry points swapped for the wrappers. The rest
   # (hermes-agent, the legacy runner) is linked as is.
   wrappedPackage = pkgs.symlinkJoin {
@@ -93,6 +110,7 @@ in
   # (`hermes config set`, /model --global, "always" approvals); changes go here.
   services.hermes-agent = {
     enable = true;
+    hermesHomeFiles."SOUL.md" = soul;
     settings = {
       model = {
         provider = "openrouter";

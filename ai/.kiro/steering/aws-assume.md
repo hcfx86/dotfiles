@@ -2,8 +2,9 @@
 inclusion: always
 ---
 
-<!-- Shared by Kiro (~/.kiro/steering/) and Claude Code (~/.claude/rules/). Both are stowed
-     from ~/dotfiles/ai; edit only this file. `inclusion` is Kiro-only and ignored by Claude. -->
+<!-- Shared by Kiro (~/.kiro/steering/) and Claude Code (~/.claude/rules/, a symlink here).
+     Hermes appends it to ~/.hermes/SOUL.md (home/hermes.nix), minus the frontmatter.
+     Edit only this file; `inclusion` is Kiro-only. -->
 
 # AWS access: always assume a role first
 

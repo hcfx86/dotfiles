@@ -19,6 +19,13 @@
       # Its own nixpkgs is only for its CI checks; the modules use ours.
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # The coding agent on lv426 (home/hermes.nix). Pinned to a release. It
+    # keeps its own nixpkgs (unstable), which its Python lock is built
+    # against; home-manager is only for its checks.
+    hermes-agent = {
+      url = "github:NousResearch/hermes-agent/v1.1.0";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs =
@@ -28,6 +35,7 @@
       home-manager,
       disko,
       nixos-hardware,
+      hermes-agent,
       ...
     }:
     let
@@ -52,6 +60,7 @@
             # Moves existing files aside instead of failing activation.
             home-manager.backupFileExtension = "hm-backup";
             home-manager.extraSpecialArgs.pkgs-unstable = unstableFor "x86_64-linux";
+            home-manager.extraSpecialArgs.hermes-agent = hermes-agent;
             home-manager.users.ink = ./home/linux.nix;
             # At boot dconf runs under dbus-run-session; GIO starts gvfsd on
             # that throwaway bus, and gvfsd-fuse segfaults when it goes away,

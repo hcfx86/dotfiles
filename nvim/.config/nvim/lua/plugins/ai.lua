@@ -199,6 +199,12 @@ end
 
 agentic.setup({
 	provider = detect_provider(),
+	-- Not a default bridge: offered in the provider switcher where installed
+	-- (workstation, home/hermes.nix). Its wrapper can't ask for an MFA code here, so
+	-- run `awsume aws-profile` in a terminal first.
+	acp_providers = {
+		["hermes-acp"] = { name = "Hermes ACP", command = "hermes-acp" },
+	},
 	-- only offer the bridges that are installed, not all thirteen
 	provider_switcher = { hide_unhealthy_providers = true },
 	diff_preview = { layout = "inline" },

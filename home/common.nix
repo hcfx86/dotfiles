@@ -85,6 +85,7 @@ in
     kubernetes-helm
     helm-docs
     kubeconform # validates rendered helm/k8s manifests
+    go-task # task, the Taskfile runner
     pyright
     snyk
     yaml-language-server

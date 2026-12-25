@@ -18,7 +18,7 @@
     wl-clipboard # totp -c
     libsecret # secret-tool: the kp* helpers' cached master password
     libnotify # notify-send from nvim/lua/plugins/ai.lua
-    talosctl # the cluster Talos cluster
+    talosctl # the Talos cluster
   ];
 
   # Included by ghostty/.config/ghostty/config. Ghostty uses 72 dpi on macOS
@@ -71,12 +71,17 @@
           text = ''
             applied=
 
+            serials=$HOME/.config/desk-layout/serials
+            [ -r "$serials" ] || return 0
+            # shellcheck disable=SC1090
+            . "$serials"
+
             apply() {
               local monitors big side
               # "SERIAL CONNECTOR" per monitor; mutter may be mid-change.
               monitors=$(gdctl show | awk '/──Monitor /{c=$2} /Serial: /{print $NF, c}') || return 0
-              big=$(awk '$1 == "MONITOR-SERIAL-1" {print $2}' <<<"$monitors")  # U2724DE
-              side=$(awk '$1 == "MONITOR-SERIAL-2" {print $2}' <<<"$monitors") # P2419HC
+              big=$(awk -v s="$BIG_SERIAL" '$1 == s {print $2}' <<<"$monitors")
+              side=$(awk -v s="$SIDE_SERIAL" '$1 == s {print $2}' <<<"$monitors")
               if [ -z "$big" ] || [ -z "$side" ]; then return 0; fi
               # Once per set of connectors: our own change fires MonitorsChanged
               # too, and a rearrangement in Settings lasts until the next replug.
@@ -183,7 +188,10 @@
         switch-input-source = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
         move-to-monitor-up = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
         maximize = [ "<Super><Shift>Up" ];
-        close = [ "<Super>q" "<Alt>F4" ];
+        close = [
+          "<Super>q"
+          "<Alt>F4"
+        ];
       };
       "org/gnome/shell/keybindings".toggle-overview = [ "<Super>Up" ];
       # A GNOME shortcut rather than Vicinae's global_shortcuts, so it shows up

@@ -1,3 +1,7 @@
+---
+inclusion: always
+---
+
 # Change protocol
 
 Read-only investigation is always allowed: reading files, `git log/show/diff`,

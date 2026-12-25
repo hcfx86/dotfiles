@@ -1,5 +1,5 @@
 {
-  description = "the user's dotfiles: workstation (NixOS) and the work Mac (Home Manager)";
+  description = "dotfiles: NixOS and the work Mac (Home Manager)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";

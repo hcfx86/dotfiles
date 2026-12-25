@@ -1,9 +1,9 @@
-# Hermes Agent (Nous Research), the coding agent on workstation, through OpenRouter.
+# Hermes Agent (Nous Research), the coding agent on the workstation, through OpenRouter.
 #
 # The OpenRouter key lives in the login keyring (libsecret), unlocked at login,
 # so `hermes` and `hermes-acp` start without prompts, in a terminal or from
 # nvim (agentic.nvim, nvim/lua/plugins/ai.lua). SSM keeps the copy of record
-# (/ssm/prefix/workstation/hermes-openrouter-api-key, created by terraform-infra/openrouter):
+# (the parameter name is read from ~/.config/hermes-agent/openrouter-key-param):
 # `hermes-key-sync` copies it into the keyring, once and after each rotation.
 #
 # No gateway and no backend service: Hermes runs only when started.
@@ -35,10 +35,14 @@ let
       pkgs.coreutils
     ];
     text = ''
-      creds=$(${config.home.homeDirectory}/dotfiles/scripts/infra/aws-assume aws-profile)
+      profile_file=${config.home.homeDirectory}/.config/hermes-agent/aws-profile
+      param_file=${config.home.homeDirectory}/.config/hermes-agent/openrouter-key-param
+      [ -r "$profile_file" ] || { echo "hermes-key-sync: missing $profile_file" >&2; exit 1; }
+      [ -r "$param_file" ] || { echo "hermes-key-sync: missing $param_file" >&2; exit 1; }
+      creds=$(${config.home.homeDirectory}/dotfiles/scripts/infra/aws-assume "$(cat "$profile_file")")
       eval "$creds"
       aws ssm get-parameter --region eu-south-2 \
-        --name /ssm/prefix/workstation/hermes-openrouter-api-key \
+        --name "$(cat "$param_file")" \
         --with-decryption --query Parameter.Value --output text |
         tr -d '\n' |
         ${secretTool} store --label "OpenRouter key for Hermes" ${keyAttributes}
@@ -105,6 +109,27 @@ in
 
   home.packages = [ keySync ];
 
+  # Custom Hermes skills live in dotfiles and are linked out of the store so
+  # they stay editable and versioned. Bundled skills ship with Hermes itself.
+  home.file = {
+    ".hermes/skills/renovate-pr-triage" = {
+      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ai/hermes/skills/renovate-pr-triage";
+      force = true;
+    };
+    ".hermes/skills/software-development/terraform-infra" = {
+      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ai/hermes/skills/software-development/terraform-infra";
+      force = true;
+    };
+    ".hermes/skills/software-development/kubernetes-cluster-triage" = {
+      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ai/hermes/skills/software-development/kubernetes-cluster-triage";
+      force = true;
+    };
+    ".hermes/skills/software-development/nix-dotfiles" = {
+      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ai/hermes/skills/software-development/nix-dotfiles";
+      force = true;
+    };
+  };
+
   # Only for the declarative config.yaml: no gateway, and backend.mode stays
   # "none". The module marks the config managed, so Hermes refuses to edit it
   # (`hermes config set`, /model --global, "always" approvals); changes go here.
@@ -115,7 +140,7 @@ in
       model = {
         provider = "openrouter";
         # Cheap and good at coding, troubleshooting and docs. Canonical slugs
-        # and the allowed models: terraform-infra/openrouter/models.tf.
+        # and the allowed models are managed in the infrastructure repo.
         default = "deepseek/deepseek-v4.1-flash-1214";
       };
       # When the default fails, the strongest open-weight coder.
@@ -129,7 +154,7 @@ in
         # Only hosts that support the request's parameters (tools, above all).
         require_parameters = true;
       };
-      # Commands run here, as user. Every one that matches a dangerous pattern
+      # Commands run here, as the current user. Every one that matches a dangerous pattern
       # waits for an answer; there's no "always" allowlist, the config being
       # managed.
       terminal = {
@@ -140,7 +165,7 @@ in
       };
       approvals = {
         mode = "manual";
-        # Refused outright, even when approved. The agent runs as user, with the
+        # Refused outright, even when approved. The agent runs as the user, with the
         # session bus, so it could otherwise read the keyring (this key, and
         # the kp* helpers' cached KeePassXC master password), KeePassXC, and
         # the AWS and SSH credentials. These match shell commands only, and

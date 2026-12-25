@@ -63,7 +63,7 @@ in
     ruff
     markdownlint-cli2
     terraform
-    packer # builds the cluster Talos snapshots (terraform-infra foundation/packer)
+    packer # builds the cluster's Talos snapshots
     terraform-ls
     tflint
     nixd
@@ -81,7 +81,7 @@ in
     ansible
     kubebuilder
     kubectl
-    kubelogin-oidc # kubectl oidc-login: the cluster cluster's Cloudflare Access login
+    kubelogin-oidc # kubectl oidc-login: the cluster's Cloudflare Access login
     kubernetes-helm
     helm-docs
     kubeconform # validates rendered helm/k8s manifests

@@ -42,8 +42,8 @@ To clear a session: `eval "$($HOME/dotfiles/scripts/infra/aws-assume -u)"`.
 ## Rules
 
 1. If the user did not name a profile (or an environment that clearly maps to one), ASK which
-   profile to use. Never guess. Never default to a production profile (e.g. `example-vendor-prod`,
-   `example-vendor-prod-us1`, `example-corp-us-*`/`example-corp-eu-*` customer locations) without explicit
+   profile to use. Never guess. Never default to a production profile (for example
+   `<customer-prod>` or `<customer-region>-*` profiles) without explicit
    confirmation.
 2. The first time per session, run `aws sts get-caller-identity` after assuming, and check the
    account/role matches what the user intended before doing anything else.

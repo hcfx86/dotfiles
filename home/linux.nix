@@ -18,6 +18,7 @@
     wl-clipboard # totp -c
     libsecret # secret-tool: the kp* helpers' cached master password
     libnotify # notify-send from nvim/lua/plugins/ai.lua
+    talosctl # the cluster Talos cluster
   ];
 
   # Included by ghostty/.config/ghostty/config. Ghostty uses 72 dpi on macOS

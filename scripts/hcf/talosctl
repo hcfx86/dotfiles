@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+
+# talosctl for the cluster cluster without a talosconfig file on the workstation.
+# Fetches the admin talosconfig from SSM into a private temporary file and
+# removes it on exit. An explicit TALOSCONFIG or --talosconfig wins, so other
+# clusters and the Terraform gates still work.
+# Requires an active AWS session (awsume aws-profile).
+
+set -euo pipefail
+
+self_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
+resolve_real() {
+    local name=$1 dir real=""
+    local IFS=:
+    for dir in $PATH; do
+        dir=${dir%/}
+        [[ $dir == "$self_dir" ]] && continue
+        if [[ -x $dir/$name && ! -d $dir/$name ]]; then
+            real=$dir/$name
+            break
+        fi
+    done
+    [[ -n $real ]] || { echo "$(basename -- "$0"): real $name not found in PATH" >&2; exit 127; }
+    printf '%s\n' "$real"
+}
+
+real=$(resolve_real talosctl)
+
+for arg in "$@"; do
+    case $arg in
+        --talosconfig | --talosconfig=*) exec "$real" "$@" ;;
+    esac
+done
+[[ -n ${TALOSCONFIG:-} ]] && exec "$real" "$@"
+
+param=${HCF_TALOSCONFIG_PARAM:-/ssm/prefix/terraform/talosconfig}
+tmp=$(mktemp "${TMPDIR:-/tmp}/cluster-talosconfig.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+chmod 600 "$tmp"
+
+aws ssm get-parameter --name "$param" --with-decryption \
+    --query Parameter.Value --output text >"$tmp"
+"$real" --talosconfig "$tmp" "$@"

@@ -3,8 +3,8 @@
 # Usage:
 #   dotfiles-update
 #
-# Runs README's "Updating" steps on workstation (NixOS) or the Mac.
-# workstation bumps flake.lock; the Mac applies the committed one (`git pull` first).
+# Runs README's "Updating" steps on the NixOS workstation or the Mac.
+# The NixOS host bumps flake.lock; the Mac applies the committed one (`git pull` first).
 # Neovim opens vim.pack's review buffer: `:write` to apply, then `:qa`.
 # Nothing is committed: commit flake.lock and nvim-pack-lock.json afterwards.
 
@@ -24,11 +24,11 @@ Linux)
     step "Flake inputs"
     nix flake update
     step "NixOS + Home Manager"
-    nixos-rebuild switch --flake "$DOTFILES" --sudo
+    nixos-rebuild switch --flake "path:$DOTFILES" --sudo
     ;;
 Darwin)
     step "Home Manager"
-    home-manager switch --flake "$DOTFILES"
+    home-manager switch --flake "path:$DOTFILES"
     ;;
 *)
     echo "unsupported OS: $(uname -s)" >&2

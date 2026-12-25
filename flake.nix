@@ -9,7 +9,8 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Declares workstation's partitions and LVM volumes (hosts/workstation/disko.nix).
+    # Declares the workstation's partitions and LVM volumes
+    # (hosts/workstation/disko.nix).
     disko = {
       url = "github:nix-community/disko/v1.13.0";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -19,7 +20,7 @@
       # Its own nixpkgs is only for its CI checks; the modules use ours.
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The coding agent on workstation (home/hermes.nix). Pinned to a release. It
+    # The coding agent on the workstation (home/hermes.nix). Pinned to a release. It
     # keeps its own nixpkgs (unstable), which its Python lock is built
     # against; home-manager is only for its checks.
     hermes-agent = {
@@ -39,6 +40,8 @@
       ...
     }:
     let
+      identifiers = import ./local/identifiers.nix;
+
       unstableFor =
         system:
         import nixpkgs-unstable {
@@ -47,7 +50,8 @@
         };
     in
     {
-      nixosConfigurations.workstation = nixpkgs.lib.nixosSystem {
+      nixosConfigurations.${identifiers.hostName} = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit identifiers; };
         modules = [
           ./hosts/workstation/configuration.nix
           disko.nixosModules.disko
@@ -61,21 +65,23 @@
             home-manager.backupFileExtension = "hm-backup";
             home-manager.extraSpecialArgs.pkgs-unstable = unstableFor "x86_64-linux";
             home-manager.extraSpecialArgs.hermes-agent = hermes-agent;
-            home-manager.users.user = ./home/linux.nix;
+            home-manager.extraSpecialArgs.identifiers = identifiers;
+            home-manager.users.${identifiers.userName} = ./home/linux.nix;
             # At boot dconf runs under dbus-run-session; GIO starts gvfsd on
             # that throwaway bus, and gvfsd-fuse segfaults when it goes away,
             # leaving a dead FUSE mount at ~/.gvfs. dconf doesn't need gvfs.
-            systemd.services.home-manager-user.environment.GIO_USE_VFS = "local";
+            systemd.services."home-manager-${identifiers.userName}".environment.GIO_USE_VFS = "local";
           }
         ];
       };
 
-      homeConfigurations."user" = home-manager.lib.homeManagerConfiguration {
+      homeConfigurations.${identifiers.macUserName} = home-manager.lib.homeManagerConfiguration {
         pkgs = import nixpkgs {
           system = "aarch64-darwin";
           config.allowUnfree = true;
         };
         extraSpecialArgs.pkgs-unstable = unstableFor "aarch64-darwin";
+        extraSpecialArgs.identifiers = identifiers;
         modules = [ ./home/darwin.nix ];
       };
     };

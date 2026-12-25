@@ -146,7 +146,7 @@ augroup END
 
 " --- Format on demand (formatprg for conform.nvim) ---
 " Same shfmt flags as nvim/lua/plugins/formatting.lua. shfmt is in the system
-" profile so root has it; other formatters are only in the user's Home Manager one.
+" profile so root has it; other formatters are only in the user's Home Manager config.
 augroup ink_root_formatprg
 	autocmd!
 	autocmd FileType sh,bash,zsh setlocal formatprg=shfmt\ -i\ 4\ -ci

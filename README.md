@@ -1,18 +1,25 @@
 # Dotfiles
 
-Dotfiles for **workstation** (NixOS, GNOME) and the work Mac: a Nix flake with
+Dotfiles for a NixOS/GNOME workstation and the work Mac: a Nix flake with
 [Home Manager](https://github.com/nix-community/home-manager). The configs stay
 plain files that Home Manager links straight to this checkout, so it must be
-cloned to **`~/dotfiles`**, and edits to them apply without a rebuild. `.nix`
-changes need `nixos-rebuild switch --flake ~/dotfiles --sudo` on workstation, or
-`home-manager switch --flake ~/dotfiles` on the Mac.
+cloned to **`~/dotfiles`**, and edits to them apply without a rebuild.
+
+Machine-local identifiers (hostname, usernames, internal domains, SSM parameter
+names, profiles, vault entries) live in one gitignored file,
+`local/identifiers.nix`; copy `local/identifiers.nix.example` and fill it in.
+Because the flake reads that untracked file, evaluate it with a path flake:
+`nixos-rebuild switch --flake path:$HOME/dotfiles --sudo` on the NixOS
+workstation, or `home-manager switch --flake path:$HOME/dotfiles` on the Mac.
 
 ## Layout
 
-- `flake.nix`: workstation's NixOS config and the Mac's Home Manager config
-- `hosts/workstation/`: workstation's system config
+- `flake.nix`: the NixOS workstation config and the Mac Home Manager config
+- `hosts/workstation/`: the workstation's system config
 - `home/`: Home Manager; `common.nix` for both machines, `linux.nix`,
   `darwin.nix`
+- `local/identifiers.nix.example`: schema for the local identifiers file
+- `ai/hermes/skills/`: custom Hermes skills, linked into `~/.hermes/skills`
 - Every other directory mirrors where its files land in `$HOME`
   (`nvim/.config/nvim` → `~/.config/nvim`)
 

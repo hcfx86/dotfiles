@@ -3,7 +3,7 @@
 # The OpenRouter key lives in the login keyring (libsecret), unlocked at login,
 # so `hermes` and `hermes-acp` start without prompts, in a terminal or from
 # nvim (agentic.nvim, nvim/lua/plugins/ai.lua). SSM keeps the copy of record
-# (the parameter name is read from ~/.config/hermes-agent/openrouter-key-param):
+# (the parameter name comes from local/identifiers.nix):
 # `hermes-key-sync` copies it into the keyring, once and after each rotation.
 #
 # No gateway and no backend service: Hermes runs only when started.
@@ -11,6 +11,7 @@
   config,
   lib,
   pkgs,
+  identifiers,
   hermes-agent,
   ...
 }:
@@ -35,14 +36,10 @@ let
       pkgs.coreutils
     ];
     text = ''
-      profile_file=${config.home.homeDirectory}/.config/hermes-agent/aws-profile
-      param_file=${config.home.homeDirectory}/.config/hermes-agent/openrouter-key-param
-      [ -r "$profile_file" ] || { echo "hermes-key-sync: missing $profile_file" >&2; exit 1; }
-      [ -r "$param_file" ] || { echo "hermes-key-sync: missing $param_file" >&2; exit 1; }
-      creds=$(${config.home.homeDirectory}/dotfiles/scripts/infra/aws-assume "$(cat "$profile_file")")
+      creds=$(${config.home.homeDirectory}/dotfiles/scripts/infra/aws-assume ${lib.escapeShellArg identifiers.hermes.awsProfile})
       eval "$creds"
       aws ssm get-parameter --region eu-south-2 \
-        --name "$(cat "$param_file")" \
+        --name ${lib.escapeShellArg identifiers.hermes.openrouterKeyParam} \
         --with-decryption --query Parameter.Value --output text |
         tr -d '\n' |
         ${secretTool} store --label "OpenRouter key for Hermes" ${keyAttributes}

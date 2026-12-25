@@ -1,0 +1,32 @@
+# Copy this file to local/identifiers.nix and fill in the real values.
+# local/identifiers.nix is gitignored: it is the single source for host,
+# user, internal endpoints, SSM parameter names, AWS profiles and local
+# account names. Everything else is derived from it by Nix/Home Manager.
+{
+  hostName = "workstation";
+  userName = "user";
+  userDescription = "User";
+  macUserName = "user";
+
+  goPrivate = "git.internal.example";
+  keepassDb = "~/path/to/vault.kdbx";
+  totpEntries = {
+    personal = "personal/Path/To/Entry";
+    work = "work/Path/To/Entry";
+  };
+
+  cluster = {
+    kubeconfigParam = "/ssm/prefix/kubeconfig_oidc";
+    talosconfigParam = "/ssm/prefix/talosconfig";
+  };
+
+  hermes = {
+    awsProfile = "aws-profile";
+    openrouterKeyParam = "/ssm/prefix/hermes-openrouter-api-key";
+  };
+
+  monitors = {
+    big = "MONITOR-SERIAL-1";
+    side = "MONITOR-SERIAL-2";
+  };
+}

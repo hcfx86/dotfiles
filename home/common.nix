@@ -1,17 +1,18 @@
-# Home Manager config shared by workstation (home/linux.nix) and the Mac
-# (home/darwin.nix). Packages listed here are everything the configs in this
-# repo shell out to on both platforms.
+# Home Manager config shared by the NixOS workstation (home/linux.nix) and the
+# Mac (home/darwin.nix). Packages listed here are everything the configs in
+# this repo shell out to on both platforms.
 {
   config,
   lib,
   pkgs,
   pkgs-unstable,
+  identifiers,
   ...
 }:
 
 let
-  # zsh/.zshenv ($DOTFILES) and hosts/workstation/configuration.nix (root's vimrc)
-  # assume the same checkout path.
+  # zsh/.zshenv ($DOTFILES) and hosts/workstation/configuration.nix (root's
+  # vimrc) assume the same checkout path.
   dotfiles = "${config.home.homeDirectory}/dotfiles";
 
   # Out-of-store: edits apply without a rebuild, and nvim can write its pack
@@ -105,6 +106,23 @@ in
     ".zprofile".source = link "zsh/.zprofile";
     ".zshrc".source = link "zsh/.zshrc";
     ".zsh_aliases".source = link "zsh/.zsh_aliases";
+    # Derived from local/identifiers.nix; edit that file and rebuild, not these.
+    ".zshenv.local" = {
+      text = ''
+        export KEEPASS_DB=${identifiers.keepassDb}
+        export GOPRIVATE="${identifiers.goPrivate}"
+        typeset -A TOTP_ENTRIES
+        TOTP_ENTRIES=(${
+          lib.concatStringsSep " " (
+            lib.mapAttrsToList (
+              name: entry: "${lib.escapeShellArg name} ${lib.escapeShellArg entry}"
+            ) identifiers.totpEntries
+          )
+        })
+      '';
+    };
+    ".config/cluster-access/kubeconfig-param".text = identifiers.cluster.kubeconfigParam + "\n";
+    ".config/cluster-access/talosconfig-param".text = identifiers.cluster.talosconfigParam + "\n";
 
     ".tmux.conf".source = link "tmux/.tmux.conf";
     ".is_vim.sh".source = link "tmux/.is_vim.sh";

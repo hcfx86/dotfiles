@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  identifiers,
   ...
 }:
 
@@ -121,7 +122,7 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
-  networking.hostName = "workstation";
+  networking.hostName = identifiers.hostName;
   networking.networkmanager.enable = true;
 
   time.timeZone = "Europe/Madrid";
@@ -158,9 +159,9 @@ in
     pulse.enable = true;
   };
 
-  users.users.user = {
+  users.users.${identifiers.userName} = {
     isNormalUser = true;
-    description = "User";
+    description = identifiers.userDescription;
     extraGroups = [
       "networkmanager"
       "wheel"
@@ -168,6 +169,7 @@ in
       "gamemode" # GameMode's renice
     ];
     shell = pkgs.zsh;
+    hashedPasswordFile = "/persist/secrets/${identifiers.userName}.hash";
     packages = with pkgs; [
       telegram-desktop
       spotify
@@ -254,7 +256,9 @@ in
   # Out-of-store like the Home Manager links, so edits apply without a rebuild.
   # Assumes the checkout at ~/dotfiles, same as home/common.nix.
   systemd.tmpfiles.rules = [
-    "L+ /root/.vimrc - - - - ${config.users.users.user.home}/dotfiles/vim-root/.vimrc"
+    "L+ /root/.vimrc - - - - ${
+      config.users.users.${identifiers.userName}.home
+    }/dotfiles/vim-root/.vimrc"
   ];
 
   # The AppIndicator extension needs its udev rules.
@@ -265,7 +269,7 @@ in
   # login, instead of copying every frame over Thunderbolt. Unplugging it
   # mid-session then kills the session: log out first. Games follow GNOME onto
   # it, since Mesa defaults to the compositor's GPU.
-  # The last rule is for egpu-clocks, run by GameMode as user.
+  # The last rule is for egpu-clocks, run by GameMode as the user.
   services.udev.extraRules = ''
     SUBSYSTEM=="drm", ACTION=="add|remove", ENV{DEVTYPE}=="drm_minor|drm_connector", RUN+="${lib.getExe egpuOutputs} $env{ACTION}"
     SUBSYSTEM=="drm", KERNEL=="card*", ENV{DEVTYPE}=="drm_minor", ATTRS{removable}=="removable", TAG+="mutter-device-preferred-primary"
@@ -288,12 +292,12 @@ in
     "x-scheme-handler/unknown" = "firefox.desktop";
   };
 
-  # --operator lets user run `tailscale up/down` without sudo.
+  # --operator lets the user run `tailscale up/down` without sudo.
   services.tailscale = {
     enable = true;
     useRoutingFeatures = "client";
     extraSetFlags = [
-      "--operator=user"
+      "--operator=${identifiers.userName}"
       "--accept-routes"
     ];
   };
@@ -316,8 +320,7 @@ in
   # passwd/shadow/group live in /var/lib/nixos, bind-mounted into /etc.
   services.userborn.enable = true;
   users.mutableUsers = false;
-  # Outside the repo because the repo is public.
-  users.users.user.hashedPasswordFile = "/persist/secrets/user.hash";
+  # Password hash is kept outside the public repo.
 
   # resolvconf rewrites /etc/resolv.conf at runtime; resolved serves it from /run.
   services.resolved.enable = true;

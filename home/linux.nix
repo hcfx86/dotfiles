@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  identifiers,
   ...
 }:
 
@@ -27,7 +28,13 @@
     font-size = 10
   '';
 
-  # Needs user to be the Tailscale operator (hosts/workstation/configuration.nix).
+  # Display monitor serials come from local/identifiers.nix, not the public repo.
+  home.file.".config/desk-layout/serials".text = ''
+    BIG_SERIAL=${identifiers.monitors.big}
+    SIDE_SERIAL=${identifiers.monitors.side}
+  '';
+
+  # Needs the user to be the Tailscale operator (hosts/workstation/configuration.nix).
   services.tailscale-systray.enable = true;
 
   fonts.fontconfig.enable = true;
@@ -165,7 +172,7 @@
         night-light-temperature = lib.hm.gvariant.mkUint32 4201;
       };
       "org/gnome/shell" = {
-        # Otherwise hidden while user is the only user account.
+        # Otherwise hidden while the user is the only user account.
         always-show-log-out = true;
         favorite-apps = [
           "firefox.desktop"

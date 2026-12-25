@@ -3,7 +3,9 @@ export VISUAL="nvim"
 
 export CLICOLOR=1
 
-export KEEPASS_DB=~/path/to/vault.kdbx
+# Machine-specific values (KEEPASS_DB, GOPRIVATE, TOTP_ENTRIES) live outside
+# the repo so the public dotfiles carry no internal identifiers.
+[[ -r $HOME/.zshenv.local ]] && source $HOME/.zshenv.local
 
 export DOTFILES="$HOME/dotfiles"
 
@@ -12,8 +14,6 @@ export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quo
 export MANPAGER='nvim +Man!'
 
 export SSH_ENV="$HOME/.ssh/agent-environment"
-
-export GOPRIVATE="git.internal.example,git.internal.example"
 
 export UNAME_STRING=$(uname -s)
 

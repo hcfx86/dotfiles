@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-# kubectl for the cluster cluster without a kubeconfig file on the workstation.
+# kubectl for the cluster without a kubeconfig file on the workstation.
 # Fetches the day-to-day OIDC kubeconfig from SSM into a private temporary
 # file and removes it on exit. An explicit KUBECONFIG or --kubeconfig wins, so
 # other clusters and kubelogin's own plugin invocation still work.
-# Requires an active AWS session (awsume aws-profile).
+# Requires an active AWS session (awsume <profile>).
 
 set -euo pipefail
 
@@ -34,7 +34,9 @@ for arg in "$@"; do
 done
 [[ -n ${KUBECONFIG:-} ]] && exec "$real" "$@"
 
-param=${HCF_KUBECONFIG_PARAM:-/ssm/prefix/terraform/kubeconfig_oidc}
+param_file=${XDG_CONFIG_HOME:-$HOME/.config}/cluster-access/kubeconfig-param
+param=${CLUSTER_KUBECONFIG_PARAM:-$(cat "$param_file" 2>/dev/null || true)}
+[[ -n $param ]] || { echo "$(basename -- "$0"): set CLUSTER_KUBECONFIG_PARAM or create $param_file" >&2; exit 1; }
 tmp=$(mktemp "${TMPDIR:-/tmp}/cluster-kubeconfig.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 chmod 600 "$tmp"

@@ -200,7 +200,7 @@ end
 agentic.setup({
 	provider = detect_provider(),
 	-- Not a default bridge: offered in the provider switcher where installed
-	-- (workstation, home/hermes.nix), which reads its key from the login keyring.
+	-- (home/hermes.nix), which reads its key from the login keyring.
 	acp_providers = {
 		["hermes-acp"] = { name = "Hermes ACP", command = "hermes-acp" },
 	},

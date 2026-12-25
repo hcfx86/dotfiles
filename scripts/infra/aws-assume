@@ -159,11 +159,11 @@ get_credentials() {
     source_profile=$(profile_setting "$profile" source_profile)
 
     if [[ -z $role_arn && -n $mfa_serial ]]; then
-        # MFA-protected keys, e.g. work-account.
+        # MFA-protected keys, e.g. <work-account>.
         get_mfa_session "$profile" "$mfa_serial"
     elif [[ -n $role_arn && -n $mfa_serial && -n $source_profile &&
         -z $(profile_setting "$source_profile" role_arn) ]]; then
-        # Role reached through an MFA-protected source profile, e.g. work-role.
+        # Role reached through an MFA-protected source profile, e.g. <work-role>.
         assume_role_with_mfa "$profile" "$source_profile" "$mfa_serial"
     else
         # Anything else: roles without MFA, role chains, SSO, static keys.

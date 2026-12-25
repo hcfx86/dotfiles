@@ -79,13 +79,10 @@ function totp() {
     local clip=false
     [[ "$1" == "-c" ]] && clip=true && shift
 
-    local code
-    case "$1" in
-        cluster) code=$(kptotps "personal/Path/To/Entry") ;;
-        aws) code=$(kptotps "work/Path/To/Entry") ;;
-        pci) code=$(kptotps "work/Path/To/Entry2") ;;
-        *)   echo "Usage: totp [-c] {cluster|aws|pci}" >&2; return 1 ;;
-    esac
+    local code entry
+    entry=${TOTP_ENTRIES[$1]:-}
+    [[ -n $entry ]] || { echo "Usage: totp [-c] <entry> (define TOTP_ENTRIES in ~/.zshenv.local)" >&2; return 1; }
+    code=$(kptotps "$entry")
 
     echo "$code"
     if $clip; then

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-# talosctl for the cluster cluster without a talosconfig file on the workstation.
+# talosctl for the cluster without a talosconfig file on the workstation.
 # Fetches the admin talosconfig from SSM into a private temporary file and
 # removes it on exit. An explicit TALOSCONFIG or --talosconfig wins, so other
 # clusters and the Terraform gates still work.
-# Requires an active AWS session (awsume aws-profile).
+# Requires an active AWS session (awsume <profile>).
 
 set -euo pipefail
 
@@ -34,7 +34,9 @@ for arg in "$@"; do
 done
 [[ -n ${TALOSCONFIG:-} ]] && exec "$real" "$@"
 
-param=${HCF_TALOSCONFIG_PARAM:-/ssm/prefix/terraform/talosconfig}
+param_file=${XDG_CONFIG_HOME:-$HOME/.config}/cluster-access/talosconfig-param
+param=${CLUSTER_TALOSCONFIG_PARAM:-$(cat "$param_file" 2>/dev/null || true)}
+[[ -n $param ]] || { echo "$(basename -- "$0"): set CLUSTER_TALOSCONFIG_PARAM or create $param_file" >&2; exit 1; }
 tmp=$(mktemp "${TMPDIR:-/tmp}/cluster-talosconfig.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 chmod 600 "$tmp"

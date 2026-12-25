@@ -1,4 +1,4 @@
-# Partitions and LVM volumes for workstation, applied with disko from a live USB
+# Partitions and LVM volumes for the workstation, applied with disko from a live USB
 # (wipes the disk). The tmpfs root and the /persist bind mounts are in
 # configuration.nix ("Ephemeral root").
 {

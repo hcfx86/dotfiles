@@ -22,10 +22,10 @@ let
   # The keyring item's attributes.
   keyAttributes = "service hermes-agent key openrouter-api-key";
 
-  # Copies the key from SSM into the keyring and checks it with OpenRouter. The
-  # one step that needs AWS, so the one that may ask for an MFA code. The key
-  # goes from SSM to the keyring through pipes, never through argv or the
-  # terminal.
+  # Copies the key from SSM into the keyring and checks it with OpenRouter. Uses
+  # the caller's active AWS session (e.g. after awsume), so the profile is not
+  # hardcoded here. The key goes from SSM to the keyring through pipes, never
+  # through argv or the terminal.
   keySync = pkgs.writeShellApplication {
     name = "hermes-key-sync";
     runtimeInputs = [
@@ -36,8 +36,6 @@ let
       pkgs.coreutils
     ];
     text = ''
-      creds=$(${config.home.homeDirectory}/dotfiles/scripts/infra/aws-assume ${lib.escapeShellArg identifiers.hermes.awsProfile})
-      eval "$creds"
       aws ssm get-parameter --region eu-south-2 \
         --name ${lib.escapeShellArg identifiers.hermes.openrouterKeyParam} \
         --with-decryption --query Parameter.Value --output text |

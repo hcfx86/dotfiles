@@ -6,7 +6,7 @@ plain files that Home Manager links straight to this checkout, so it must be
 cloned to **`~/dotfiles`**, and edits to them apply without a rebuild.
 
 Machine-local identifiers (hostname, usernames, internal domains, SSM parameter
-names, profiles, vault entries) live in one gitignored file,
+names, vault entries) live in one gitignored file,
 `local/identifiers.nix`; copy `local/identifiers.nix.example` and fill it in.
 Because the flake reads that untracked file, evaluate it with a path flake:
 `nixos-rebuild switch --flake path:$HOME/dotfiles --sudo` on the NixOS

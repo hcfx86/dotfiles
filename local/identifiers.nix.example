@@ -21,7 +21,6 @@
   };
 
   hermes = {
-    awsProfile = "aws-profile";
     openrouterKeyParam = "/ssm/prefix/hermes-openrouter-api-key";
   };
 

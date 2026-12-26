@@ -150,11 +150,14 @@ let
       touch "$data/config.yaml" "$data/SOUL.md" "$data/.managed"
 
       # Git identity is local commit metadata, not a credential; keep it in the
-      # sandbox from the host's config so commits use the same identity.
+      # sandbox from the host's config so commits use the same identity. Update
+      # only those two keys so sandbox-specific aliases/settings in .gitconfig
+      # survive the next launch.
       gitName=$(${pkgs.git}/bin/git config --global user.name || true)
       gitEmail=$(${pkgs.git}/bin/git config --global user.email || true)
       if [ -n "$gitName" ] && [ -n "$gitEmail" ]; then
-        printf '[user]\n\tname = %s\n\temail = %s\n' "$gitName" "$gitEmail" > "$data/.gitconfig"
+        ${pkgs.git}/bin/git config --file "$data/.gitconfig" user.name "$gitName"
+        ${pkgs.git}/bin/git config --file "$data/.gitconfig" user.email "$gitEmail"
       fi
 
       # Same absolute paths keep ACP file:// URIs and edit paths aligned with

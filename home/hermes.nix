@@ -149,8 +149,11 @@ let
 
       ws="''${HERMES_SANDBOX_WORKSPACE:-}"
       if [ -z "$ws" ]; then
-        case "$PWD" in
-          "$HOME"/src/*) ws="$PWD" ;;
+        # The actual process cwd, not $PWD: an editor-spawned ACP process can
+        # inherit a stale PWD from the shell that started the editor.
+        cwd=$(pwd -P)
+        case "$cwd" in
+          "$HOME"/src/*) ws="$cwd" ;;
         esac
       fi
       if [ -z "$ws" ] || [ ! -d "$ws" ]; then

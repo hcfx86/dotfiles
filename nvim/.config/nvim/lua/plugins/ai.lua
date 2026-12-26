@@ -132,6 +132,29 @@ local function chat_header(_, session_state)
 	return context_chip .. "%< " .. table.concat(parts, "  ")
 end
 
+-- Hermes mounts its sandbox workspace when the ACP process starts, not per
+-- session. Keep the wrapper pointed at the current project; switching :cd in a
+-- live Hermes session needs the provider/session restarted to remount.
+-- Never export an outside-~/src directory automatically: $HOME would expose
+-- keys and cloud credentials.
+local function sync_hermes_workspace()
+	local home = vim.env.HOME
+	local cwd = vim.fn.getcwd()
+	if home and cwd:sub(1, #home + 5) == home .. "/src/" then
+		vim.env.HERMES_SANDBOX_WORKSPACE = cwd
+	else
+		vim.env.HERMES_SANDBOX_WORKSPACE = nil
+	end
+end
+
+sync_hermes_workspace()
+
+vim.api.nvim_create_autocmd("DirChanged", {
+	group = vim.api.nvim_create_augroup("HermesWorkspace", { clear = true }),
+	callback = sync_hermes_workspace,
+	desc = "Point the Hermes sandbox at the current project",
+})
+
 agentic.setup({
 	-- kiro-cli is the ACP bridge (not in Nix; see the repo README's Dependencies).
 	provider = "kiro-acp",

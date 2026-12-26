@@ -86,7 +86,6 @@ let
     # being managed.
     terminal = {
       backend = "local";
-      cwd = "/workspace";
     };
     approvals = {
       mode = "manual";
@@ -148,10 +147,20 @@ let
       # owned by the subuid before mounting over.
       touch "$data/config.yaml" "$data/SOUL.md" "$data/.managed"
 
+      # Same absolute paths keep ACP file:// URIs and edit paths aligned with
+      # the host; workdir follows the caller's project when it is mounted.
+      cwd=$(pwd -P)
+      workdir=${lib.escapeShellArg srcDir}
+      case "$cwd" in
+        ${lib.escapeShellArg srcDir}|${lib.escapeShellArg srcDir}/*|${lib.escapeShellArg dotfiles}|${lib.escapeShellArg dotfiles}/*)
+          workdir="$cwd"
+          ;;
+      esac
+
       args=(
         run --rm
         --userns=keep-id:uid=10000,gid=10000
-        --workdir /workspace
+        --workdir "$workdir"
         -e OPENROUTER_API_KEY
         -e "TERM=''${TERM:-xterm-256color}"
         -v "$data:/opt/data"
@@ -159,8 +168,8 @@ let
         -v ${lib.escapeShellArg sandboxSoul}:/opt/data/SOUL.md:ro
         -v ${lib.escapeShellArg sandboxManaged}:/opt/data/.managed:ro
         -v ${lib.escapeShellArg "${dotfiles}/ai/skills"}:/opt/data/external_skills:ro
-        -v ${lib.escapeShellArg "${srcDir}:/workspace/src:rw"}
-        -v ${lib.escapeShellArg "${dotfiles}:/workspace/dotfiles:rw"}
+        -v ${lib.escapeShellArg "${srcDir}:${srcDir}:rw"}
+        -v ${lib.escapeShellArg "${dotfiles}:${dotfiles}:rw"}
       )
 
       if [ "$kube" = 1 ]; then

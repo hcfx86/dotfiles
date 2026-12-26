@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+# Mint a short-lived read-only token for the Hermes sandbox's ServiceAccount
+# and write a kubeconfig the sandbox can mount read-only. Needs a working
+# kubectl context (the dotfiles wrapper fetches it with an active AWS session)
+# and the hermes-readonly ServiceAccount/RBAC from hcf-terraform.
+
+set -euo pipefail
+
+duration=${1:-8h}
+out=${XDG_STATE_HOME:-$HOME/.local/state}/hermes-sandbox/kubeconfig
+
+cluster_json=$(kubectl config view --minify --raw -o json)
+server=$(jq -r '.clusters[0].cluster.server' <<<"$cluster_json")
+ca=$(jq -r '.clusters[0].cluster["certificate-authority-data"] // empty' <<<"$cluster_json")
+[[ -n $server ]] || { echo "hermes-kube-token: no server in the current kubeconfig" >&2; exit 1; }
+
+token=$(kubectl -n default create token hermes-readonly --duration="$duration")
+[[ -n $token ]] || { echo "hermes-kube-token: kubectl returned an empty token" >&2; exit 1; }
+
+umask 077
+mkdir -p "$(dirname -- "$out")"
+tmp=$(mktemp "$(dirname -- "$out")/.kubeconfig.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+
+cat >"$tmp" <<YAML
+apiVersion: v1
+kind: Config
+clusters:
+  - name: hcf-hermes
+    cluster:
+      server: $server
+      certificate-authority-data: $ca
+contexts:
+  - name: hcf-hermes
+    context:
+      cluster: hcf-hermes
+      user: hermes-readonly
+current-context: hcf-hermes
+users:
+  - name: hermes-readonly
+    user:
+      token: $token
+YAML
+
+chmod 600 "$tmp"
+mv -- "$tmp" "$out"
+trap - EXIT
+echo "hermes-kube-token: wrote $out (token expires in $duration)" >&2

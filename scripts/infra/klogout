@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+# Clear the cached kubelogin refresh token without fetching a kubeconfig or
+# needing an active AWS session. Mirrors scripts/infra/kubectl's resolution of
+# the real binary, skipping this directory so it cannot recurse.
+
+set -euo pipefail
+
+self_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
+resolve_real() {
+    local name=$1 dir real=""
+    local IFS=:
+    for dir in $PATH; do
+        dir=${dir%/}
+        [[ $dir == "$self_dir" ]] && continue
+        if [[ -x $dir/$name && ! -d $dir/$name ]]; then
+            real=$dir/$name
+            break
+        fi
+    done
+    [[ -n $real ]] || { echo "$(basename -- "$0"): real $name not found in PATH" >&2; exit 127; }
+    printf '%s\n' "$real"
+}
+
+real=$(resolve_real kubectl)
+exec "$real" oidc-login clean "$@"

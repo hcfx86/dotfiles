@@ -30,7 +30,6 @@ let
   profileBin = "${config.home.profileDirectory}/bin";
   systemBin = "/run/current-system/sw/bin";
   sandboxData = "${config.home.homeDirectory}/.local/share/hermes-sandbox";
-  sandboxKubeconfig = "${config.home.homeDirectory}/.local/state/hermes-sandbox/kubeconfig";
 
   # Keep in step with hermes-agent's flake input (v1.1.0); the image is the
   # upstream Docker release, pinned by digest.
@@ -116,9 +115,6 @@ let
   );
   sandboxSoul = pkgs.writeText "hermes-sandbox-SOUL.md" soul;
   sandboxManaged = pkgs.writeText "hermes-sandbox-managed" "home-manager";
-  sandboxKubectl = pkgs.writeShellScript "hermes-sandbox-kubectl" ''
-    exec ${pkgs.kubectl}/bin/kubectl "$@"
-  '';
 
   # One wrapper per entry point. The container's userns maps its `hermes` user
   # (uid/gid 10000) to the host user, so files created in the mounts stay yours;
@@ -136,12 +132,6 @@ let
         fi
       fi
       export OPENROUTER_API_KEY
-
-      kube="''${HERMES_SANDBOX_KUBE:-0}"
-      if [ "$#" -gt 0 ] && [ "$1" = "--kube" ]; then
-        kube=1
-        shift
-      fi
 
       data=${lib.escapeShellArg sandboxData}
       mkdir -p "$data" "$data/external_skills"
@@ -199,18 +189,6 @@ let
         args+=(
           -v "$rustupDir:/opt/rustup:ro"
           -e RUSTUP_HOME=/opt/rustup
-        )
-      fi
-
-      if [ "$kube" = 1 ]; then
-        if [ ! -r ${lib.escapeShellArg sandboxKubeconfig} ]; then
-          echo "${name}: no sandbox kubeconfig; run hermes-kube-token first" >&2
-          exit 1
-        fi
-        args+=(
-          -v ${lib.escapeShellArg sandboxKubeconfig}:/opt/data/kubeconfig:ro
-          -v ${lib.escapeShellArg sandboxKubectl}:/usr/local/bin/kubectl:ro
-          -e KUBECONFIG=/opt/data/kubeconfig
         )
       fi
 

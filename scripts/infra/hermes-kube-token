@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 
 # Mint a short-lived read-only token for the Hermes sandbox's ServiceAccount
-# and write a kubeconfig the sandbox can mount read-only. Needs a working
-# kubectl context (the dotfiles wrapper fetches it with an active AWS session)
-# and the hermes-readonly ServiceAccount/RBAC from hcf-terraform.
+# and write a kubeconfig into the mounted sandbox data dir, so plain sessions
+# (and already-running ones) read it at ~/.kube/config. Needs a working kubectl
+# context (the dotfiles wrapper fetches it with an active AWS session) and the
+# hermes-readonly ServiceAccount/RBAC from hcf-terraform.
 
 set -euo pipefail
 
 duration=${1:-8h}
-out=${XDG_STATE_HOME:-$HOME/.local/state}/hermes-sandbox/kubeconfig
+out=${HERMES_SANDBOX_KUBECONFIG:-${XDG_DATA_HOME:-$HOME/.local/share}/hermes-sandbox/.kube/config}
 
 cluster_json=$(kubectl config view --minify --raw -o json)
 server=$(jq -r '.clusters[0].cluster.server' <<<"$cluster_json")
@@ -20,6 +21,7 @@ token=$(kubectl -n default create token hermes-readonly --duration="$duration")
 
 umask 077
 mkdir -p "$(dirname -- "$out")"
+chmod 700 "$(dirname -- "$out")"
 tmp=$(mktemp "$(dirname -- "$out")/.kubeconfig.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 

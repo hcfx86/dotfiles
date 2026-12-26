@@ -172,6 +172,10 @@ in
           "*/.ssh*"
         ];
       };
+      # Right is swallowed while a next-prompt suggestion is pending, because the
+      # binding reads a never-assigned `_input_area` (upstream #173306, fixed via
+      # PR #173570 — unaudited at this pin). Turn the ghost text off until then.
+      display.prompt_suggestions = false;
       # Nix updates it, not `hermes update`.
       updates.check = false;
     };

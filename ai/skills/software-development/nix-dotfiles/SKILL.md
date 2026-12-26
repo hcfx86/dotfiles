@@ -20,7 +20,7 @@ The dotfiles repo at `~/dotfiles` is one flake: `nixosConfigurations.<host>` (Ni
 
 ## Workflow
 
-1. Read `AGENTS.md` and the relevant `home/*.nix` before editing; it states the single-source-of-truth rule (one definition per fact, symlink or compose, never copy text into a second file).
+1. Follow the shared steering (under `ai/steering/`) and read the relevant `home/*.nix` before editing; the single-source-of-truth rule means one definition per fact, linked or composed, never copied into a second file.
 2. Make the change through the Nix module that owns the target, not by hand-editing files under `$HOME`.
 3. `git add` every new file BEFORE evaluating/building: flakes only see git-tracked files, and an untracked file makes `builtins.readFile` or `linkEach` fail or silently miss.
 4. Format `.nix` with `nixfmt` on the touched file so the repo check stays clean.
@@ -40,4 +40,7 @@ The dotfiles repo at `~/dotfiles` is one flake: `nixosConfigurations.<host>` (Ni
 - Shared skills: `ai/skills/<name>/SKILL.md` or `ai/skills/<category>/<name>/SKILL.md`. `home/ai-skills.nix` discovers every directory holding a `SKILL.md`; `home/common.nix` links them flat into `~/.kiro/skills/<name>` and `home/hermes.nix` into `~/.hermes/skills/<rel>` (category kept). Both agents read the same folder: the frontmatter `name` must equal the folder name, the description stays under 1024 chars, and Hermes-only `metadata` is ignored by Kiro.
 - Per-file links keep agent state dirs out of the repo: `linkEach` in `home/common.nix` reads the directory with `builtins.readDir` and symlinks only named files, so new files in `ai/steering/` or `ai/skills/` are picked up automatically.
 - Platform split: `home/common.nix` (both), `home/linux.nix` + `home/hermes.nix` (<host> only), `home/darwin.nix` (Mac only). The Mac config does not receive the `hermes-agent` flake input, so Hermes config belongs in `home/hermes.nix`.
+- Nix tracks every dependency: the package lists are the single source of truth (`home/common.nix` for both machines, `home/linux.nix`/`home/darwin.nix` per platform, `hosts/workstation/configuration.nix` for system-wide things). When a config/script/keybinding/formatter/linter starts or stops shelling out to a binary, update the matching list in the same change, with a short comment when it isn't obvious what uses it. Only what Nix can't install (Homebrew casks, TPM, rustup toolchains, kiro-cli) goes in README.md's Dependencies section.
+- Some facts can't be shared across tools (tmux.conf, Lua, `.editorconfig` have no common variable/include mechanism): keep the hand-edited copies as few as possible and point at them with a comment (see the `[*.sh]` comment in `.editorconfig` pointing at the shfmt args in `nvim/.config/nvim/lua/plugins/formatting.lua`).
+- Rose Pine (Main) variant throughout: Ghostty, tmux, nvim.
 - Repo comment convention: point at sibling copies that must stay in sync (see the header comment in `ai/steering/*.md` and `.editorconfig`).

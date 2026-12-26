@@ -2,8 +2,8 @@
 inclusion: always
 ---
 
-<!-- Shared by Kiro (~/.kiro/steering/) and Claude Code (~/.claude/rules/, a symlink here).
-     Hermes appends it to ~/.hermes/SOUL.md (home/hermes.nix), minus the frontmatter.
+<!-- Shared by Kiro (~/.kiro/steering/, a link here) and Hermes (appended to
+     ~/.hermes/SOUL.md by home/hermes.nix, minus the frontmatter).
      Edit only this file; `inclusion` is Kiro-only. -->
 
 # Output formatting

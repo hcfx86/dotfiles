@@ -1,13 +1,8 @@
 .gitconfig.local
 
-CLAUDE.md
-
 # nix build output
 result
 result-*
-
-# Claude Code machine-local settings
-.claude/
 
 # Machine-local identifiers (copy local/identifiers.nix.example)
 local/identifiers.nix

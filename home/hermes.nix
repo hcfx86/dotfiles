@@ -1,7 +1,7 @@
 # Hermes Agent (Nous Research), the coding agent on the workstation, through
-# OpenRouter. The whole agent runs in a rootless Podman container: only the
-# sandbox data dir and the chosen workspace repo are mounted rw; the generated
-# config, steering and dotfiles skills are mounted read-only from the store.
+# OpenRouter. The whole agent runs in a rootless Podman container: the sandbox
+# data dir, ~/src and ~/dotfiles are mounted rw; the generated config, steering
+# and dotfiles skills are mounted read-only from the store.
 #
 # The OpenRouter key lives in the login keyring (libsecret), unlocked at login,
 # and the host wrapper passes it into the container environment; the sandbox
@@ -26,6 +26,7 @@ let
   keyAttributes = "service hermes-agent key openrouter-api-key";
 
   dotfiles = "${config.home.homeDirectory}/dotfiles";
+  srcDir = "${config.home.homeDirectory}/src";
   sandboxData = "${config.home.homeDirectory}/.local/share/hermes-sandbox";
   sandboxKubeconfig = "${config.home.homeDirectory}/.local/state/hermes-sandbox/kubeconfig";
 
@@ -142,23 +143,10 @@ let
       fi
 
       data=${lib.escapeShellArg sandboxData}
-      mkdir -p "$data" "$data/external_skills" "$data/workspace"
+      mkdir -p "$data" "$data/external_skills"
       # Bind-mount target files must exist or rootless Podman creates them
       # owned by the subuid before mounting over.
       touch "$data/config.yaml" "$data/SOUL.md" "$data/.managed"
-
-      ws="''${HERMES_SANDBOX_WORKSPACE:-}"
-      if [ -z "$ws" ]; then
-        # The actual process cwd, not $PWD: an editor-spawned ACP process can
-        # inherit a stale PWD from the shell that started the editor.
-        cwd=$(pwd -P)
-        case "$cwd" in
-          "$HOME"/src/*) ws="$cwd" ;;
-        esac
-      fi
-      if [ -z "$ws" ] || [ ! -d "$ws" ]; then
-        ws="$data/workspace"
-      fi
 
       args=(
         run --rm
@@ -171,7 +159,8 @@ let
         -v ${lib.escapeShellArg sandboxSoul}:/opt/data/SOUL.md:ro
         -v ${lib.escapeShellArg sandboxManaged}:/opt/data/.managed:ro
         -v ${lib.escapeShellArg "${dotfiles}/ai/skills"}:/opt/data/external_skills:ro
-        -v "$ws:/workspace:rw"
+        -v ${lib.escapeShellArg "${srcDir}:/workspace/src:rw"}
+        -v ${lib.escapeShellArg "${dotfiles}:/workspace/dotfiles:rw"}
       )
 
       if [ "$kube" = 1 ]; then

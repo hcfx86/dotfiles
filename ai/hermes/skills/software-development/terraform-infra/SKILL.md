@@ -20,11 +20,14 @@ Any change under `~/src/<org>/terraform-infra` (Terraform stacks, SSM
 secrets, cluster access configs, Talos/Kubernetes version PRs, provider or
 lockfile updates) or asking how the cluster credentials are stored/fetched.
 
-The repo's stacks are the foundation (Talos cluster, home workers, namespaces,
-SSM-backed secrets), `regate53`, `cloudflare`, `mikrotik/routeros`, `aws/iam`,
-`backups/b2/{configs,truenas}` and `openrouter`. Runbooks live in the `runbooks`
-submodule. Each stack is its own Terraform root module with its own
-backend/provider files and `.terraform.lock.hcl`.
+The repo is one root Terraform stack with domain modules under `modules/`:
+`cluster` (Talos cluster, home workers, namespaces, RBAC and access configs),
+`edge` (Cloudflare zone, DNS and tunnel), `regate53`, `home-network`
+(RouterOS), `tailscale`, `object-storage` (R2 and B2 buckets), `openrouter`
+and `identity` (Cloudflare Access OIDC and AWS IAM). Shared configuration is in
+the root `locals.tf`, SSM data sources in `secrets.tf` and published SSM
+parameters in `ssm.tf`. Run Terraform from the repository root. Runbooks live
+in the `runbooks` submodule.
 
 ## Change protocol
 
@@ -97,8 +100,8 @@ Workflow for migrating a stack (only after approval; do this before handing off 
 
 ## Cluster access configs (no files on the workstation)
 
-The foundation stack publishes client configs from `access.tf` to SSM
-(`overwrite = true`):
+The root `ssm.tf` publishes client configs from `modules/cluster` outputs to
+SSM (`overwrite = true`):
 
 - `<ssm-prefix>/terraform/talosconfig` — admin Talos config (`SecureString`)
 - `<ssm-prefix>/terraform/kubeconfig` — break-glass Kubernetes admin kubeconfig

@@ -165,7 +165,6 @@ in
     extraGroups = [
       "networkmanager"
       "wheel"
-      "podman" # the docker-compatible socket below
       "gamemode" # GameMode's renice
     ];
     shell = pkgs.zsh;
@@ -305,7 +304,8 @@ in
   virtualisation.podman = {
     enable = true;
     dockerCompat = true;
-    dockerSocket.enable = true; # for docker-API clients such as k3d
+    # No Docker-compatible socket here: it exposes the rootful Podman API and
+    # its group can become root on the host. Rootless `podman` needs none.
     # Containers on the default network resolve each other by name (compose).
     defaultNetwork.settings.dns_enabled = true;
   };

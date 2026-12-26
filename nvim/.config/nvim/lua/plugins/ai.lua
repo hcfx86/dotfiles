@@ -132,9 +132,12 @@ local function chat_header(_, session_state)
 	return context_chip .. "%< " .. table.concat(parts, "  ")
 end
 
+local executable_provider = vim.fn.executable("hermes-acp") == 1 and "hermes-acp" or "kiro-acp"
+
 agentic.setup({
-	-- kiro-cli is the ACP bridge (not in Nix; see the repo README's Dependencies).
-	provider = "kiro-acp",
+	-- Prefer Hermes where its wrapper exists; keep kiro-cli as the fallback on
+	-- machines that only have Kiro.
+	provider = executable_provider,
 	-- Not a default bridge: offered in the provider switcher where installed
 	-- (home/hermes.nix), which reads its key from the login keyring.
 	acp_providers = {

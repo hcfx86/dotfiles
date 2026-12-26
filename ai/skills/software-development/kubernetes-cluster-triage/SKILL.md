@@ -46,9 +46,18 @@ approval. Local branches/commits for approved work are reported as usual.
 
    A Kustomization message like `dependency 'logging/logging' is not ready`
    means the listed component is a victim, not the cause: fix the parent. Check
-   the `Applied revision` hash against the branch you think is deployed; a new
-   merge can leave `Reconciliation in progress` for several minutes. Do not
-   diagnose during an active rollout without noting pod ages/restarts.
+   the `Applied revision` and `lastAttemptedRevision` against the GitRepository
+   artifact and `git ls-remote origin`; a branch that exists only locally is
+   not deployed, and a new merge can leave `Reconciliation in progress` for
+   several minutes. A Kustomization with `wait: true` that started just before
+   the GitRepository finished updating applies the *old* revision, then blocks
+   in `Running health checks for revision <old>` (default 9m30s) if any object
+   is unhealthy; the new revision is not attempted until that timeout expires.
+   Forcing a reconcile during the active health check does not let it skip the
+   wait: let the timeout expire, then annotate the Kustomization
+   (`reconcile.fluxcd.io/requestedAt`) and confirm `lastAppliedRevision` moves
+   to the new SHA. Do not diagnose during an active rollout without noting pod
+   ages/restarts.
 
 2. **Separate stale pods from live failures.** For every non-Running pod,
    check whether its Deployment/StatefulSet/DaemonSet is actually short of
@@ -188,6 +197,15 @@ approval. Local branches/commits for approved work are reported as usual.
 - Do not test TCP with `sh -c 'echo > /dev/tcp/...'`; on images whose `sh` is
   not bash every target reports failure and you will misdiagnose a healthy
   network.
+- External Secrets race: an ExternalSecret reconciled while its new
+  SecretStore is still `Ready=False` fails with the generic `SecretStore
+  "..." is not ready`, and with a 1h `refreshInterval` does not retry until the
+  next periodic sync. With Flux `wait: true` that leaves the Kustomization
+  health check stuck too. Once the store validates, force the consumer with
+  `kubectl -n NS annotate externalsecret NAME force-sync=$(date +%s) --overwrite`
+  and check its Ready condition; if it still fails, read the
+  external-secrets controller logs for the real provider error (missing SSM key
+  vs AccessDenied) instead of trusting the generic condition message.
 - Do not `kubectl patch node` to fix `providerID`: validation rejects
   `spec.providerID` once set (`field cannot be modified once set`). Delete the
   Node object instead.

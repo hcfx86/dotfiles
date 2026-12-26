@@ -1,9 +1,12 @@
-# Hermes Agent (Nous Research), the coding agent on the workstation, through OpenRouter.
+# Hermes Agent (Nous Research), the coding agent on the workstation, through
+# OpenRouter. The whole agent runs in a rootless Podman container: only the
+# sandbox data dir and the chosen workspace repo are mounted rw; the generated
+# config, steering and dotfiles skills are mounted read-only from the store.
 #
 # The OpenRouter key lives in the login keyring (libsecret), unlocked at login,
-# so `hermes` and `hermes-acp` start without prompts, in a terminal or from
-# nvim (agentic.nvim, nvim/lua/plugins/ai.lua). SSM keeps the copy of record
-# (the parameter name comes from local/identifiers.nix):
+# and the host wrapper passes it into the container environment; the sandbox
+# has no keyring, SSH, kube cache or Podman socket mounted. SSM keeps the copy
+# of record (the parameter name comes from local/identifiers.nix):
 # `hermes-key-sync` copies it into the keyring, once and after each rotation.
 #
 # No gateway and no backend service: Hermes runs only when started.
@@ -21,6 +24,14 @@ let
   secretTool = "${pkgs.libsecret}/bin/secret-tool";
   # The keyring item's attributes.
   keyAttributes = "service hermes-agent key openrouter-api-key";
+
+  dotfiles = "${config.home.homeDirectory}/dotfiles";
+  sandboxData = "${config.home.homeDirectory}/.local/share/hermes-sandbox";
+  sandboxKubeconfig = "${config.home.homeDirectory}/.local/state/hermes-sandbox/kubeconfig";
+
+  # Keep in step with hermes-agent's flake input (v1.1.0); the image is the
+  # upstream Docker release, pinned by digest.
+  hermesImage = "docker.io/nousresearch/hermes-agent@sha256:38afae4252f6dddc5a5121f478819e5e87a74ef7b0d9ee8be660209aaa69c068";
 
   # Copies the key from SSM into the keyring and checks it with OpenRouter. Uses
   # the caller's active AWS session (e.g. after awsume), so the profile is not
@@ -51,18 +62,138 @@ let
     '';
   };
 
-  # A key already in the environment wins.
+  settings = {
+    model = {
+      provider = "openrouter";
+      # Cheap and good at coding, troubleshooting and docs. Canonical slugs
+      # and the allowed models are managed in the infrastructure repo.
+      default = "deepseek/deepseek-v4.1-flash-1214";
+    };
+    # When the default fails, the strongest open-weight coder.
+    fallback_model = {
+      provider = "openrouter";
+      model = "moonshotai/kimi-k3.1-pro";
+    };
+    provider_routing = {
+      # The account policy already refuses hosts that train on prompts.
+      data_collection = "deny";
+      # Only hosts that support the request's parameters (tools, above all).
+      require_parameters = true;
+    };
+    # Commands run inside the container. Every one that matches a dangerous
+    # pattern waits for an answer; there's no "always" allowlist, the config
+    # being managed.
+    terminal = {
+      backend = "local";
+      cwd = "/workspace";
+    };
+    approvals = {
+      mode = "manual";
+      # Refused outright, even when approved. These match shell commands only,
+      # and only literally: a cheap tripwire on top of the container boundary.
+      deny = [
+        "*secret-tool*"
+        "*keepassxc-cli*"
+        "*/.aws*"
+        "*/.ssh*"
+        "*/.kube*"
+      ];
+    };
+    # Right is swallowed while a next-prompt suggestion is pending, because the
+    # binding reads a never-assigned `_input_area` (upstream #173306, fixed via
+    # PR #173570 — unaudited at this pin). Turn the ghost text off until then.
+    display.prompt_suggestions = false;
+    # Nix updates it, not `hermes update`.
+    updates.check = false;
+    # Dotfiles skills mounted read-only; bundled skills live inside the image.
+    skills.external_dirs = [ "/opt/data/external_skills" ];
+  };
+
+  sandboxConfig = pkgs.writeText "hermes-sandbox-config.yaml" (
+    builtins.toJSON (settings // { _config_version = 61; })
+  );
+  sandboxSoul = pkgs.writeText "hermes-sandbox-SOUL.md" soul;
+  sandboxManaged = pkgs.writeText "hermes-sandbox-managed" "home-manager";
+  sandboxKubectl = pkgs.writeShellScript "hermes-sandbox-kubectl" ''
+    exec ${pkgs.kubectl}/bin/kubectl "$@"
+  '';
+
+  # One wrapper per entry point. The container's userns maps its `hermes` user
+  # (uid/gid 10000) to the host user, so files created in the mounts stay yours;
+  # mounting the canonical skills dir ro breaks startup sync, so curated skills
+  # are an external read-only dir and the sandbox's own skills dir is writable.
   wrapper =
     name:
     pkgs.writeShellScript name ''
+      set -euo pipefail
+
       if [ -z "''${OPENROUTER_API_KEY:-}" ]; then
         if ! OPENROUTER_API_KEY=$(${secretTool} lookup ${keyAttributes}) || [ -z "$OPENROUTER_API_KEY" ]; then
           echo "${name}: no OpenRouter key in the keyring. Run hermes-key-sync." >&2
           exit 1
         fi
-        export OPENROUTER_API_KEY
       fi
-      exec ${hermesPackage}/bin/${name} "$@"
+      export OPENROUTER_API_KEY
+
+      kube="''${HERMES_SANDBOX_KUBE:-0}"
+      if [ "$#" -gt 0 ] && [ "$1" = "--kube" ]; then
+        kube=1
+        shift
+      fi
+
+      data=${lib.escapeShellArg sandboxData}
+      mkdir -p "$data" "$data/external_skills" "$data/workspace"
+      # Bind-mount target files must exist or rootless Podman creates them
+      # owned by the subuid before mounting over.
+      touch "$data/config.yaml" "$data/SOUL.md" "$data/.managed"
+
+      ws="''${HERMES_SANDBOX_WORKSPACE:-}"
+      if [ -z "$ws" ]; then
+        case "$PWD" in
+          "$HOME"/src/*) ws="$PWD" ;;
+        esac
+      fi
+      if [ -z "$ws" ] || [ ! -d "$ws" ]; then
+        ws="$data/workspace"
+      fi
+
+      args=(
+        run --rm
+        --userns=keep-id:uid=10000,gid=10000
+        --workdir /workspace
+        -e OPENROUTER_API_KEY
+        -e "TERM=''${TERM:-xterm-256color}"
+        -v "$data:/opt/data"
+        -v ${lib.escapeShellArg sandboxConfig}:/opt/data/config.yaml:ro
+        -v ${lib.escapeShellArg sandboxSoul}:/opt/data/SOUL.md:ro
+        -v ${lib.escapeShellArg sandboxManaged}:/opt/data/.managed:ro
+        -v ${lib.escapeShellArg "${dotfiles}/ai/skills"}:/opt/data/external_skills:ro
+        -v "$ws:/workspace:rw"
+      )
+
+      if [ "$kube" = 1 ]; then
+        if [ ! -r ${lib.escapeShellArg sandboxKubeconfig} ]; then
+          echo "${name}: no sandbox kubeconfig; run hermes-kube-token first" >&2
+          exit 1
+        fi
+        args+=(
+          -v ${lib.escapeShellArg sandboxKubeconfig}:/opt/data/kubeconfig:ro
+          -v ${lib.escapeShellArg sandboxKubectl}:/usr/local/bin/kubectl:ro
+          -v /nix/store:/nix/store:ro
+          -e KUBECONFIG=/opt/data/kubeconfig
+        )
+      fi
+
+      ${lib.optionalString (name == "hermes-acp") ''
+        set -- hermes-acp "$@"
+      ''}
+      if [ "${name}" = "hermes-acp" ] || [ ! -t 0 ] || [ ! -t 1 ]; then
+        args+=(-i)
+      else
+        args+=(-it)
+      fi
+
+      exec podman "''${args[@]}" ${lib.escapeShellArg hermesImage} "$@"
     '';
 
   # SOUL.md is Hermes's only always-loaded user file, so the ai steering rules
@@ -130,53 +261,8 @@ in
   services.hermes-agent = {
     enable = true;
     hermesHomeFiles."SOUL.md" = soul;
-    settings = {
-      model = {
-        provider = "openrouter";
-        # Cheap and good at coding, troubleshooting and docs. Canonical slugs
-        # and the allowed models are managed in the infrastructure repo.
-        default = "deepseek/deepseek-v4.1-flash-1214";
-      };
-      # When the default fails, the strongest open-weight coder.
-      fallback_model = {
-        provider = "openrouter";
-        model = "moonshotai/kimi-k3.1-pro";
-      };
-      provider_routing = {
-        # The account policy already refuses hosts that train on prompts.
-        data_collection = "deny";
-        # Only hosts that support the request's parameters (tools, above all).
-        require_parameters = true;
-      };
-      # Commands run here, as the current user. Every one that matches a dangerous pattern
-      # waits for an answer; there's no "always" allowlist, the config being
-      # managed.
-      terminal = {
-        backend = "local";
-        # Where hermes was started, the repo being worked on. The module's
-        # default is workingDirectory, the home directory.
-        cwd = ".";
-      };
-      approvals = {
-        mode = "manual";
-        # Refused outright, even when approved. The agent runs as the user, with the
-        # session bus, so it could otherwise read the keyring (this key, and
-        # the kp* helpers' cached KeePassXC master password), KeePassXC, and
-        # the AWS and SSH credentials. These match shell commands only, and
-        # only literally: a cheap tripwire, not a boundary.
-        deny = [
-          "*secret-tool*"
-          "*keepassxc-cli*"
-          "*/.aws*"
-          "*/.ssh*"
-        ];
-      };
-      # Right is swallowed while a next-prompt suggestion is pending, because the
-      # binding reads a never-assigned `_input_area` (upstream #173306, fixed via
-      # PR #173570 — unaudited at this pin). Turn the ghost text off until then.
-      display.prompt_suggestions = false;
-      # Nix updates it, not `hermes update`.
-      updates.check = false;
+    settings = settings // {
+      _config_version = 61;
     };
   };
 }

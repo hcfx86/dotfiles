@@ -19,7 +19,11 @@ workstation, or `home-manager switch --flake path:$HOME/dotfiles` on the Mac.
 - `home/`: Home Manager; `common.nix` for both machines, `linux.nix`,
   `darwin.nix`
 - `local/identifiers.nix.example`: schema for the local identifiers file
-- `ai/hermes/skills/`: custom Hermes skills, linked into `~/.hermes/skills`
+- `AGENTS.md`: repo conventions for coding agents
+- `ai/steering/`: agent rules shared by Kiro (`~/.kiro/steering/`) and Hermes
+  (appended to `~/.hermes/SOUL.md`)
+- `ai/skills/`: custom skills shared by Kiro (`~/.kiro/skills/`) and Hermes
+  (`~/.hermes/skills/`)
 - Every other directory mirrors where its files land in `$HOME`
   (`nvim/.config/nvim` → `~/.config/nvim`)
 

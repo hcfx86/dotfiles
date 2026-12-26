@@ -24,26 +24,6 @@ for _, filetype in ipairs(AGENTIC_PANELS) do
 	winbar.hidden[filetype] = true
 end
 
--- The first bridge on PATH wins. The work Mac has both (claude-agent-acp is in
--- home/common.nix) and must use Kiro.
-local acp_bridges = {
-	{ provider = "claude-agent-acp", command = "claude-agent-acp" },
-	{ provider = "kiro-acp", command = "kiro-cli" },
-}
-if vim.fn.has("mac") == 1 then
-	acp_bridges[1], acp_bridges[2] = acp_bridges[2], acp_bridges[1]
-end
-
-local function detect_provider()
-	for _, bridge in ipairs(acp_bridges) do
-		if vim.fn.executable(bridge.command) == 1 then
-			return bridge.provider
-		end
-	end
-	-- none installed: agentic shows its own "not installed" warning on first use
-	return acp_bridges[1].provider
-end
-
 -- No shape-aware position option upstream, so track it ourselves; an on-screen
 -- session needs an explicit rotate_layout (same-value pair dodges its warning).
 local last_position = nil
@@ -112,53 +92,8 @@ local function redraw_agentic()
 	end)
 end
 
--- Account-wide, not per session. Only claude-agent-acp reports these (in a
--- usage_update's _meta), so nothing shows for Kiro or before the first event.
-local rate_limits = {}
-
 -- Token chunks stream constantly and don't change anything the winbar shows.
 local NOISY_UPDATES = { agent_message_chunk = true, agent_thought_chunk = true, user_message_chunk = true }
-
-local LIMIT_ORDER = {
-	{ key = "five_hour", label = "5h" },
-	{ key = "seven_day", label = "7d" },
-	{ key = "seven_day_opus", label = "7d opus" },
-	{ key = "seven_day_sonnet", label = "7d sonnet" },
-}
-
--- Upstream leaves units unspecified: treat utilization as a fraction when <= 1,
--- and resetsAt as unix seconds unless large enough to be milliseconds.
-local function format_rate_limits()
-	local out = {}
-	local warn = false
-	for _, limit in ipairs(LIMIT_ORDER) do
-		local info = rate_limits[limit.key]
-		if info and info.utilization then
-			local resets_in
-			if info.resetsAt then
-				local resets_at = info.resetsAt > 1e12 and info.resetsAt / 1000 or info.resetsAt
-				resets_in = resets_at - os.time()
-			end
-			-- a window that already reset says nothing about the current one
-			if resets_in == nil or resets_in > 0 then
-				local pct = info.utilization <= 1 and info.utilization * 100 or info.utilization
-				warn = warn or info.status ~= "allowed" or pct >= 80
-				local text = ("%s %d%%%%"):format(limit.label, math.floor(pct + 0.5))
-				if resets_in then
-					-- ↻ is ambiguous-width; some terminals draw it a cell wider than
-					-- Neovim expects, so the space keeps the next digit off it.
-					text = text
-						.. (" ↻ %dh%02dm"):format(math.floor(resets_in / 3600), math.floor(resets_in % 3600 / 60))
-				end
-				table.insert(out, text)
-			end
-		end
-	end
-	if #out == 0 then
-		return ""
-	end
-	return (warn and "%#AgenticUsageWarn#" or "%#AgenticUsage#") .. " " .. table.concat(out, "  ") .. " %#AgenticTitle#"
-end
 
 -- Fed through agentic's `headers.chat` hook, not written to `winbar` directly:
 -- window_decoration caches its ownership check, so an independent writer races
@@ -192,13 +127,14 @@ local function chat_header(_, session_state)
 			.. " %#AgenticTitle#"
 	end
 
-	-- `%<` marks the rate-limit and context chips never-truncate; without it
-	-- Vim's truncate-from-the-start cuts into whichever chip is widest.
-	return format_rate_limits() .. context_chip .. "%< " .. table.concat(parts, "  ")
+	-- `%<` marks the context chip never-truncate; without it Vim's
+	-- truncate-from-the-start cuts into it first.
+	return context_chip .. "%< " .. table.concat(parts, "  ")
 end
 
 agentic.setup({
-	provider = detect_provider(),
+	-- kiro-cli is the ACP bridge (not in Nix; see the repo README's Dependencies).
+	provider = "kiro-acp",
 	-- Not a default bridge: offered in the provider switcher where installed
 	-- (home/hermes.nix), which reads its key from the login keyring.
 	acp_providers = {
@@ -218,10 +154,6 @@ agentic.setup({
 			redraw_agentic()
 		end,
 		on_session_update = function(data)
-			local info = data.update._meta and data.update._meta["_claude/rateLimit"]
-			if info and info.rateLimitType then
-				rate_limits[info.rateLimitType] = info
-			end
 			if not NOISY_UPDATES[data.update.sessionUpdate] then
 				redraw_agentic()
 			end
@@ -318,8 +250,6 @@ local function set_agentic_highlights()
 	local function fg_on_title_bg(diagnostic_group)
 		return { fg = vim.api.nvim_get_hl(0, { name = diagnostic_group, link = false }).fg, bg = title_bg }
 	end
-	vim.api.nvim_set_hl(0, "AgenticUsage", fg_on_title_bg("DiagnosticHint"))
-	vim.api.nvim_set_hl(0, "AgenticUsageWarn", fg_on_title_bg("DiagnosticWarn"))
 	vim.api.nvim_set_hl(0, "AgenticContext", fg_on_title_bg("DiagnosticInfo"))
 	vim.api.nvim_set_hl(0, "AgenticWorking", fg_on_title_bg("DiagnosticWarn"))
 end

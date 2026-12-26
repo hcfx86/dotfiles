@@ -19,13 +19,25 @@ let
   # lockfile back into the repo.
   link = path: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${path}";
 
-  # File by file, so whatever else the agents keep in ~/.claude and ~/.kiro
-  # stays out of the repo.
+  # File by file, so whatever else the agents keep in ~/.kiro stays out of the
+  # repo.
   linkEach =
-    dir:
-    lib.mapAttrs' (name: _: lib.nameValuePair "${dir}/${name}" { source = link "ai/${dir}/${name}"; }) (
-      builtins.readDir (../ai + "/${dir}")
-    );
+    src: dest:
+    lib.mapAttrs' (
+      name: _: lib.nameValuePair "${dest}/${name}" { source = link "ai/${src}/${name}"; }
+    ) (builtins.readDir (../ai + "/${src}"));
+
+  # The same skills serve Kiro (flat ~/.kiro/skills/<name>) and Hermes (category
+  # dirs kept under ~/.hermes/skills).
+  aiSkills = import ./ai-skills.nix {
+    inherit lib;
+    root = ../ai/skills;
+  };
+  kiroSkillLinks = lib.listToAttrs (
+    map (
+      skill: lib.nameValuePair ".kiro/skills/${skill.name}" { source = link "ai/skills/${skill.rel}"; }
+    ) aiSkills
+  );
 in
 {
   home.stateVersion = "26.11";
@@ -95,9 +107,6 @@ in
     rustup
     cargo-deny
 
-    claude-code
-    claude-agent-acp # the ACP bridge agentic.nvim talks to
-
     nerd-fonts.jetbrains-mono
   ];
 
@@ -135,8 +144,8 @@ in
 
     ".curl-format.txt".source = link "curl/.curl-format.txt";
   }
-  // linkEach ".claude/rules"
-  // linkEach ".kiro/steering";
+  // linkEach "steering" ".kiro/steering"
+  // kiroSkillLinks;
 
   xdg.configFile = {
     "nvim".source = link "nvim/.config/nvim";

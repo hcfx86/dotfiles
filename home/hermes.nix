@@ -66,21 +66,37 @@ let
     '';
 
   # SOUL.md is Hermes's only always-loaded user file, so the ai steering rules
-  # (shared with Kiro and Claude) go there, after the persona. The Kiro-only
+  # (shared with Kiro) go there, after the persona. The Kiro-only
   # frontmatter is dropped.
   steering =
     name:
     let
-      text = builtins.readFile (../ai/.kiro/steering + "/${name}");
+      text = builtins.readFile (../ai/steering + "/${name}");
     in
     lib.removePrefix "\n" (builtins.head (builtins.match "---\n.*\n---\n(.*)" text));
 
   soul =
     lib.concatStringsSep "\n\n" (
       [ (lib.trim (builtins.readFile ../ai/hermes/SOUL.md)) ]
-      ++ lib.mapAttrsToList (name: _: lib.trim (steering name)) (builtins.readDir ../ai/.kiro/steering)
+      ++ lib.mapAttrsToList (name: _: lib.trim (steering name)) (builtins.readDir ../ai/steering)
     )
     + "\n";
+
+  # Shared with Kiro (~/.kiro/skills); Hermes keeps the category dir.
+  link = path: config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/${path}";
+  aiSkills = import ./ai-skills.nix {
+    inherit lib;
+    root = ../ai/skills;
+  };
+  hermesSkillLinks = lib.listToAttrs (
+    map (
+      skill:
+      lib.nameValuePair ".hermes/skills/${skill.rel}" {
+        source = link "ai/skills/${skill.rel}";
+        force = true;
+      }
+    ) aiSkills
+  );
 
   # The package with its two entry points swapped for the wrappers. The rest
   # (hermes-agent, the legacy runner) is linked as is.
@@ -104,26 +120,9 @@ in
 
   home.packages = [ keySync ];
 
-  # Custom Hermes skills live in dotfiles and are linked out of the store so
-  # they stay editable and versioned. Bundled skills ship with Hermes itself.
-  home.file = {
-    ".hermes/skills/renovate-pr-triage" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ai/hermes/skills/renovate-pr-triage";
-      force = true;
-    };
-    ".hermes/skills/software-development/terraform-infra" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ai/hermes/skills/software-development/terraform-infra";
-      force = true;
-    };
-    ".hermes/skills/software-development/kubernetes-cluster-triage" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ai/hermes/skills/software-development/kubernetes-cluster-triage";
-      force = true;
-    };
-    ".hermes/skills/software-development/nix-dotfiles" = {
-      source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ai/hermes/skills/software-development/nix-dotfiles";
-      force = true;
-    };
-  };
+  # Shared skills live in dotfiles and are linked out of the store so they stay
+  # editable and versioned. Bundled skills ship with Hermes itself.
+  home.file = hermesSkillLinks;
 
   # Only for the declarative config.yaml: no gateway, and backend.mode stays
   # "none". The module marks the config managed, so Hermes refuses to edit it

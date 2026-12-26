@@ -261,10 +261,9 @@ not the file, so siblings in the same package resolve. A cursor inside a
 
 ## AI (agentic.nvim)
 
-Chat interface driven over ACP. The provider is the first installed bridge:
-`claude-agent-acp` (from `home/common.nix`), then `kiro-cli`; on the Mac, Kiro
-comes first. Both use their CLI's login (`claude /login`, `kiro-cli login`), no
-API key. `\s` switches provider when both are installed.
+Chat interface driven over ACP. The provider is `kiro-cli`, using its CLI login
+(`kiro-cli login`), no API key. `\s` switches to Hermes ACP (`hermes-acp`, from
+`home/hermes.nix`) when installed.
 
 `kiro-cli` isn't in Nix; see the repo [README](../../../README.md)'s
 Dependencies section.
@@ -313,10 +312,9 @@ session by id) — there, get the id from `kiro-cli chat --list-sessions` and pa
 it to `require("agentic").restore_session_by_id()`.
 
 The model is on the chat panels' statusline (`\m` to change it). The chat
-window's winbar starts with the Claude subscription limits (`5h 42% ↻1h20m`,
-styled like the statusline's VISUAL-mode chip, red from 80%; Claude only, absent
-for Kiro), then the provider (when both bridges are installed), effort (`\t`),
-agent mode (`<S-Tab>`) and context usage, with a "working…" marker on the right
-while the agent is busy. The other Agentic panels reserve no winbar row at all;
+window's winbar starts with context usage, then the provider (when more than one
+bridge is installed), effort (`\t`) and agent mode (`<S-Tab>`), with a
+"working…" marker on the right while the agent is busy. The other Agentic panels
+reserve no winbar row at all;
 ordinary windows keep the scope breadcrumbs described above. Run
 `:checkhealth agentic` if the provider misbehaves.

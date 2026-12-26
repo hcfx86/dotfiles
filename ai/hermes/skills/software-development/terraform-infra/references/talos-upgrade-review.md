@@ -73,7 +73,7 @@ foundation must build a Packer snapshot, then Terraform replaces every node
   the release changes redaction (older clients may need `os:admin` for newly
   sensitive resources) or removes `talosctl gen` subcommands.
 - Build the Packer snapshot: `packer init . && packer build -var talos_version=vX.Y.Z .`
-  from `hetzner/cloud/cluster/foundation/packer/talos`; `images.tf` selects the
+  from `modules/cluster/packer/talos`; `images.tf` selects the
   snapshot by its label. Home-worker nocloud image is fetched by Terraform.
 - `terraform plan` must replace only control-plane/home-worker servers and the
   expected TLS/config resources; stop if it touches

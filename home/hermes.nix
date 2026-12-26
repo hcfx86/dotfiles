@@ -1,7 +1,7 @@
 # Hermes Agent (Nous Research), the coding agent on the workstation, through
 # OpenRouter. The whole agent runs in a rootless Podman container: the sandbox
-# data dir, ~/src and ~/dotfiles are mounted rw; the generated config, steering
-# and dotfiles skills are mounted read-only from the store.
+# data dir and ~/src are mounted rw; ~/dotfiles, the host Nix store and profile
+# bins are mounted read-only, as are the generated config, steering and skills.
 #
 # The OpenRouter key lives in the login keyring (libsecret), unlocked at login,
 # and the host wrapper passes it into the container environment; the sandbox
@@ -27,6 +27,8 @@ let
 
   dotfiles = "${config.home.homeDirectory}/dotfiles";
   srcDir = "${config.home.homeDirectory}/src";
+  profileBin = "${config.home.profileDirectory}/bin";
+  systemBin = "/run/current-system/sw/bin";
   sandboxData = "${config.home.homeDirectory}/.local/share/hermes-sandbox";
   sandboxKubeconfig = "${config.home.homeDirectory}/.local/state/hermes-sandbox/kubeconfig";
 
@@ -147,6 +149,14 @@ let
       # owned by the subuid before mounting over.
       touch "$data/config.yaml" "$data/SOUL.md" "$data/.managed"
 
+      # Git identity is local commit metadata, not a credential; keep it in the
+      # sandbox from the host's config so commits use the same identity.
+      gitName=$(${pkgs.git}/bin/git config --global user.name || true)
+      gitEmail=$(${pkgs.git}/bin/git config --global user.email || true)
+      if [ -n "$gitName" ] && [ -n "$gitEmail" ]; then
+        printf '[user]\n\tname = %s\n\temail = %s\n' "$gitName" "$gitEmail" > "$data/.gitconfig"
+      fi
+
       # Same absolute paths keep ACP file:// URIs and edit paths aligned with
       # the host; workdir follows the caller's project when it is mounted.
       cwd=$(pwd -P)
@@ -163,14 +173,31 @@ let
         --workdir "$workdir"
         -e OPENROUTER_API_KEY
         -e "TERM=''${TERM:-xterm-256color}"
+        # Image PATH first so hermes/hermes-acp stay the image's; host tools are
+        # appended from read-only Nix profiles (no credentials or sockets).
+        -e "PATH=/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${systemBin}:${profileBin}"
+        -e "NIX_CONFIG=experimental-features = nix-command flakes"
         -v "$data:/opt/data"
         -v ${lib.escapeShellArg sandboxConfig}:/opt/data/config.yaml:ro
         -v ${lib.escapeShellArg sandboxSoul}:/opt/data/SOUL.md:ro
         -v ${lib.escapeShellArg sandboxManaged}:/opt/data/.managed:ro
         -v ${lib.escapeShellArg "${dotfiles}/ai/skills"}:/opt/data/external_skills:ro
         -v ${lib.escapeShellArg "${srcDir}:${srcDir}:rw"}
-        -v ${lib.escapeShellArg "${dotfiles}:${dotfiles}:rw"}
+        -v ${lib.escapeShellArg "${dotfiles}:${dotfiles}:ro"}
+        -v /nix/store:/nix/store:ro
+        -v ${lib.escapeShellArg "${systemBin}:${systemBin}:ro"}
+        -v ${lib.escapeShellArg "${profileBin}:${profileBin}:ro"}
       )
+
+      # rustup toolchains live outside the Nix store; read-only is enough unless
+      # the agent explicitly needs to add a toolchain (then it can use /opt/data).
+      rustupDir=${lib.escapeShellArg "${config.home.homeDirectory}/.rustup"}
+      if [ -d "$rustupDir" ]; then
+        args+=(
+          -v "$rustupDir:/opt/rustup:ro"
+          -e RUSTUP_HOME=/opt/rustup
+        )
+      fi
 
       if [ "$kube" = 1 ]; then
         if [ ! -r ${lib.escapeShellArg sandboxKubeconfig} ]; then
@@ -180,7 +207,6 @@ let
         args+=(
           -v ${lib.escapeShellArg sandboxKubeconfig}:/opt/data/kubeconfig:ro
           -v ${lib.escapeShellArg sandboxKubectl}:/usr/local/bin/kubectl:ro
-          -v /nix/store:/nix/store:ro
           -e KUBECONFIG=/opt/data/kubeconfig
         )
       fi

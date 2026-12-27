@@ -59,7 +59,7 @@ let
       # Label and limit only: the label shows the key's first and last
       # characters, nothing more.
       ${secretTool} lookup ${keyAttributes} |
-        sed 's/^/Authorization: Bearer ***' |
+        sed 's/^/Authorization: Bearer /' |
         curl -fsS -H @- https://openrouter.ai/api/v1/key |
         jq -r '"opencode-key-sync: stored \(.data.label), limit $\(.data.limit) \(.data.limit_reset)"'
     '';
@@ -118,7 +118,7 @@ let
     let
       text = builtins.readFile (../ai/steering + "/${name}");
     in
-    lib.removePrefix "\n" (builtins.head (builtins.match "---\\n.*\\n---\\n(.*)" text));
+    lib.removePrefix "\n" (builtins.head (builtins.match "---\n.*\n---\n(.*)" text));
   instructions =
     lib.concatStringsSep "\n\n" (
       lib.mapAttrsToList (name: _: lib.trim (readSteering name)) (builtins.readDir ../ai/steering)

@@ -6,6 +6,30 @@
   ...
 }:
 
+let
+  # Keep the Windows build in its own prefix so Wine never mixes its registry
+  # and config with other Windows applications.
+  pob2Prefix = "${config.home.homeDirectory}/.local/share/wine-prefixes/pob2";
+  pob2 = pkgs.writeShellApplication {
+    name = "pob2";
+    runtimeInputs = [
+      pkgs.findutils
+      pkgs.wineWow64Packages.stable
+    ];
+    text = ''
+      export WINEPREFIX="${pob2Prefix}"
+      exe="$WINEPREFIX/drive_c/users/${identifiers.userName}/AppData/Roaming/Path of Building Community (PoE2)/Path of Building-PoE2.exe"
+      if [[ ! -f "$exe" ]]; then
+        exe=$(find "$WINEPREFIX/drive_c/users" -type f -name 'Path*Building*PoE2*.exe' -print -quit 2>/dev/null || true)
+      fi
+      if [[ -z "$exe" || ! -f "$exe" ]]; then
+        echo "Path of Building 2 is not installed in $WINEPREFIX." >&2
+        exit 1
+      fi
+      exec wine "$exe" "$@"
+    '';
+  };
+in
 {
   imports = [
     ./common.nix
@@ -20,7 +44,21 @@
     libsecret # secret-tool: the kp* helpers' cached master password
     libnotify # notify-send from nvim/lua/plugins/ai.lua
     talosctl # the Talos cluster
+    wineWow64Packages.stable # PoB is a 64-bit executable
+    pob2 # launcher around the dedicated Wine prefix
   ];
+
+  xdg.desktopEntries.path-of-building-poe2 = {
+    name = "Path of Building 2";
+    comment = "Path of Exile 2 build planner";
+    exec = "${pob2}/bin/pob2";
+    terminal = false;
+    categories = [
+      "Game"
+      "Utility"
+    ];
+    icon = "applications-games";
+  };
 
   # Included by ghostty/.config/ghostty/config. Ghostty uses 72 dpi on macOS
   # but 96 on GTK, so 10pt here matches the Mac's 13pt physically.
@@ -189,6 +227,8 @@
           "MaximizeWindowIntoNewWorkspace@kyleross.com"
         ];
       };
+      # Otherwise Alt+Tab only cycles windows on the current workspace.
+      "org/gnome/shell/window-switcher".current-workspace-only = false;
       # Frees Super+Space (launcher) and Super+Up (overview) for macOS-style
       # use. There's only one xkb layout, and no monitor sits above another.
       "org/gnome/desktop/wm/keybindings" = {
@@ -200,6 +240,7 @@
           "<Super>Tab"
         ];
         switch-windows-backward = [
+          "<Alt><Shift>Tab"
           "<Super><Shift>Tab"
         ];
         switch-applications = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;

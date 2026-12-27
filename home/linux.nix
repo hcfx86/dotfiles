@@ -9,7 +9,7 @@
 {
   imports = [
     ./common.nix
-    ./hermes.nix
+    ./opencode.nix
   ];
 
   home.packages = with pkgs; [

@@ -5,8 +5,7 @@ version: 1.0.0
 author: owner
 license: MIT
 metadata:
-  hermes:
-    tags: [steam, gaming, proton, linux, troubleshooting]
+  tags: [steam, gaming, proton, linux, troubleshooting]
 ---
 
 # Steam games on Linux

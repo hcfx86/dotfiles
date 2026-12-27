@@ -2,14 +2,13 @@
 name: kubernetes-cluster-triage
 description: "Diagnose Flux, Cilium and cloud LB failures on live k8s."
 version: 1.0.0
-author: Hermes Agent
+author: owner
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
-  hermes:
-    tags: [kubernetes, kubectl, flux, cilium, talos, hetzner, incident-response]
-    category: software-development
-    related_skills: [renovate-pr-triage, github]
+  tags: [kubernetes, kubectl, flux, cilium, talos, hetzner, incident-response]
+  category: software-development
+  related_skills: [renovate-pr-triage, github]
 ---
 
 # Live Kubernetes / Flux cluster triage

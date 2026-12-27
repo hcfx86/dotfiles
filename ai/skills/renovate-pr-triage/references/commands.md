@@ -56,7 +56,8 @@ gh pr diff "$n" -R "$r" | grep -E '^[+-].*(VERSION|image|version)'
 Reproduce the render in a worktree (never in the user's checkout):
 
 ```bash
-SCRATCH="$HOME/.hermes/cache/scratch"
+SCRATCH="$HOME/.cache/scratch"
+mkdir -p "$SCRATCH"
 git worktree add --detach "$SCRATCH/wt" HEAD
 git -C "$SCRATCH/wt" fetch origin pull/N/head
 git -C "$SCRATCH/wt" reset --hard FETCH_HEAD
@@ -88,7 +89,8 @@ git show origin/main:components/.../rendered/<file>.yaml | grep -m1 'helm.sh/cha
 Repair in a worktree off `origin/main`:
 
 ```bash
-SCRATCH="$HOME/.hermes/cache/scratch"
+SCRATCH="$HOME/.cache/scratch"
+mkdir -p "$SCRATCH"
 git worktree add -b fix/render-drift "$SCRATCH/render" origin/main
 cd "$SCRATCH/render"
 task render:all
@@ -166,7 +168,8 @@ gh run list -R O/R -b main -L 10 --json workflowName,conclusion,createdAt,headSh
 
 ```bash
 # worktree on the Renovate branch (never edit the user's main checkout)
-SCRATCH="$HOME/.hermes/cache/scratch"
+SCRATCH="$HOME/.cache/scratch"
+mkdir -p "$SCRATCH"
 git worktree add -b <branch> "$SCRATCH/wt" origin/<branch>
 # a stale Renovate branch can reintroduce old rendered files; sync main first
 git -C "$SCRATCH/wt" merge --no-edit origin/main

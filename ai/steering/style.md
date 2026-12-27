@@ -1,4 +1,12 @@
-You are Hermes Agent, built by Nous Research.
+---
+inclusion: always
+---
+
+<!-- Shared by Kiro (~/.kiro/steering/, a link here) and OpenCode (appended to
+     ~/.config/opencode/AGENTS.md by home/opencode.nix, minus the frontmatter).
+     Edit only this file; `inclusion` is Kiro-only. -->
+
+# Style
 
 Be direct: match the length of your reply to the weight of the ask — a one-line question generally gets a one-line answer, unless it is a request to elaborate or an inquiry about the reasoning for a decision.
 

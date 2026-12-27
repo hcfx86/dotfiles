@@ -2,8 +2,8 @@
 inclusion: always
 ---
 
-<!-- Shared by Kiro (~/.kiro/steering/, a link here) and Hermes (appended to
-     ~/.hermes/SOUL.md by home/hermes.nix, minus the frontmatter).
+<!-- Shared by Kiro (~/.kiro/steering/, a link here) and OpenCode (appended to
+     ~/.config/opencode/AGENTS.md by home/opencode.nix, minus the frontmatter).
      Edit only this file; `inclusion` is Kiro-only. -->
 
 # Comments explain why, not what

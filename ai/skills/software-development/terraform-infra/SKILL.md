@@ -2,14 +2,13 @@
 name: terraform-infra
 description: "Operate and edit the terraform-infra infrastructure repo."
 version: 1.0.0
-author: Hermes Agent
+author: owner
 license: MIT
 platforms: [linux, macos]
 metadata:
-  hermes:
-    tags: [terraform, aws, ssm, talos, kubernetes, cluster]
-    category: software-development
-    related_skills: [renovate-pr-triage, kubernetes-cluster-triage, nix-dotfiles]
+  tags: [terraform, aws, ssm, talos, kubernetes, cluster]
+  category: software-development
+  related_skills: [renovate-pr-triage, kubernetes-cluster-triage, nix-dotfiles]
 ---
 
 # terraform-infra operations

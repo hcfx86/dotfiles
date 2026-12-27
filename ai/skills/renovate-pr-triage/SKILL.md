@@ -2,14 +2,13 @@
 name: renovate-pr-triage
 description: "Use when triaging Renovate/dependency PR backlogs."
 version: 1.0.0
-author: Hermes Agent
+author: owner
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
-  hermes:
-    tags: [github, renovate, dependencies, pull-requests, triage, ci, kubernetes]
-    category: software-development
-    related_skills: [github, requesting-code-review, kubernetes-cluster-triage]
+  tags: [github, renovate, dependencies, pull-requests, triage, ci, kubernetes]
+  category: software-development
+  related_skills: [github, requesting-code-review, kubernetes-cluster-triage]
 ---
 
 # Renovate / dependency-PR backlog triage

@@ -309,6 +309,7 @@ in
     # Containers on the default network resolve each other by name (compose).
     defaultNetwork.settings.dns_enabled = true;
   };
+  systemd.sockets.podman.enable = false;
 
   # ---- Read-only /etc ----
   # /etc is built from this config and mounted read-only; the overrides below

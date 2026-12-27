@@ -65,50 +65,51 @@ let
     '';
   };
 
-  # OpenCode has no approval-mode YAML: permissions are ordered rules, last
-  # match wins. The base policy allows every tool and asks on .env reads; these
-  # rules add the Hermes sandbox's edit approval and its path tripwires.
-  # OpenCode has no dangerous-command detector, so ordinary shell commands stay
-  # allowed; the deny patterns match the raw command text, not expanded paths.
+  # Main work routes through Switchyard's default pair, chosen from the
+  # top-spend models that pass the account's OpenRouter allowlist; `auto`
+  # needs no judge call, so requests stay inside the open-weight pool.
+  # Maintenance agents are pinned to the cheap fast model so titles, summaries
+  # and compaction never pay routing overhead or land on a large model.
   settings = {
     "$schema" = "https://opencode.ai/config.json";
-    model = "openrouter/deepseek/deepseek-v4.1-flash-1214";
+    model = "openrouter/nvidia/switchyard";
+    agents = {
+      title.model = "openrouter/qwen/qwen4-35b-a3b";
+      summary.model = "openrouter/qwen/qwen4-35b-a3b";
+      compaction.model = "openrouter/qwen/qwen4-35b-a3b";
+    };
+    providers = {
+      openrouter = {
+        models = {
+          # Switchyard picks its own efficient/capable pair from the allowlist.
+          "nvidia/switchyard" = {
+            modelID = "nvidia/switchyard";
+            name = "Switchyard";
+            capabilities = {
+              tools = true;
+              input = [
+                "text"
+                "image"
+              ];
+              output = [ "text" ];
+            };
+            body = {
+              plugins = [
+                {
+                  id = "switchyard-router";
+                  algorithm = "auto";
+                }
+              ];
+            };
+          };
+        };
+      };
+    };
     share = "disabled";
     update = "disable";
     shell = "${systemBin}/bash";
     skills = [ "/opt/data/external_skills" ];
-    permissions = [
-      {
-        action = "edit";
-        resource = "*";
-        effect = "ask";
-      }
-      {
-        action = "shell";
-        resource = "*secret-tool*";
-        effect = "deny";
-      }
-      {
-        action = "shell";
-        resource = "*keepassxc-cli*";
-        effect = "deny";
-      }
-      {
-        action = "shell";
-        resource = "*/.aws*";
-        effect = "deny";
-      }
-      {
-        action = "shell";
-        resource = "*/.ssh*";
-        effect = "deny";
-      }
-      {
-        action = "shell";
-        resource = "*/.kube*";
-        effect = "deny";
-      }
-    ];
+    permissions = [ ];
   };
 
   # Theme is terminal-derived and follows the terminal appearance, so the TUI

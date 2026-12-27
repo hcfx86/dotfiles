@@ -194,6 +194,11 @@
       "org/gnome/desktop/wm/keybindings" = {
         switch-input-source = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
         move-to-monitor-up = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+        # Alt+Tab cycles individual windows instead of grouped per app.
+        switch-windows = [ "<Alt>Tab" ];
+        switch-windows-backward = [ "<Alt><Shift>Tab" ];
+        switch-applications = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+        switch-applications-backward = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
         maximize = [ "<Super><Shift>Up" ];
         close = [
           "<Super>q"

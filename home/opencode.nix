@@ -111,6 +111,16 @@ let
     ];
   };
 
+  # Theme is terminal-derived and follows the terminal appearance, so the TUI
+  # does not override the terminal palette.
+  cliSettings = {
+    "$schema" = "https://opencode.ai/v2/cli.json";
+    theme = {
+      name = "system";
+      mode = "system";
+    };
+  };
+
   # Steering files are shared with Kiro; their frontmatter is Kiro-only, so
   # OpenCode gets the bodies joined as its global AGENTS.md.
   readSteering =
@@ -126,6 +136,7 @@ let
     + "\n";
 
   sandboxConfig = pkgs.writeText "opencode-sandbox-config.json" (builtins.toJSON settings);
+  sandboxCli = pkgs.writeText "opencode-sandbox-cli.json" (builtins.toJSON cliSettings);
   sandboxInstructions = pkgs.writeText "opencode-sandbox-AGENTS.md" instructions;
 
   containerName = "opencode-sandbox";
@@ -137,6 +148,7 @@ let
       1
       opencodeImage
       sandboxConfig
+      sandboxCli
       sandboxInstructions
       sandboxData
       dotfiles
@@ -167,7 +179,7 @@ let
     mkdir -p "$data" "$data/external_skills" "$data/.config/opencode"
     # Bind-mount target files must exist or rootless Podman creates them
     # owned by the subuid before mounting over.
-    touch "$data/.config/opencode/opencode.json" "$data/.config/opencode/AGENTS.md"
+    touch "$data/.config/opencode/opencode.json" "$data/.config/opencode/AGENTS.md" "$data/.config/opencode/cli.json"
 
     # Git identity is local commit metadata, not a credential; keep it in the
     # sandbox from the host's config so commits use the same identity. Update
@@ -240,6 +252,7 @@ let
           -e HOME=/opt/data
           -v "$data:/opt/data"
           -v ${lib.escapeShellArg sandboxConfig}:/opt/data/.config/opencode/opencode.json:ro
+          -v ${lib.escapeShellArg sandboxCli}:/opt/data/.config/opencode/cli.json:ro
           -v ${lib.escapeShellArg sandboxInstructions}:/opt/data/.config/opencode/AGENTS.md:ro
           -v ${lib.escapeShellArg "${dotfiles}/ai/skills"}:/opt/data/external_skills:ro
           -v ${lib.escapeShellArg "${srcDir}:${srcDir}:rw"}

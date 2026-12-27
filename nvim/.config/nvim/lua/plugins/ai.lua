@@ -132,17 +132,12 @@ local function chat_header(_, session_state)
 	return context_chip .. "%< " .. table.concat(parts, "  ")
 end
 
-local executable_provider = vim.fn.executable("hermes-acp") == 1 and "hermes-acp" or "kiro-acp"
+local executable_provider = vim.fn.executable("opencode") == 1 and "opencode-acp" or "kiro-acp"
 
 agentic.setup({
-	-- Prefer Hermes where its wrapper exists; keep kiro-cli as the fallback on
+	-- Prefer OpenCode where its wrapper exists; keep kiro-cli as the fallback on
 	-- machines that only have Kiro.
 	provider = executable_provider,
-	-- Not a default bridge: offered in the provider switcher where installed
-	-- (home/hermes.nix), which reads its key from the login keyring.
-	acp_providers = {
-		["hermes-acp"] = { name = "Hermes ACP", command = "hermes-acp" },
-	},
 	-- only offer the bridges that are installed, not all thirteen
 	provider_switcher = { hide_unhealthy_providers = true },
 	diff_preview = { layout = "inline" },

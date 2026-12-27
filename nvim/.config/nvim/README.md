@@ -261,9 +261,10 @@ not the file, so siblings in the same package resolve. A cursor inside a
 
 ## AI (agentic.nvim)
 
-Chat interface driven over ACP. The provider is `kiro-cli`, using its CLI login
-(`kiro-cli login`), no API key. `\s` switches to Hermes ACP (`hermes-acp`, from
-`home/hermes.nix`) when installed.
+Chat interface driven over ACP. The provider is `opencode`, whose wrapper
+(`home/opencode.nix`) runs it in the sandbox and reads the OpenRouter key from
+the keyring. `kiro-cli`, using its CLI login (`kiro-cli login`), is the fallback
+on machines without OpenCode.
 
 `kiro-cli` isn't in Nix; see the repo [README](../../../README.md)'s
 Dependencies section.

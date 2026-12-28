@@ -121,6 +121,12 @@ in
   boot.loader.timeout = 1;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelPackages = pkgs.linuxPackages_latest;
+  boot.kernelParams = [
+    #    "pci=realloc=on"
+    "pci=hpbussize=0x33"
+    "pci=hpmemsize=16G"
+    #    "pci=nocrs"
+  ];
 
   networking.hostName = identifiers.hostName;
   networking.networkmanager.enable = true;
@@ -251,6 +257,15 @@ in
     # profile, and fingerprint Quick Unlock needs KeePassXC's.
     keepassxc
   ];
+
+  environment.sessionVariables = {
+    # Increase Mesa RADV shader cache from 1GB to 32GB
+    MESA_SHADER_CACHE_MAX_SIZE = "32G";
+    # Enable RADV Graphics Pipeline Library for faster async shader compilation
+    RADV_PERFTEST = "gpl";
+    # Prioritizes the 6700 XT when connected, falls back cleanly to Intel Arc iGPU when unplugged
+    MESA_VK_DEVICE_SELECT = "1002:73df";
+  };
 
   # Out-of-store like the Home Manager links, so edits apply without a rebuild.
   # Assumes the checkout at ~/dotfiles, same as home/common.nix.
